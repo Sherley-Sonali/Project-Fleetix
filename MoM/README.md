@@ -1,0 +1,30 @@
+## Meeting Schedules
+
+This document outlines the terms and pointers discussed between the Client ("Client") and the Team ("Team") regarding the scheduling of meetings:
+
+1. **Biweekly Client Meetings**
+    - The Client and the Team have mutually agreed to hold meetings on a biweekly basis (once every two weeks). This timeframe allows both parties sufficient time to work and achieve substantial progress to discuss in the subsequent meeting.
+    - Client meetings are tentatively planned for every Wednesday after lunch (around 3:00 PM). However, due to the Client's erratic schedule, the exact time and date of the meeting will be finalized a day prior to the meeting.
+    - The Team has no objections to this arrangement, and the Client meetings will be scheduled on a flexible basis. The Team will be informed about the Client meeting at least a day before the meeting.
+
+2. **Weekly Internal Team Meetings**
+    - In addition to the biweekly Client meetings, the Team will hold internal meetings on a weekly basis to discuss progress, issues, and updates on the project.
+    - These internal meetings will take place every Tuesday at 5:00PM. The Team will discuss the progress made during the week, address any issues encountered, and plan for the upcoming week.
+    - During these meetings, the Team will review the progress made during the week, address any issues encountered, and plan for the upcoming week. The Team will also discuss documentation and the status of the project tracker.
+
+3. **Minutes of Meetings**
+    - The Team will be responsible for taking minutes during the Client meetings and the internal Team meetings. The minutes will include a summary of the discussions, decisions made, and action items assigned to each team member.
+    - These minutes would be uploaded here, in the github repository in the [MoM Folder](../MoM).
+    - For ease of access, they are divided into two categories: [Client Meetings](./Client) and [Internal Team Meetings](./Team).
+
+4. **List of MoMs**
+    1. First Client Meet - 13th January, 2025
+        - An introduction to the project and client
+    
+    2. First Team Meet - 21st January, 2025
+        - Discussing the project requirements and finalizing the System Requirements Specification (SRS).
+    
+    3. Second Team Meet - 28th January, 2025
+        - Reviewing the project plan and assigning tasks to team members.
+
+By adhering to these terms, both the Client and the Team commit to maintaining open communication to ensure the success of the project.

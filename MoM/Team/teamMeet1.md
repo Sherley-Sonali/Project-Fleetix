@@ -1,5 +1,5 @@
 # Team Meeting 1
-### 21th January, 2025
+### 21st January, 2025
 
 <hr>
 
