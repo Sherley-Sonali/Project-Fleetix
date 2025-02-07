@@ -40,6 +40,8 @@
     - Backend is next.js
     - Database is MongoDB
     - Frontend is next (and typescript)
+
+- Next client meet scheduled for 12th February (Wednesday).
  
 <hr>
 <hr>
