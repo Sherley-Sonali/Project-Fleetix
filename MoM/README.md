@@ -26,5 +26,8 @@ This document outlines the terms and pointers discussed between the Client ("Cli
     
     3. Second Team Meet - 28th January, 2025
         - Reviewing the project plan and assigning tasks to team members.
+    
+    4. Second Client Meet - 7th February, 2025
+        - Discussing technologies, libraries and tools that might be useful for the implementation phase.
 
 By adhering to these terms, both the Client and the Team commit to maintaining open communication to ensure the success of the project.
