@@ -108,39 +108,6 @@ Replace `[YOUR_QUERY]` with the actual Overpass API query.
 
 ---
 
-### **2. Set Up PostgreSQL with PostGIS**
-
-- Install PostgreSQL and PostGIS:
-```sh
-sudo apt update && sudo apt install postgresql postgis osm2pgsql
-```
-- Create Database and Enable PostGIS:
-```sql
-CREATE DATABASE osm;
-\c osm
-CREATE EXTENSION postgis;
-CREATE EXTENSION hstore;
-```
-
----
-
-### **3. Import OSM Data into PostgreSQL**
-
-#### **Option 1: If using Geofabrik `.pbf` file**
-```sh
-osm2pgsql -d osm -U postgres -H localhost -W india-latest.osm.pbf
-```
-
-#### **Option 2: If using Overpass API data**
-- Save Overpass XML result as `hyderabad.osm`
-- Import using:
-```sh
-osm2pgsql -d osm -U postgres -H localhost -W hyderabad.osm
-```
-
----
-
-
 ### **Additional Resources:**
 - [Geofabrik Download Page](https://download.geofabrik.de/asia/india-latest.osm.pbf)
 - [Overpass API Documentation](https://overpass-api.de/api/interpreter?data=[YOUR_QUERY])
