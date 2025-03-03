@@ -8,7 +8,7 @@ import { MapPin, Globe, AlertCircle } from 'lucide-react';
 const AddressGeocoder: React.FC = () => {
     const mapRef = useRef<L.Map | null>(null);
     const [address, setAddress] = useState<string>('');
-    const [result, setResult] = useState<string>('');
+    const [result, setResult] = useState<React.ReactNode>('');
     const mapContainerRef = useRef<HTMLDivElement>(null);
     const markerRef = useRef<L.Marker | null>(null);
 
