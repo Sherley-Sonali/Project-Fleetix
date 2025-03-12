@@ -108,7 +108,7 @@ export default function Home() {
           <Link href="/about" className={`px-8 py-3 text-center border border-transparent text-base font-medium rounded-md ${isDarkMode ? 'text-white bg-gray-800 hover:bg-gray-700' : 'text-gray-800 bg-gray-200 hover:bg-gray-300'} sm:py-4 sm:text-lg sm:px-10 transform hover:scale-105 transition-all duration-300`}>
             Learn More
           </Link>
-          <Link href="/geocode" className={`px-8 py-3 text-center border border-transparent text-base font-medium rounded-md ${isDarkMode ? 'text-white bg-green-500 hover:bg-green-400' : 'text-white bg-green-400 hover:bg-green-500'} sm:py-4 sm:text-lg sm:px-10 transform hover:scale-105 transition-all duration-300`}>
+          <Link href="/demo" className={`px-8 py-3 text-center border border-transparent text-base font-medium rounded-md ${isDarkMode ? 'text-white bg-green-500 hover:bg-green-400' : 'text-white bg-green-400 hover:bg-green-500'} sm:py-4 sm:text-lg sm:px-10 transform hover:scale-105 transition-all duration-300`}>
             Request Demo
           </Link>
         </div>
