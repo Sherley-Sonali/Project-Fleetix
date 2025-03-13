@@ -29,5 +29,18 @@ This document outlines the terms and pointers discussed between the Client ("Cli
     
     4. Second Client Meet - 7th February, 2025
         - Discussing technologies, libraries and tools that might be useful for the implementation phase.
+    
+    5. Third Team Meet - 19th February, 2025
+        - Reviewing the progress made on the project and planning for the upcoming week.
+    
+    6. Third Client Meet - 5th March, 2025
+        - Discussing the progress made on the VROOM implementation and exploring alternative routing solutions.
+
+    7. Fourth Team Meet - 4th March, 2025
+        - Reviewing the progress made on the project and planning for the upcoming week.
+    
+    8. Fourth Client Meet - 10th March, 2025
+        - Discussing the issues with the current OSM+OSRM approach and switching to Google Maps API for routing.
+    
 
 By adhering to these terms, both the Client and the Team commit to maintaining open communication to ensure the success of the project.
