@@ -118,7 +118,7 @@ export default function DemoPage() {
                 <div className={`${isDarkMode ? 'bg-gray-900 text-white' : 'bg-white text-gray-900'} py-16 transition-colors duration-300`}>
                     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                         <div className="text-center">
-                            <h1 className={`mt-20 text-4xl font-extrabold tracking-tight ${isDarkMode ? 'text-white' : 'text-gray-900'} sm:text-5xl lg:text-7xl transition-colors duration-300`}>
+                            <h1 className={`mt-20 text-6xl font-extrabold tracking-tight ${isDarkMode ? 'text-white' : 'text-gray-900'} sm:text-5xl lg:text-7xl transition-colors duration-300`}>
                                 Interactive <span className="text-green-500">Demos</span>
                             </h1>
                             <p className={`mt-6 text-xl max-w-3xl mx-auto ${isDarkMode ? 'text-gray-300' : 'text-gray-500'} transition-colors duration-300`}>
