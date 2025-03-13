@@ -32,9 +32,6 @@ const Navbar = ({ isDarkMode, toggleTheme }: NavbarProps) => {
                             <Link href="/about" className={`inline-flex items-center px-1 pt-1 font-medium ${isDarkMode ? 'text-white hover:text-green-400' : 'text-gray-900 hover:text-green-600'} transition-colors duration-300`}>
                                 About
                             </Link>
-                            <Link href="/features" className={`inline-flex items-center px-1 pt-1 font-medium ${isDarkMode ? 'text-white hover:text-green-400' : 'text-gray-900 hover:text-green-600'} transition-colors duration-300`}>
-                                Features
-                            </Link>
                             <Link href="/demo" className={`inline-flex items-center px-1 pt-1 font-medium ${isDarkMode ? 'text-white hover:text-green-400' : 'text-gray-900 hover:text-green-600'} transition-colors duration-300`}>
                                 Demo
                             </Link>
@@ -43,9 +40,6 @@ const Navbar = ({ isDarkMode, toggleTheme }: NavbarProps) => {
                             </Link>
                             <Link href="/timeline" className={`inline-flex items-center px-1 pt-1 font-medium ${isDarkMode ? 'text-white hover:text-green-400' : 'text-gray-900 hover:text-green-600'} transition-colors duration-300`}>
                                 Project Timeline
-                            </Link>
-                            <Link href="/login" className={`inline-flex items-center px-1 pt-1 font-medium ${isDarkMode ? 'text-white hover:text-green-400' : 'text-gray-900 hover:text-green-600'} transition-colors duration-300`}>
-                                Login
                             </Link>
                         </div>
 
@@ -97,9 +91,6 @@ const Navbar = ({ isDarkMode, toggleTheme }: NavbarProps) => {
                         <Link href="/about" className={`block px-3 py-2 rounded-md text-base font-medium ${isDarkMode ? 'text-white hover:text-green-400 hover:bg-gray-700' : 'text-gray-900 hover:text-green-600 hover:bg-gray-100'} transition-colors duration-300`}>
                             About
                         </Link>
-                        <Link href="/features" className={`block px-3 py-2 rounded-md text-base font-medium ${isDarkMode ? 'text-white hover:text-green-400 hover:bg-gray-700' : 'text-gray-900 hover:text-green-600 hover:bg-gray-100'} transition-colors duration-300`}>
-                            Features
-                        </Link>
                         <Link href="/demo" className={`block px-3 py-2 rounded-md text-base font-medium ${isDarkMode ? 'text-white hover:text-green-400 hover:bg-gray-700' : 'text-gray-900 hover:text-green-600 hover:bg-gray-100'} transition-colors duration-300`}>
                             Demo
                         </Link>
@@ -108,9 +99,6 @@ const Navbar = ({ isDarkMode, toggleTheme }: NavbarProps) => {
                         </Link>
                         <Link href="/timeline" className={`block px-3 py-2 rounded-md text-base font-medium ${isDarkMode ? 'text-white hover:text-green-400 hover:bg-gray-700' : 'text-gray-900 hover:text-green-600 hover:bg-gray-100'} transition-colors duration-300`}>
                             Project Timeline
-                        </Link>
-                        <Link href="/login" className="block w-full text-center px-4 py-2 border border-transparent text-base font-medium rounded-md text-white bg-green-500 hover:bg-green-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 transition-colors duration-300">
-                            Login
                         </Link>
                         <button
                             onClick={toggleTheme}
