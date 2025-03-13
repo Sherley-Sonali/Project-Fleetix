@@ -67,7 +67,7 @@ export default function About() {
     {
       year: "2023",
       title: "Project Inception",
-      description: "FleetFlow began as a college project to address the transportation challenges faced by companies with large employee bases."
+      description: "Fleetix began as a college project to address the transportation challenges faced by companies with large employee bases."
     },
     {
       year: "2024",
@@ -91,7 +91,7 @@ export default function About() {
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="text-center mt-10">
                 <h1 className={`text-4xl font-extrabold tracking-tight ${isDarkMode ? 'text-white' : 'text-gray-900'} sm:text-5xl lg:text-7xl transition-colors duration-300`}>
-                About <span className="text-green-500">FleetFlow</span>
+                About <span className="text-green-500">Fleetix</span>
                 </h1>
                 <p className={`mt-8 text-2xl max-w-4xl mx-auto ${isDarkMode ? 'text-gray-300' : 'text-gray-500'} transition-colors duration-300`}>
                 We're a team of passionate developers working to revolutionize employee transportation management through innovative technology.
@@ -137,7 +137,7 @@ export default function About() {
               Ready to optimize your employee transportation?
             </h2>
             <div className="mt-8 flex justify-center">
-              <Link href="/geocode" className={`px-8 py-3 text-center border border-transparent text-base font-medium rounded-md ${isDarkMode ? 'text-white bg-green-500 hover:bg-green-400' : 'text-white bg-green-500 hover:bg-green-600'} md:py-4 md:text-lg md:px-10 transform hover:scale-105 transition-all duration-300`}>
+              <Link href="/demo" className={`px-8 py-3 text-center border border-transparent text-base font-medium rounded-md ${isDarkMode ? 'text-white bg-green-500 hover:bg-green-400' : 'text-white bg-green-500 hover:bg-green-600'} md:py-4 md:text-lg md:px-10 transform hover:scale-105 transition-all duration-300`}>
                 Try the Demo
               </Link>
             </div>
