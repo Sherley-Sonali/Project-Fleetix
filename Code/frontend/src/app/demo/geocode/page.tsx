@@ -1,12 +1,25 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import L from 'leaflet';
+import dynamic from 'next/dynamic';
 import 'leaflet/dist/leaflet.css';
-import { MapPin, Globe, AlertCircle, Sun, Moon } from 'lucide-react';
+import { MapPin, Globe, AlertCircle, Sun, Moon, X } from 'lucide-react';
 import Link from 'next/link';
 import Footer from '@/components/Footer';
 import Navbar from '@/components/Navbar';
+
+let L: any;
+
+if (typeof window !== 'undefined') {
+  L = require('leaflet');
+}
+
+interface LocationSuggestion {
+    place_id: number;
+    display_name: string;
+    lat: string;
+    lon: string;
+}
 
 const AddressGeocoder: React.FC = () => {
     const mapRef = useRef<L.Map | null>(null);
@@ -16,6 +29,11 @@ const AddressGeocoder: React.FC = () => {
     const markerRef = useRef<L.Marker | null>(null);
     const [isDarkMode, setIsDarkMode] = useState<boolean>(false);
     const [isLoading, setIsLoading] = useState<boolean>(false);
+    const [suggestions, setSuggestions] = useState<LocationSuggestion[]>([]);
+    const [showSuggestions, setShowSuggestions] = useState<boolean>(false);
+    const suggestionsRef = useRef<HTMLDivElement>(null);
+    const inputRef = useRef<HTMLInputElement>(null);
+    const debounceTimerRef = useRef<NodeJS.Timeout | null>(null);
 
     useEffect(() => {
         const savedTheme = localStorage.getItem('theme');
@@ -56,6 +74,25 @@ const AddressGeocoder: React.FC = () => {
         };
     }, []);
 
+    useEffect(() => {
+        // Close suggestions when clicking outside
+        const handleClickOutside = (event: MouseEvent) => {
+            if (
+                suggestionsRef.current && 
+                !suggestionsRef.current.contains(event.target as Node) &&
+                inputRef.current && 
+                !inputRef.current.contains(event.target as Node)
+            ) {
+                setShowSuggestions(false);
+            }
+        };
+
+        document.addEventListener('mousedown', handleClickOutside);
+        return () => {
+            document.removeEventListener('mousedown', handleClickOutside);
+        };
+    }, []);
+
     const toggleTheme = () => {
         const newDarkModeValue = !isDarkMode;
         setIsDarkMode(newDarkModeValue);
@@ -64,6 +101,94 @@ const AddressGeocoder: React.FC = () => {
             document.documentElement.classList.add('dark');
         } else {
             document.documentElement.classList.remove('dark');
+        }
+    };
+
+    const fetchSuggestions = async (query: string) => {
+        if (!query.trim() || query.length < 3) {
+            setSuggestions([]);
+            setShowSuggestions(false);
+            return;
+        }
+
+        setIsLoading(true);
+
+        try {
+            const encodedAddress = encodeURIComponent(query);
+            const url = `https://nominatim.openstreetmap.org/search?format=json&q=${encodedAddress}&limit=5`;
+
+            const response = await fetch(url, {
+                headers: {
+                    'User-Agent': 'GeocodingDemo/1.0',
+                    'Accept-Language': 'en',
+                },
+            });
+
+            const data = await response.json();
+
+            if (data && data.length > 0) {
+                setSuggestions(data);
+                setShowSuggestions(true);
+            } else {
+                setSuggestions([]);
+                setShowSuggestions(false);
+            }
+        } catch (error) {
+            console.error('Error fetching suggestions:', error);
+            setSuggestions([]);
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
+    const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const value = e.target.value;
+        setAddress(value);
+
+        // Debounce the API call
+        if (debounceTimerRef.current) {
+            clearTimeout(debounceTimerRef.current);
+        }
+
+        debounceTimerRef.current = setTimeout(() => {
+            fetchSuggestions(value);
+        }, 300);
+    };
+
+    const handleSuggestionClick = (suggestion: LocationSuggestion) => {
+        setAddress(suggestion.display_name);
+        setShowSuggestions(false);
+        displayLocationResult(suggestion);
+    };
+
+    const displayLocationResult = (locationData: LocationSuggestion) => {
+        const lat = parseFloat(locationData.lat);
+        const lon = parseFloat(locationData.lon);
+
+        setResult(
+            <div className="flex flex-col gap-4">
+                <div className="flex items-center gap-2">
+                    <MapPin className="text-green-500" size={20} />
+                    <span className="font-medium">Found Address:</span> {locationData.display_name}
+                </div>
+                <div className="flex items-center gap-2">
+                    <Globe className="text-green-500" size={20} />
+                    <span className="font-medium">Coordinates:</span> {lat.toFixed(6)}, {lon.toFixed(6)}
+                </div>
+            </div>
+        );
+
+        if (mapRef.current) {
+            mapRef.current.setView([lat, lon], 16);
+
+            if (markerRef.current) {
+                markerRef.current.remove();
+            }
+
+            markerRef.current = L.marker([lat, lon])
+                .bindPopup(locationData.display_name)
+                .addTo(mapRef.current)
+                .openPopup();
         }
     };
 
@@ -101,39 +226,10 @@ const AddressGeocoder: React.FC = () => {
                         <span>No results found for this address. Please try a different search term.</span>
                     </div>
                 );
-                setIsLoading(false);
                 return;
             }
 
-            const result = data[0];
-            const lat = parseFloat(result.lat);
-            const lon = parseFloat(result.lon);
-
-            setResult(
-                <div className="flex flex-col gap-4">
-                    <div className="flex items-center gap-2">
-                        <MapPin className="text-green-500" size={20} />
-                        <span className="font-medium">Found Address:</span> {result.display_name}
-                    </div>
-                    <div className="flex items-center gap-2">
-                        <Globe className="text-green-500" size={20} />
-                        <span className="font-medium">Coordinates:</span> {lat.toFixed(6)}, {lon.toFixed(6)}
-                    </div>
-                </div>
-            );
-
-            if (mapRef.current) {
-                mapRef.current.setView([lat, lon], 16);
-
-                if (markerRef.current) {
-                    markerRef.current.remove();
-                }
-
-                markerRef.current = L.marker([lat, lon])
-                    .bindPopup(result.display_name)
-                    .addTo(mapRef.current)
-                    .openPopup();
-            }
+            displayLocationResult(data[0]);
         } catch (error) {
             setResult(
                 <div className="flex items-center gap-2 text-red-500">
@@ -147,12 +243,23 @@ const AddressGeocoder: React.FC = () => {
         }
     };
 
+    const clearInput = () => {
+        setAddress('');
+        setSuggestions([]);
+        setShowSuggestions(false);
+        setResult('');
+        if (markerRef.current && mapRef.current) {
+            markerRef.current.remove();
+            markerRef.current = null;
+            mapRef.current.setView([51.505, -0.09], 13);
+        }
+    };
+
     return (
         <div className={`min-h-screen ${isDarkMode ? 'bg-gray-900' : 'bg-gray-50'} transition-colors duration-300`}>
             {/* Navbar */}
-
             <nav className={`${isDarkMode ? 'bg-gray-800' : 'bg-white'} shadow-md transition-colors duration-300`}>
-            <Navbar isDarkMode={isDarkMode} toggleTheme={toggleTheme} />
+                <Navbar isDarkMode={isDarkMode} toggleTheme={toggleTheme} />
 
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                     <div className="flex justify-between h-16">
@@ -187,15 +294,50 @@ const AddressGeocoder: React.FC = () => {
                 </div>
 
                 <div className={`${isDarkMode ? 'bg-gray-800' : 'bg-white'} rounded-xl p-6 shadow-lg transition-colors duration-300`}>
-                    <div className="w-full flex flex-col md:flex-row gap-4 mb-6">
-                        <input
-                            type="text"
-                            value={address}
-                            onChange={(e) => setAddress(e.target.value)}
-                            placeholder="Enter an address (e.g., Brandenburg Gate, Berlin)"
-                            className={`flex-1 p-3 border ${isDarkMode ? 'border-gray-700 bg-gray-900 text-white' : 'border-gray-300 bg-white text-gray-900'} rounded-md focus:ring-2 focus:ring-green-500 focus:border-transparent transition-colors duration-300`}
-                            onKeyDown={(e) => e.key === 'Enter' && geocodeAddress()}
-                        />
+                    <div className="w-full flex flex-col md:flex-row gap-4 mb-6 relative">
+                        <div className="flex-1 relative">
+                            <input
+                                ref={inputRef}
+                                type="text"
+                                value={address}
+                                onChange={handleInputChange}
+                                onFocus={() => {
+                                    if (suggestions.length > 0) setShowSuggestions(true);
+                                }}
+                                placeholder="Enter an address (e.g., Brandenburg Gate, Berlin)"
+                                className={`w-full p-3 pr-10 border ${isDarkMode ? 'border-gray-700 bg-gray-900 text-white' : 'border-gray-300 bg-white text-gray-900'} rounded-md focus:ring-2 focus:ring-green-500 focus:border-transparent transition-colors duration-300`}
+                                onKeyDown={(e) => e.key === 'Enter' && geocodeAddress()}
+                            />
+                            {address && (
+                                <button
+                                    onClick={clearInput}
+                                    className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
+                                >
+                                    <X size={16} />
+                                </button>
+                            )}
+
+                            {/* Suggestions dropdown */}
+                            {showSuggestions && suggestions.length > 0 && (
+                                <div 
+                                    ref={suggestionsRef}
+                                    className={`absolute z-50 w-full mt-1 rounded-md shadow-lg ${isDarkMode ? 'bg-gray-900 border border-gray-700' : 'bg-white border border-gray-200'} max-h-60 overflow-auto`}
+                                >
+                                    <ul className="py-1">
+                                        {suggestions.map((suggestion) => (
+                                            <li 
+                                                key={suggestion.place_id}
+                                                onClick={() => handleSuggestionClick(suggestion)}
+                                                className={`px-4 py-2 cursor-pointer flex items-start gap-2 ${isDarkMode ? 'hover:bg-gray-800 text-gray-300' : 'hover:bg-gray-100 text-gray-700'}`}
+                                            >
+                                                <MapPin size={18} className="text-green-500 mt-1 flex-shrink-0" />
+                                                <span className="truncate">{suggestion.display_name}</span>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                </div>
+                            )}
+                        </div>
                         <button
                             onClick={geocodeAddress}
                             disabled={isLoading}
@@ -211,11 +353,11 @@ const AddressGeocoder: React.FC = () => {
                         </button>
                     </div>
 
-                    {/* Keeping the original map container implementation */}
+                    {/* Map container */}
                     <div
                         ref={mapContainerRef}
                         className="w-full rounded-xl overflow-hidden border dark:border-gray-700"
-                        style={{ height: "500px" }}
+                        style={{ height: "500px", position: "relative", zIndex: 10 }}
                     />
 
                     {result && (
@@ -225,9 +367,7 @@ const AddressGeocoder: React.FC = () => {
                     )}
                 </div>
 
-             
-
-                {/* Navigation Buttons - Added from first code */}
+                {/* Navigation Buttons */}
                 <div className="mt-20 flex flex-col sm:flex-row justify-center items-center gap-8">
                     <Link
                         href="/demo"
