@@ -1,143 +1,18 @@
-// "use client";
-
-// import { useState, useEffect } from 'react';
-// import Link from 'next/link';
-// import { useSearchParams } from 'next/navigation';
-// import Navbar from '@/components/Navbar';
-// import Footer from '@/components/Footer';
-
-// export default function ComingSoonPage() {
-//     const [isDarkMode, setIsDarkMode] = useState<boolean>(false);
-
-//     useEffect(() => {
-//         // Check for saved theme preference in localStorage
-//         const savedTheme = localStorage.getItem('theme');
-//         if (savedTheme === 'dark') {
-//             setIsDarkMode(true);
-//         } else if (savedTheme === 'light') {
-//             setIsDarkMode(false);
-//         } else {
-//             // If no preference is set, check for system preference
-//             const prefersDarkMode = window.matchMedia('(prefers-color-scheme: dark)').matches;
-//             setIsDarkMode(prefersDarkMode);
-//             localStorage.setItem('theme', prefersDarkMode ? 'dark' : 'light');
-//         }
-//     }, []);
-
-//     const toggleTheme = () => {
-//         const newDarkModeValue = !isDarkMode;
-//         setIsDarkMode(newDarkModeValue);
-//         localStorage.setItem('theme', newDarkModeValue ? 'dark' : 'light');
-
-//         // Apply theme to document if needed for global theming
-//         if (newDarkModeValue) {
-//             document.documentElement.classList.add('dark');
-//         } else {
-//             document.documentElement.classList.remove('dark');
-//         }
-//     };
-
-//     return (
-//         <div className={`${isDarkMode ? 'bg-gray-900' : 'bg-gray-50'} transition-colors duration-300`}>
-//             <Navbar isDarkMode={isDarkMode} toggleTheme={toggleTheme} />
-
-//             <div className="min-h-screen flex flex-col items-center justify-center px-4 py-16 sm:py-24">
-//                 <div className={`text-center max-w-3xl mx-auto ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>
-//                     <div className="mt-8 flex justify-center mb-8">
-//                         <div className={`rounded-full p-6 ${isDarkMode ? 'bg-gray-800' : 'bg-gray-200'} text-green-500`}>
-//                             <svg className="h-24 w-24" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-//                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-//                             </svg>
-//                         </div>
-//                     </div>
-
-//                     <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight mb-4">
-//                         Coming Soon!
-//                     </h1>
-
-//                     <h2 className="text-2xl sm:text-3xl font-bold text-green-500 mb-6">
-//                         This feature is under development
-//                     </h2>
-
-//                     <p className={`text-lg mb-10 ${isDarkMode ? 'text-gray-300' : 'text-gray-600'}`}>
-//                         Our team is working hard to bring you this feature. Check back soon or explore our other available demos.
-//                     </p>
-
-//                     {/* Project status */}
-//                     <div className={`mb-12 p-6 rounded-lg ${isDarkMode ? 'bg-gray-800' : 'bg-white'} shadow-md max-w-2xl mx-auto`}>
-//                         <h3 className="text-xl font-bold mb-3">Current Development Status</h3>
-//                         <div className="space-y-4">
-//                             <div>
-//                                 <div className="flex justify-between mb-1">
-//                                     <span className="text-sm font-medium">Research</span>
-//                                     <span className="text-sm font-medium">100%</span>
-//                                 </div>
-//                                 <div className={`w-full h-2 rounded-full ${isDarkMode ? 'bg-gray-700' : 'bg-gray-200'}`}>
-//                                     <div className="h-2 rounded-full bg-green-500" style={{ width: '100%' }}></div>
-//                                 </div>
-//                             </div>
-//                             <div>
-//                                 <div className="flex justify-between mb-1">
-//                                     <span className="text-sm font-medium">Design</span>
-//                                     <span className="text-sm font-medium">80%</span>
-//                                 </div>
-//                                 <div className={`w-full h-2 rounded-full ${isDarkMode ? 'bg-gray-700' : 'bg-gray-200'}`}>
-//                                     <div className="h-2 rounded-full bg-green-500" style={{ width: '80%' }}></div>
-//                                 </div>
-//                             </div>
-//                             <div>
-//                                 <div className="flex justify-between mb-1">
-//                                     <span className="text-sm font-medium">Development</span>
-//                                     <span className="text-sm font-medium">40%</span>
-//                                 </div>
-//                                 <div className={`w-full h-2 rounded-full ${isDarkMode ? 'bg-gray-700' : 'bg-gray-200'}`}>
-//                                     <div className="h-2 rounded-full bg-green-500" style={{ width: '40%' }}></div>
-//                                 </div>
-//                             </div>
-//                             <div>
-//                                 <div className="flex justify-between mb-1">
-//                                     <span className="text-sm font-medium">Testing</span>
-//                                     <span className="text-sm font-medium">10%</span>
-//                                 </div>
-//                                 <div className={`w-full h-2 rounded-full ${isDarkMode ? 'bg-gray-700' : 'bg-gray-200'}`}>
-//                                     <div className="h-2 rounded-full bg-green-500" style={{ width: '10%' }}></div>
-//                                 </div>
-//                             </div>
-//                         </div>
-//                     </div>
-
-//                     <div className="mt-20 flex flex-col sm:flex-row justify-center items-center gap-8">
-//                         <Link
-//                             href="/demo"
-//                             className={`px-8 py-3 text-center border border-transparent text-base font-medium rounded-md ${isDarkMode ? 'bg-gray-800 text-white hover:bg-gray-700' : 'bg-gray-200 text-gray-900 hover:bg-gray-300'} md:py-4 md:text-lg md:px-10 transform hover:scale-105 transition-all duration-300`}
-//                         >
-//                             Back to Demo Menu
-//                         </Link>
-//                         <Link
-//                             href="/"
-//                             className={`px-8 py-3 text-center border border-transparent text-base font-medium rounded-md ${isDarkMode ? 'bg-green-500 text-white hover:bg-green-400' : 'bg-green-500 text-white hover:bg-green-600'} md:py-4 md:text-lg md:px-10 transform hover:scale-105 transition-all duration-300`}
-//                         >
-//                             Go to Homepage
-//                         </Link>
-//                     </div>
-//                 </div>
-//             </div>
-
-//             <Footer />
-//         </div>
-//     );
-// }
-
-
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import L from 'leaflet';
+import dynamic from 'next/dynamic';
 import 'leaflet/dist/leaflet.css';
 import { MapPin, Globe, AlertCircle, Sun, Moon, Users, Navigation } from 'lucide-react';
 import Link from 'next/link';
 import Footer from '@/components/Footer';
 import Navbar from '@/components/Navbar';
+
+let L: any;
+
+if (typeof window !== 'undefined') {
+  L = require('leaflet');
+}
 
 const ManyToManyRouting: React.FC = () => {
     const mapRef = useRef<L.Map | null>(null);
@@ -152,6 +27,10 @@ const ManyToManyRouting: React.FC = () => {
     const [isLoading, setIsLoading] = useState<boolean>(false);
     const [routeInfo, setRouteInfo] = useState<any>(null);
     const [error, setError] = useState<string>('');
+    const [destinationSuggestions, setDestinationSuggestions] = useState<any[]>([]);
+    const [pickupSuggestions, setPickupSuggestions] = useState<any[][]>([]);
+    const [showDestinationSuggestions, setShowDestinationSuggestions] = useState<boolean>(false);
+    const [showPickupSuggestions, setShowPickupSuggestions] = useState<boolean[]>([]);
 
     // Color palette for cab routes
     const routeColors = [
@@ -210,6 +89,31 @@ const ManyToManyRouting: React.FC = () => {
             }
         };
     }, []);
+    const destinationInputRef = useRef<HTMLInputElement>(null);
+    const pickupInputRefs = useRef<(HTMLInputElement | null)[]>([]);
+    useEffect(() => {
+        const handleClickOutside = (event: MouseEvent) => {
+            if (
+                destinationInputRef.current &&
+                !destinationInputRef.current.contains(event.target as Node)
+            ) {
+                setShowDestinationSuggestions(false);
+            }
+    
+            pickupInputRefs.current.forEach((input, index) => {
+                if (input && !input.contains(event.target as Node)) {
+                    const updatedShowSuggestions = [...showPickupSuggestions];
+                    updatedShowSuggestions[index] = false;
+                    setShowPickupSuggestions(updatedShowSuggestions);
+                }
+            });
+        };
+    
+        document.addEventListener('mousedown', handleClickOutside);
+        return () => {
+            document.removeEventListener('mousedown', handleClickOutside);
+        };
+    }, [showPickupSuggestions]);
 
     const toggleTheme = () => {
         const newDarkModeValue = !isDarkMode;
@@ -221,9 +125,64 @@ const ManyToManyRouting: React.FC = () => {
             document.documentElement.classList.remove('dark');
         }
     };
+    const fetchSuggestions = async (query: string): Promise<any[]> => {
+        if (!query.trim() || query.length < 3) return [];
+    
+        const encodedAddress = encodeURIComponent(query);
+        const url = `https://nominatim.openstreetmap.org/search?format=json&q=${encodedAddress}&limit=5`;
+    
+        const response = await fetch(url, {
+            headers: {
+                'User-Agent': 'RoutingDemo/1.0',
+                'Accept-Language': 'en',
+            },
+        });
+    
+        const data = await response.json();
+        return data || [];
+    };
+    const handleDestinationChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+        const value = e.target.value;
+        setDestination(value);
+    
+        const suggestions = await fetchSuggestions(value);
+        setDestinationSuggestions(suggestions);
+        setShowDestinationSuggestions(suggestions.length > 0);
+    };
+    
+    const handleDestinationSuggestionClick = (suggestion: any) => {
+        setDestination(suggestion.display_name);
+        setShowDestinationSuggestions(false);
+    };
+    const handlePickupChange = async (index: number, value: string) => {
+        const updatedLocations = [...pickupLocations];
+        updatedLocations[index] = value;
+        setPickupLocations(updatedLocations);
+    
+        const suggestions = await fetchSuggestions(value);
+        const updatedSuggestions = [...pickupSuggestions];
+        updatedSuggestions[index] = suggestions;
+        setPickupSuggestions(updatedSuggestions);
+    
+        const updatedShowSuggestions = [...showPickupSuggestions];
+        updatedShowSuggestions[index] = suggestions.length > 0;
+        setShowPickupSuggestions(updatedShowSuggestions);
+    };
+    
+    const handlePickupSuggestionClick = (index: number, suggestion: any) => {
+        const updatedLocations = [...pickupLocations];
+        updatedLocations[index] = suggestion.display_name;
+        setPickupLocations(updatedLocations);
+    
+        const updatedShowSuggestions = [...showPickupSuggestions];
+        updatedShowSuggestions[index] = false;
+        setShowPickupSuggestions(updatedShowSuggestions);
+    };
 
     const addPickupLocation = () => {
         setPickupLocations([...pickupLocations, '']);
+        setPickupSuggestions([...pickupSuggestions, []]);
+        setShowPickupSuggestions([...showPickupSuggestions, false]);
     };
 
     const removePickupLocation = (index: number) => {
@@ -733,13 +692,31 @@ const ManyToManyRouting: React.FC = () => {
                                         <Globe className="inline-block mr-2 text-green-500" size={20} />
                                         Destination Address
                                     </label>
-                                    <input
-                                        type="text"
-                                        value={destination}
-                                        onChange={(e) => setDestination(e.target.value)}
-                                        placeholder="Enter destination address"
-                                        className={`w-full p-3 border ${isDarkMode ? 'border-gray-700 bg-gray-900 text-white' : 'border-gray-300 bg-white text-gray-900'} rounded-md focus:ring-2 focus:ring-green-500 focus:border-transparent transition-colors duration-300`}
-                                    />
+                                    <div className="relative">
+    <input
+        type="text"
+        value={destination}
+        onChange={handleDestinationChange}
+        placeholder="Enter destination address"
+        className={`w-full p-3 border ${isDarkMode ? 'border-gray-700 bg-gray-900 text-white' : 'border-gray-300 bg-white text-gray-900'} rounded-md focus:ring-2 focus:ring-green-500 focus:border-transparent transition-colors duration-300`}
+    />
+    {showDestinationSuggestions && destinationSuggestions.length > 0 && (
+        <div className={`absolute z-50 w-full mt-1 rounded-md shadow-lg ${isDarkMode ? 'bg-gray-900 border border-gray-700' : 'bg-white border border-gray-200'} max-h-60 overflow-auto`}>
+            <ul className="py-1">
+                {destinationSuggestions.map((suggestion) => (
+                    <li
+                        key={suggestion.place_id}
+                        onClick={() => handleDestinationSuggestionClick(suggestion)}
+                        className={`px-4 py-2 cursor-pointer flex items-start gap-2 ${isDarkMode ? 'hover:bg-gray-800 text-gray-300' : 'hover:bg-gray-100 text-gray-700'}`}
+                    >
+                        <MapPin size={18} className="text-green-500 mt-1 flex-shrink-0" />
+                        <span className="truncate">{suggestion.display_name}</span>
+                    </li>
+                ))}
+            </ul>
+        </div>
+    )}
+</div>
                                 </div>
 
                                 <div>
@@ -758,34 +735,53 @@ const ManyToManyRouting: React.FC = () => {
                                     </div>
 
                                     <div className="space-y-3">
-                                        {pickupLocations.map((location, index) => (
-                                            <div key={index} className="flex items-center gap-2">
-                                                <div className="flex-grow">
-                                                    <div className="flex items-center">
-                                                        <span className="bg-blue-500 text-white w-6 h-6 flex items-center justify-center rounded-full mr-2 flex-shrink-0 text-sm">
-                                                            {index + 1}
-                                                        </span>
-                                                        <input
-                                                            type="text"
-                                                            value={location} onChange={(e) => updatePickupLocation(index, e.target.value)}
-                                                            placeholder={`Pickup location ${index + 1}`}
-                                                            className={`w-full p-3 border ${isDarkMode ? 'border-gray-700 bg-gray-900 text-white' : 'border-gray-300 bg-white text-gray-900'} rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors duration-300`}
-                                                        />
-                                                    </div>
-                                                </div>
-                                                {pickupLocations.length > 1 && (
-                                                    <button
-                                                        onClick={() => removePickupLocation(index)}
-                                                        className="p-2 text-red-500 hover:text-red-700"
-                                                        aria-label="Remove location"
-                                                    >
-                                                        <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                                                        </svg>
-                                                    </button>
-                                                )}
-                                            </div>
-                                        ))}
+                                    {pickupLocations.map((location, index) => (
+    <div key={index} className="flex items-center gap-2">
+        <div className="flex-grow">
+            <div className="flex items-center">
+                <span className="bg-blue-500 text-white w-6 h-6 flex items-center justify-center rounded-full mr-2 flex-shrink-0 text-sm">
+                    {index + 1}
+                </span>
+                <div className="relative flex-1">
+                    <input
+                        type="text"
+                        value={location}
+                        onChange={(e) => handlePickupChange(index, e.target.value)}
+                        placeholder={`Pickup location ${index + 1}`}
+                        className={`w-full p-3 border ${isDarkMode ? 'border-gray-700 bg-gray-900 text-white' : 'border-gray-300 bg-white text-gray-900'} rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors duration-300`}
+                    />
+                    {showPickupSuggestions[index] && pickupSuggestions[index]?.length > 0 && (
+                        <div className={`absolute z-50 w-full mt-1 rounded-md shadow-lg ${isDarkMode ? 'bg-gray-900 border border-gray-700' : 'bg-white border border-gray-200'} max-h-60 overflow-auto`}>
+                            <ul className="py-1">
+                                {pickupSuggestions[index].map((suggestion) => (
+                                    <li
+                                        key={suggestion.place_id}
+                                        onClick={() => handlePickupSuggestionClick(index, suggestion)}
+                                        className={`px-4 py-2 cursor-pointer flex items-start gap-2 ${isDarkMode ? 'hover:bg-gray-800 text-gray-300' : 'hover:bg-gray-100 text-gray-700'}`}
+                                    >
+                                        <MapPin size={18} className="text-green-500 mt-1 flex-shrink-0" />
+                                        <span className="truncate">{suggestion.display_name}</span>
+                                    </li>
+                                ))}
+                            </ul>
+                        </div>
+                    )}
+                </div>
+            </div>
+        </div>
+        {pickupLocations.length > 1 && (
+            <button
+                onClick={() => removePickupLocation(index)}
+                className="p-2 text-red-500 hover:text-red-700"
+                aria-label="Remove location"
+            >
+                <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                </svg>
+            </button>
+        )}
+    </div>
+))}
                                     </div>
                                 </div>
 
@@ -918,5 +914,3 @@ const ManyToManyRouting: React.FC = () => {
 };
 
 export default ManyToManyRouting;
-
-
