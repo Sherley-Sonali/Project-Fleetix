@@ -75,7 +75,7 @@ export default function TeamPage() {
     {
       name: "Akshita",
       role: "Geocoding",
-      description: "Overlooked on how to geocode locations, helped in implementation of routing.",
+      description: "Overlooked on how to geocode locations, implementated route visualisation and optimisation.",
       imageUrl: "akshita.jpeg"
     },
     {
@@ -99,7 +99,7 @@ export default function TeamPage() {
     {
       name: "Sherley",
       role: "OSRM/OSM data Research",
-      description: "Overlooked on how OSM/OSRM can be used and helped in making a webpage.",
+      description: "Contributed to the webpage development, enhanced search functionality, and supported project documentation.",
       imageUrl: "sherley.jpeg"
     }
   ];
