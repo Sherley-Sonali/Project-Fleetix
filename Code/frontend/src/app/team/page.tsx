@@ -81,7 +81,7 @@ export default function TeamPage() {
     {
       name: "Aryanil Panja",
       role: "Routing",
-      description: "Overlooked on setting/managing Github , how to use OSRM,OSM data with VROOM and helped in making a webpage.",
+      description: "Overlooked on setting/managing Github, how to use OSRM,OSM data with VROOM and helped in making a webpage.",
       imageUrl: "aryanil3.jpeg"
     },
     {
@@ -92,14 +92,14 @@ export default function TeamPage() {
     },
     {
       name: "Satvik Rao",
-      role: "Routing",
+      role: "Backend",
       description: "Manages database and helped in VROOM integration.",
       imageUrl: "satvik.jpeg"
     },
     {
       name: "Sherley",
       role: "OSRM/OSM data Research",
-      description: "Contributed to the webpage development, enhanced search functionality, and supported project documentation.",
+      description: "Contributed to the webpage development, enhanced search functionality and google api research.",
       imageUrl: "sherley.jpeg"
     }
   ];
