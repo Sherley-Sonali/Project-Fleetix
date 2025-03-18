@@ -11,7 +11,7 @@ import Navbar from '@/components/Navbar';
 let L: any;
 
 if (typeof window !== 'undefined') {
-  L = require('leaflet');
+    L = require('leaflet');
 }
 
 const ManyToManyRouting: React.FC = () => {
@@ -68,20 +68,20 @@ const ManyToManyRouting: React.FC = () => {
     useEffect(() => {
         if (mapContainerRef.current && !mapRef.current) {
             mapRef.current = L.map(mapContainerRef.current).setView([51.505, -0.09], 13);
-    
+
             L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
                 attribution: '© OpenStreetMap contributors',
             }).addTo(mapRef.current);
-    
+
             // Initialize layers
             routeLayerRef.current = L.layerGroup().addTo(mapRef.current);
             markersLayerRef.current = L.layerGroup().addTo(mapRef.current);
-    
+
             setTimeout(() => {
                 mapRef.current?.invalidateSize();
             }, 200);
         }
-    
+
         return () => {
             if (mapRef.current) {
                 mapRef.current.remove();
@@ -99,7 +99,7 @@ const ManyToManyRouting: React.FC = () => {
             ) {
                 setShowDestinationSuggestions(false);
             }
-    
+
             pickupInputRefs.current.forEach((input, index) => {
                 if (input && !input.contains(event.target as Node)) {
                     const updatedShowSuggestions = [...showPickupSuggestions];
@@ -108,7 +108,7 @@ const ManyToManyRouting: React.FC = () => {
                 }
             });
         };
-    
+
         document.addEventListener('mousedown', handleClickOutside);
         return () => {
             document.removeEventListener('mousedown', handleClickOutside);
@@ -127,29 +127,29 @@ const ManyToManyRouting: React.FC = () => {
     };
     const fetchSuggestions = async (query: string): Promise<any[]> => {
         if (!query.trim() || query.length < 3) return [];
-    
+
         const encodedAddress = encodeURIComponent(query);
         const url = `https://nominatim.openstreetmap.org/search?format=json&q=${encodedAddress}&limit=5`;
-    
+
         const response = await fetch(url, {
             headers: {
                 'User-Agent': 'RoutingDemo/1.0',
                 'Accept-Language': 'en',
             },
         });
-    
+
         const data = await response.json();
         return data || [];
     };
     const handleDestinationChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
         const value = e.target.value;
         setDestination(value);
-    
+
         const suggestions = await fetchSuggestions(value);
         setDestinationSuggestions(suggestions);
         setShowDestinationSuggestions(suggestions.length > 0);
     };
-    
+
     const handleDestinationSuggestionClick = (suggestion: any) => {
         setDestination(suggestion.display_name);
         setShowDestinationSuggestions(false);
@@ -158,22 +158,22 @@ const ManyToManyRouting: React.FC = () => {
         const updatedLocations = [...pickupLocations];
         updatedLocations[index] = value;
         setPickupLocations(updatedLocations);
-    
+
         const suggestions = await fetchSuggestions(value);
         const updatedSuggestions = [...pickupSuggestions];
         updatedSuggestions[index] = suggestions;
         setPickupSuggestions(updatedSuggestions);
-    
+
         const updatedShowSuggestions = [...showPickupSuggestions];
         updatedShowSuggestions[index] = suggestions.length > 0;
         setShowPickupSuggestions(updatedShowSuggestions);
     };
-    
+
     const handlePickupSuggestionClick = (index: number, suggestion: any) => {
         const updatedLocations = [...pickupLocations];
         updatedLocations[index] = suggestion.display_name;
         setPickupLocations(updatedLocations);
-    
+
         const updatedShowSuggestions = [...showPickupSuggestions];
         updatedShowSuggestions[index] = false;
         setShowPickupSuggestions(updatedShowSuggestions);
@@ -480,7 +480,7 @@ const ManyToManyRouting: React.FC = () => {
             const groupedPickups: { [key: number]: typeof pickupCoords } = {};
             // Keep track of original indices for each pickup in each group
             const groupedPickupIndices: { [key: number]: number[] } = {};
-            
+
             for (let i = 0; i < pickupCoords.length; i++) {
                 const cluster = clusters[i];
                 if (!groupedPickups[cluster]) {
@@ -623,7 +623,7 @@ const ManyToManyRouting: React.FC = () => {
                 // Create a bounds object from the marker positions
                 const bounds = L.latLngBounds(markerPositions);
 
-                if (!bounds.isEmpty) {  
+                if (!bounds.isEmpty) {
                     mapRef.current.fitBounds(bounds, { padding: [50, 50] });
                 }
             }
@@ -693,30 +693,30 @@ const ManyToManyRouting: React.FC = () => {
                                         Destination Address
                                     </label>
                                     <div className="relative">
-    <input
-        type="text"
-        value={destination}
-        onChange={handleDestinationChange}
-        placeholder="Enter destination address"
-        className={`w-full p-3 border ${isDarkMode ? 'border-gray-700 bg-gray-900 text-white' : 'border-gray-300 bg-white text-gray-900'} rounded-md focus:ring-2 focus:ring-green-500 focus:border-transparent transition-colors duration-300`}
-    />
-    {showDestinationSuggestions && destinationSuggestions.length > 0 && (
-        <div className={`absolute z-50 w-full mt-1 rounded-md shadow-lg ${isDarkMode ? 'bg-gray-900 border border-gray-700' : 'bg-white border border-gray-200'} max-h-60 overflow-auto`}>
-            <ul className="py-1">
-                {destinationSuggestions.map((suggestion) => (
-                    <li
-                        key={suggestion.place_id}
-                        onClick={() => handleDestinationSuggestionClick(suggestion)}
-                        className={`px-4 py-2 cursor-pointer flex items-start gap-2 ${isDarkMode ? 'hover:bg-gray-800 text-gray-300' : 'hover:bg-gray-100 text-gray-700'}`}
-                    >
-                        <MapPin size={18} className="text-green-500 mt-1 flex-shrink-0" />
-                        <span className="truncate">{suggestion.display_name}</span>
-                    </li>
-                ))}
-            </ul>
-        </div>
-    )}
-</div>
+                                        <input
+                                            type="text"
+                                            value={destination}
+                                            onChange={handleDestinationChange}
+                                            placeholder="Enter destination address"
+                                            className={`w-full p-3 border ${isDarkMode ? 'border-gray-700 bg-gray-900 text-white' : 'border-gray-300 bg-white text-gray-900'} rounded-md focus:ring-2 focus:ring-green-500 focus:border-transparent transition-colors duration-300`}
+                                        />
+                                        {showDestinationSuggestions && destinationSuggestions.length > 0 && (
+                                            <div className={`absolute z-50 w-full mt-1 rounded-md shadow-lg ${isDarkMode ? 'bg-gray-900 border border-gray-700' : 'bg-white border border-gray-200'} max-h-60 overflow-auto`}>
+                                                <ul className="py-1">
+                                                    {destinationSuggestions.map((suggestion) => (
+                                                        <li
+                                                            key={suggestion.place_id}
+                                                            onClick={() => handleDestinationSuggestionClick(suggestion)}
+                                                            className={`px-4 py-2 cursor-pointer flex items-start gap-2 ${isDarkMode ? 'hover:bg-gray-800 text-gray-300' : 'hover:bg-gray-100 text-gray-700'}`}
+                                                        >
+                                                            <MapPin size={18} className="text-green-500 mt-1 flex-shrink-0" />
+                                                            <span className="truncate">{suggestion.display_name}</span>
+                                                        </li>
+                                                    ))}
+                                                </ul>
+                                            </div>
+                                        )}
+                                    </div>
                                 </div>
 
                                 <div>
@@ -735,53 +735,53 @@ const ManyToManyRouting: React.FC = () => {
                                     </div>
 
                                     <div className="space-y-3">
-                                    {pickupLocations.map((location, index) => (
-    <div key={index} className="flex items-center gap-2">
-        <div className="flex-grow">
-            <div className="flex items-center">
-                <span className="bg-blue-500 text-white w-6 h-6 flex items-center justify-center rounded-full mr-2 flex-shrink-0 text-sm">
-                    {index + 1}
-                </span>
-                <div className="relative flex-1">
-                    <input
-                        type="text"
-                        value={location}
-                        onChange={(e) => handlePickupChange(index, e.target.value)}
-                        placeholder={`Pickup location ${index + 1}`}
-                        className={`w-full p-3 border ${isDarkMode ? 'border-gray-700 bg-gray-900 text-white' : 'border-gray-300 bg-white text-gray-900'} rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors duration-300`}
-                    />
-                    {showPickupSuggestions[index] && pickupSuggestions[index]?.length > 0 && (
-                        <div className={`absolute z-50 w-full mt-1 rounded-md shadow-lg ${isDarkMode ? 'bg-gray-900 border border-gray-700' : 'bg-white border border-gray-200'} max-h-60 overflow-auto`}>
-                            <ul className="py-1">
-                                {pickupSuggestions[index].map((suggestion) => (
-                                    <li
-                                        key={suggestion.place_id}
-                                        onClick={() => handlePickupSuggestionClick(index, suggestion)}
-                                        className={`px-4 py-2 cursor-pointer flex items-start gap-2 ${isDarkMode ? 'hover:bg-gray-800 text-gray-300' : 'hover:bg-gray-100 text-gray-700'}`}
-                                    >
-                                        <MapPin size={18} className="text-green-500 mt-1 flex-shrink-0" />
-                                        <span className="truncate">{suggestion.display_name}</span>
-                                    </li>
-                                ))}
-                            </ul>
-                        </div>
-                    )}
-                </div>
-            </div>
-        </div>
-        {pickupLocations.length > 1 && (
-            <button
-                onClick={() => removePickupLocation(index)}
-                className="p-2 text-red-500 hover:text-red-700"
-                aria-label="Remove location"
-            >
-                <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                </svg>
-            </button>
-        )}
-    </div>
-))}
+                                        {pickupLocations.map((location, index) => (
+                                            <div key={index} className="flex items-center gap-2">
+                                                <div className="flex-grow">
+                                                    <div className="flex items-center">
+                                                        <span className="bg-blue-500 text-white w-6 h-6 flex items-center justify-center rounded-full mr-2 flex-shrink-0 text-sm">
+                                                            {index + 1}
+                                                        </span>
+                                                        <div className="relative flex-1">
+                                                            <input
+                                                                type="text"
+                                                                value={location}
+                                                                onChange={(e) => handlePickupChange(index, e.target.value)}
+                                                                placeholder={`Pickup location ${index + 1}`}
+                                                                className={`w-full p-3 border ${isDarkMode ? 'border-gray-700 bg-gray-900 text-white' : 'border-gray-300 bg-white text-gray-900'} rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors duration-300`}
+                                                            />
+                                                            {showPickupSuggestions[index] && pickupSuggestions[index]?.length > 0 && (
+                                                                <div className={`absolute z-50 w-full mt-1 rounded-md shadow-lg ${isDarkMode ? 'bg-gray-900 border border-gray-700' : 'bg-white border border-gray-200'} max-h-60 overflow-auto`}>
+                                                                    <ul className="py-1">
+                                                                        {pickupSuggestions[index].map((suggestion) => (
+                                                                            <li
+                                                                                key={suggestion.place_id}
+                                                                                onClick={() => handlePickupSuggestionClick(index, suggestion)}
+                                                                                className={`px-4 py-2 cursor-pointer flex items-start gap-2 ${isDarkMode ? 'hover:bg-gray-800 text-gray-300' : 'hover:bg-gray-100 text-gray-700'}`}
+                                                                            >
+                                                                                <MapPin size={18} className="text-green-500 mt-1 flex-shrink-0" />
+                                                                                <span className="truncate">{suggestion.display_name}</span>
+                                                                            </li>
+                                                                        ))}
+                                                                    </ul>
+                                                                </div>
+                                                            )}
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                {pickupLocations.length > 1 && (
+                                                    <button
+                                                        onClick={() => removePickupLocation(index)}
+                                                        className="p-2 text-red-500 hover:text-red-700"
+                                                        aria-label="Remove location"
+                                                    >
+                                                        <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                                        </svg>
+                                                    </button>
+                                                )}
+                                            </div>
+                                        ))}
                                     </div>
                                 </div>
 

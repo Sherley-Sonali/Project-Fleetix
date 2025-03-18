@@ -158,7 +158,7 @@ export default function TeamPage() {
               Meet Our <span className="text-green-500">Team</span>
             </h1>
             <p className={`mt-6 text-xl max-w-3xl mx-auto ${isDarkMode ? 'text-gray-300' : 'text-gray-500'} transition-colors duration-300`}>
-              FleetFlow is brought to you by a dedicated team of faculty, teaching assistants, and a passionate developer team.
+              Fleetix is brought to you by a dedicated team of faculty, teaching assistants, and a passionate developer team.
             </p>
           </div>
         </div>
