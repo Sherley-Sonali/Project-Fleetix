@@ -8,7 +8,10 @@ import Footer from '@/components/Footer'
 
 export default function Home() {
   const [isDarkMode, setIsDarkMode] = useState<boolean>(false);
+  const words = ["Transportation", "Management", "Planning", "Logistics", "Coordination"];
+  const [currentWordIndex, setCurrentWordIndex] = useState(0);
 
+  // Theme handling
   useEffect(() => {
     // Check for saved theme preference in localStorage
     const savedTheme = localStorage.getItem('theme');
@@ -37,8 +40,14 @@ export default function Home() {
     }
   };
 
-  const [currentWordIndex, setCurrentWordIndex] = useState(0);
-  const words = ["Transportation", "Management", "Planning", "Logistics", "Coordination"];
+  // Word rotation effect
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setCurrentWordIndex((prevIndex) => (prevIndex + 1) % words.length);
+    }, 2000);
+
+    return () => clearInterval(interval);
+  }, [words.length]);
 
   useEffect(() => {
     const interval = setInterval(() => {

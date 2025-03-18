@@ -36,51 +36,6 @@ export default function About() {
     }
   };
 
-  const teamMembers = [
-    {
-      name: "Jaya Kumar",
-      role: "Frontend Developer",
-      description: "Specializes in React and Next.js development with a focus on responsive design and user experience.",
-      imageUrl: "/team/member1.jpg" // TODO: Replace with actual image path
-    },
-    {
-      name: "Priya Sharma",
-      role: "Backend Developer",
-      description: "Expert in server-side technologies, database design, and API development using Node.js and Express.",
-      imageUrl: "/team/member2.jpg" // Replace with actual image path
-    },
-    {
-      name: "Rahul Verma",
-      role: "Full-Stack Developer",
-      description: "Combines frontend and backend expertise to create seamless, integrated solutions for complex problems.",
-      imageUrl: "/team/member3.jpg" // Replace with actual image path
-    },
-    {
-      name: "Ananya Patel",
-      role: "GIS Specialist",
-      description: "Focuses on geographic information systems and mapping technologies for route optimization.",
-      imageUrl: "/team/member4.jpg" // Replace with actual image path
-    }
-  ];
-
-  const milestones = [
-    {
-      year: "2023",
-      title: "Project Inception",
-      description: "Fleetix began as a college project to address the transportation challenges faced by companies with large employee bases."
-    },
-    {
-      year: "2024",
-      title: "Prototype Development",
-      description: "First working prototype developed with basic routing capabilities and user management features."
-    },
-    {
-      year: "2025",
-      title: "Feature Expansion",
-      description: "Added real-time tracking, dynamic rerouting, and comprehensive analytics capabilities."
-    }
-  ];
-
   return (
     <div className={`min-h-screen ${isDarkMode ? 'bg-gray-900' : 'bg-gray-50'} transition-colors duration-300`}>
       <Navbar isDarkMode={isDarkMode} toggleTheme={toggleTheme} />
@@ -94,7 +49,7 @@ export default function About() {
                 About <span className="text-green-500">Fleetix</span>
                 </h1>
                 <p className={`mt-8 text-2xl max-w-4xl mx-auto ${isDarkMode ? 'text-gray-300' : 'text-gray-500'} transition-colors duration-300`}>
-                We're a team of passionate developers working to revolutionize employee transportation management through innovative technology.
+                We&aps;re a team of passionate developers working to revolutionize employee transportation management through innovative technology.
                 </p>
             </div>
             </div>
@@ -109,7 +64,7 @@ export default function About() {
                     Our Mission
                 </h2>
                 <p className={`mt-4 text-xl ${isDarkMode ? 'text-gray-300' : 'text-gray-500'} transition-colors duration-300 text-justify`}>
-                    At Fleetix, we're committed to solving the complex challenges of employee transportation management. Our mission is to provide a comprehensive platform that optimizes routes, reduces costs, and improves the overall experience for both employers and employees.
+                    At Fleetix, we&apos;re committed to solving the complex challenges of employee transportation management. Our mission is to provide a comprehensive platform that optimizes routes, reduces costs, and improves the overall experience for both employers and employees.
                 </p>
                               <p className={`mt-4 text-xl ${isDarkMode ? 'text-gray-300' : 'text-gray-500'} transition-colors duration-300 text-justify`}>
                     We believe that efficient transportation management not only saves companies money but also contributes to employee satisfaction and environmental sustainability by reducing carbon emissions through optimized routes.
