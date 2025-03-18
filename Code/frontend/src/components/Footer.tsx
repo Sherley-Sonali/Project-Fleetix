@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { Moon, Sun, Github, Twitter, Linkedin, Instagram } from 'lucide-react';
+import { Github, Twitter, Linkedin, Instagram } from 'lucide-react';
 
 const Footer: React.FC = () => {
   // Get initial theme from system/localStorage
@@ -18,28 +18,23 @@ const Footer: React.FC = () => {
       const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
       setIsDarkMode(prefersDark);
     }
-    
+
     // Set current year
     setYear(new Date().getFullYear());
   }, []);
 
-  // Toggle theme
-  const toggleTheme = () => {
-    const newTheme = !isDarkMode;
-    setIsDarkMode(newTheme);
-    localStorage.setItem('theme', newTheme ? 'dark' : 'light');
-  };
-
   return (
-    <footer className={`${isDarkMode ? 'bg-gray-900' : 'bg-gray-50'} transition-colors duration-300`}>
-      <div className="max-w-7xl mx-auto py-10 px-4 sm:px-6 lg:px-8">
+    <footer className={`${isDarkMode ? 'bg-gray-800' : 'bg-gray-50'} transition-colors duration-300`}>
+      <div className="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
 
         {/* Main Links Section */}
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
           <div>
             <div className="flex items-center mb-4">
               <div className="h-8 w-8 rounded-full bg-green-600 flex items-center justify-center mr-2">
-                <span className="text-white font-bold">F</span>
+                <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
+                </svg>
               </div>
               <span className={`text-xl font-bold ${isDarkMode ? 'text-white' : 'text-gray-900'} transition-colors duration-300`}>
                 Fleetix
@@ -48,24 +43,8 @@ const Footer: React.FC = () => {
             <p className={`text-sm ${isDarkMode ? 'text-gray-400' : 'text-gray-600'} mb-4 transition-colors duration-300`}>
               Fleet management made simple for college projects, startups, and businesses.
             </p>
-            <button
-              onClick={toggleTheme}
-              className={`flex items-center space-x-2 p-2 rounded-md ${isDarkMode ? 'bg-gray-800 text-gray-300 hover:bg-gray-700' : 'bg-gray-200 text-gray-700 hover:bg-gray-300'} transition-colors duration-300`}
-            >
-              {isDarkMode ? (
-                <>
-                  <Sun size={18} />
-                  <span>Light Mode</span>
-                </>
-              ) : (
-                <>
-                  <Moon size={18} />
-                  <span>Dark Mode</span>
-                </>
-              )}
-            </button>
           </div>
-          
+
           <div>
             <h3 className={`text-lg font-medium ${isDarkMode ? 'text-white' : 'text-gray-900'} transition-colors duration-300`}>
               Navigation
@@ -88,7 +67,7 @@ const Footer: React.FC = () => {
               </li>
             </ul>
           </div>
-          
+
           <div>
             <h3 className={`text-lg font-medium ${isDarkMode ? 'text-white' : 'text-gray-900'} transition-colors duration-300`}>
               About Us
@@ -111,7 +90,7 @@ const Footer: React.FC = () => {
               </li>
             </ul>
           </div>
-          
+
           <div>
             <h3 className={`text-lg font-medium ${isDarkMode ? 'text-white' : 'text-gray-900'} transition-colors duration-300`}>
               Resources
@@ -131,45 +110,18 @@ const Footer: React.FC = () => {
             </ul>
           </div>
         </div>
-        
+
         {/* Bottom Section with Copyright and Social Links */}
-        <div className={`mt-12 pt-8 border-t ${isDarkMode ? 'border-gray-700' : 'border-gray-200'} md:flex md:items-center md:justify-between transition-colors duration-300`}>
+        <div className={`mt-8 pt-4 border-t ${isDarkMode ? 'border-gray-700' : 'border-gray-200'} md:flex md:items-center md:justify-between transition-colors duration-300`}>
           <p className={`text-base ${isDarkMode ? 'text-gray-400' : 'text-gray-500'} transition-colors duration-300`}>
-            © {year} Fleetix. College Project - Team 28. All rights reserved.
+            © {year} Fleetix, a College Project - Team 28. All rights reserved.
           </p>
-          <div className="mt-6 md:mt-0">
-            <div className="flex space-x-6">
-              <Link href="https://github.com" className={`${isDarkMode ? 'text-gray-400 hover:text-white' : 'text-gray-500 hover:text-gray-900'} hover:text-green-500 transition-colors duration-300`}>
-                <span className="sr-only">GitHub</span>
-                <Github size={20} />
-              </Link>
-              <Link href="https://twitter.com" className={`${isDarkMode ? 'text-gray-400 hover:text-white' : 'text-gray-500 hover:text-gray-900'} hover:text-green-500 transition-colors duration-300`}>
-                <span className="sr-only">Twitter</span>
-                <Twitter size={20} />
-              </Link>
-              <Link href="https://linkedin.com" className={`${isDarkMode ? 'text-gray-400 hover:text-white' : 'text-gray-500 hover:text-gray-900'} hover:text-green-500 transition-colors duration-300`}>
-                <span className="sr-only">LinkedIn</span>
-                <Linkedin size={20} />
-              </Link>
-              <Link href="https://instagram.com" className={`${isDarkMode ? 'text-gray-400 hover:text-white' : 'text-gray-500 hover:text-gray-900'} hover:text-green-500 transition-colors duration-300`}>
-                <span className="sr-only">Instagram</span>
-                <Instagram size={20} />
-              </Link>
-            </div>
+          <div className="flex space-x-6">
+            <Link href="https://github.com/DASS-Spring-2025/dass-spring-2025-project-team-28" className={`${isDarkMode ? 'text-gray-400 hover:text-white' : 'text-gray-500 hover:text-gray-900'} hover:text-green-500 transition-colors duration-300`}>
+              <span className="sr-only">GitHub</span>
+              <Github size={20} />
+            </Link>
           </div>
-        </div>
-        
-        {/* Legal Links */}
-        <div className="mt-8 flex flex-wrap justify-center space-x-6">
-          <Link href="/privacy" className={`text-sm ${isDarkMode ? 'text-gray-400 hover:text-white' : 'text-gray-500 hover:text-gray-900'} hover:text-green-500 transition-colors duration-300`}>
-            Privacy Policy
-          </Link>
-          <Link href="/terms" className={`text-sm ${isDarkMode ? 'text-gray-400 hover:text-white' : 'text-gray-500 hover:text-gray-900'} hover:text-green-500 transition-colors duration-300`}>
-            Terms of Service
-          </Link>
-          <Link href="/cookies" className={`text-sm ${isDarkMode ? 'text-gray-400 hover:text-white' : 'text-gray-500 hover:text-gray-900'} hover:text-green-500 transition-colors duration-300`}>
-            Cookie Policy
-          </Link>
         </div>
       </div>
     </footer>
