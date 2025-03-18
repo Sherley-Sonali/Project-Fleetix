@@ -73,34 +73,34 @@ export default function TeamPage() {
   // Developer Team: Me and My Team
   const developerMembers = [
     {
-      name: "John Doe",
-      role: "Lead Developer",
-      description: "Oversees full-stack development and system integration.",
-      imageUrl: "/team/dev1.jpg"
+      name: "Akshita",
+      role: "Documentation and Geocoding",
+      description: "Overlooked on how to geocode locations, helped in implementation of routing and documentation.",
+      imageUrl: "/akshita.jpeg"
     },
     {
-      name: "Jane Smith",
-      role: "Frontend Developer",
-      description: "Crafts responsive user interfaces and enhances user experience.",
-      imageUrl: "/team/dev2.jpg"
+      name: "Aryanil Panja",
+      role: "Documentation and Routing",
+      description: "Overlooked on setting/managing Github , how to use OSRM,OSM data with VROOM, helped in making a webpage and documentation.",
+      imageUrl: "aryanil3.jpeg"
     },
     {
-      name: "Alex Johnson",
-      role: "Backend Developer",
-      description: "Manages server-side logic, database design, and API development.",
-      imageUrl: "/team/dev3.jpg"
+      name: "Aviral Gupta",
+      role: "Frontend Management",
+      description: "Crafts responsive and user-friendly interfaces for the Fleetix web application, documentation and team coordination.",
+      imageUrl: "aviral3.jpeg"
     },
     {
-      name: "Alex Johnson",
-      role: "Backend Developer",
-      description: "Manages server-side logic, database design, and API development.",
-      imageUrl: "/team/dev3.jpg"
+      name: "Satvik Rao",
+      role: "Documentation and Routing",
+      description: "Manages database, documentation and helped in VROOM integration.",
+      imageUrl: "satvik.jpeg"
     },
     {
-      name: "Alex Johnson",
-      role: "Backend Developer",
-      description: "Manages server-side logic, database design, and API development.",
-      imageUrl: "/team/dev3.jpg"
+      name: "Sherley",
+      role: "OSRM/OSM data Research and Documentation",
+      description: "Overlooked on how OSM/OSRM can be used, helped in documentation and helped in making a webpage.",
+      imageUrl: "sherley.jpeg"
     }
   ];
 
