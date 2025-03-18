@@ -107,7 +107,7 @@ export default function TeamPage() {
   // Function to render team section
   const renderTeamSection = (title: string, description: string, members: { name: string; role: string; description: string; imageUrl: string; }[]) => {
     return (
-      <div className={`${isDarkMode ? 'bg-gray-800' : 'bg-gray-50'} py-20 transition-colors duration-300`}>
+      <div className={`${isDarkMode ? 'bg-gray-900' : 'bg-gray-50'} py-20 transition-colors duration-300`}>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center">
             <h2 className="text-2xl text-green-500 font-semibold tracking-wide uppercase">{title}</h2>
