@@ -63,10 +63,10 @@ export default function TeamPage() {
   // Teaching Assistants section remains separate
   const taMembers = [
     {
-      name: "Aashna Dua",
+      name: "Ashna Dua",
       role: "Teaching Assistant",
       description: "Teaching Assistant and course instructor for the Design and software analysis course.",
-      imageUrl: "/team/ta1.jpg"
+      imageUrl: "ashna.jpeg"
     }
   ];
 
@@ -76,7 +76,7 @@ export default function TeamPage() {
       name: "Akshita",
       role: "Documentation and Geocoding",
       description: "Overlooked on how to geocode locations, helped in implementation of routing and documentation.",
-      imageUrl: "/akshita.jpeg"
+      imageUrl: "akshita.jpeg"
     },
     {
       name: "Aryanil Panja",
