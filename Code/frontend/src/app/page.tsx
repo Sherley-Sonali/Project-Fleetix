@@ -63,8 +63,8 @@ export default function Home() {
       <Navbar isDarkMode={isDarkMode} toggleTheme={toggleTheme} />
 
       {/* Hero section */}
-      <div className={`${isDarkMode ? 'bg-gray-900 text-white' : 'bg-white text-gray-900'} flex flex-col align-center justify-center min-h-screen items-center transition-colors duration-300`}>
-        <div className="max-w-7xl mx-auto py-16 px-4 sm:py-16 sm:px-6 lg:px-8 lg:flex lg:justify-between lg:items-center">
+      <div className={`${isDarkMode ? 'bg-gray-900 text-white' : 'bg-white text-gray-900'} flex flex-col py-32 sm:py-16 align-center justify-center min-h-screen items-center transition-colors duration-300`}>
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 lg:flex lg:justify-between lg:items-center">
           <div className="text-left sm:text-justify sm:pr-16">
             <h1 className={`flex flex-col text-5xl font-extrabold tracking-tight ${isDarkMode ? 'text-white' : 'text-gray-900'} sm:text-5xl lg:text-8xl transition-colors duration-300`}>
               Optimize your
@@ -113,7 +113,7 @@ export default function Home() {
           </div>
         </div>
 
-        <div className="w-full flex flex-col sm:flex-row items-center justify-center space-y-4 sm:space-y-0 sm:space-x-4">
+        <div className="w-full pt-16 md:pt-24 flex gap-5 items-center justify-center sm:space-x-4">
           <Link href="/about" className={`px-8 py-3 text-center border border-transparent text-base font-medium rounded-md ${isDarkMode ? 'text-white bg-gray-800 hover:bg-gray-700' : 'text-gray-800 bg-gray-200 hover:bg-gray-300'} sm:py-4 sm:text-lg sm:px-10 transform hover:scale-105 transition-all duration-300`}>
             Learn More
           </Link>
