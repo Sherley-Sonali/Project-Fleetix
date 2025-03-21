@@ -68,7 +68,7 @@ const Navbar = ({ isDarkMode, toggleTheme }: NavbarProps) => {
     };
 
     return (
-        <nav className={`fixed w-full z-10 ${isDarkMode ? 'bg-gray-800' : 'bg-white'} shadow-md transition-colors duration-300`}>
+        <nav className={`fixed w-full z-50 ${isDarkMode ? 'bg-gray-800' : 'bg-white'} shadow-md transition-colors duration-300`}>
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                 <div className="flex justify-between h-20">
                     <div className="flex">

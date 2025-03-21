@@ -51,38 +51,50 @@ export default function DemoPage() {
             color: "bg-blue-500"
         },
         {
-            title: "Route Planning",
-            description: "Create optimal routes between multiple waypoints with turn-by-turn directions.",
+            title: "One-to-One Routing",
+            description: "Calculating the shortest path between two locations and visualising the route on a map.",
             icon: (
                 <svg className="h-10 w-10" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
                 </svg>
             ),
-            link: "/demo/route",
+            link: "/demo/o2o-route",
             color: "bg-orange-500"
         },
         {
-            title: "Route Optimisation",
-            description: "Find the most efficient path for visiting multiple locations to minimize travel time and distance.",
+            title: "Many-to-One Routing",
+            description: "Finding a singular optimal route for multiple locations to a single destination.",
             icon: (
                 <svg className="h-10 w-10" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
                 </svg>
             ),
-            link: "/demo/optimise",
+            link: "/demo/m2o-route",
             color: "bg-indigo-500"
         },
         {
-            title: "Multi-Vehicle Planning",
-            description: "Optimize routes for multiple vehicles with capacity constraints and time windows.",
+            title: "Many-to-Many Routing",
+            description: "Optimising multiple routes for different locations with a single final destination.",
             icon: (
                 <svg className="h-10 w-10" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path d="M9 17a2 2 0 11-4 0 2 2 0 014 0zM19 17a2 2 0 11-4 0 2 2 0 014 0z" />
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10a1 1 0 001 1h1m8-1a1 1 0 01-1 1H9m4-1V8a1 1 0 011-1h2.586a1 1 0 01.707.293l3.414 3.414a1 1 0 01.293.707V16a1 1 0 01-1 1h-1m-6-1a1 1 0 001 1h1M5 17a2 2 0 104 0m-4 0a2 2 0 114 0m6 0a2 2 0 104 0m-4 0a2 2 0 114 0" />
                 </svg>
             ),
-            link: "/demo/fleet",
+            link: "/demo/m2m-route",
             color: "bg-yellow-500"
+        },
+        {
+            title: "Fleet Management",
+            description: "Optimize routes for multiple vehicles with capacity constraints and time windows.",
+            icon: (
+                <svg className="h-10 w-10" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 12h18" />
+                </svg>
+            ),
+            link: "/demo/fleet",
+            color: "bg-green-500"
         },
         {
             title: "Real-Time Tracking",
@@ -95,17 +107,6 @@ export default function DemoPage() {
             ),
             link: "/demo/tracking",
             color: "bg-purple-500"
-        },
-        {
-            title: "Traffic Simulation",
-            description: "Simulate traffic patterns and congestion to test rerouting capabilities.",
-            icon: (
-                <svg className="h-10 w-10" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                </svg>
-            ),
-            link: "/demo/traffic",
-            color: "bg-red-500"
         }
     ];
 

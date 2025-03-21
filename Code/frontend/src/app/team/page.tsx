@@ -50,64 +50,64 @@ export default function TeamPage() {
       name: "Mr. Akhil Reddy Anthamgari",
       role: "Project Client",
       description: "Associate Client and a Software Engineer guiding us through the project.",
-      imageUrl: "/akhil2.jpeg" // Ensure this image is in the public folder
+      imageUrl: "/akhil.jpeg"
     },
     {
       name: "Dr. Raghu Reddy",
       role: "Professor",
       description: "Professor specializing in Virtual Lab systems and Software Development Life cycle at IIIT Hyderabad.",
-      imageUrl: "/raghureddy.jpeg" // Ensure this image is in the public folder
+      imageUrl: "/raghureddy.jpeg"
     }
   ];
 
   // Teaching Assistants section remains separate
   const taMembers = [
     {
-      name: "Aashna Dua",
+      name: "Ashna Dua",
       role: "Teaching Assistant",
       description: "Teaching Assistant and course instructor for the Design and software analysis course.",
-      imageUrl: "/team/ta1.jpg"
+      imageUrl: "ashna.jpeg"
     }
   ];
 
   // Developer Team: Me and My Team
   const developerMembers = [
     {
-      name: "John Doe",
-      role: "Lead Developer",
-      description: "Oversees full-stack development and system integration.",
-      imageUrl: "/team/dev1.jpg"
+      name: "Akshita",
+      role: "Routing & Optimisation",
+      description: "Implemented many-to-one and many-to-many routing and optimisation using OSRM",
+      imageUrl: "akshita.jpeg"
     },
     {
-      name: "Jane Smith",
-      role: "Frontend Developer",
-      description: "Crafts responsive user interfaces and enhances user experience.",
-      imageUrl: "/team/dev2.jpg"
+      name: "Aryanil Panja",
+      role: "Research & VROOM",
+      description: "Researched on VROOM and layed foundational codes for VROOM implementation.",
+      imageUrl: "aryanil.jpeg"
     },
     {
-      name: "Alex Johnson",
-      role: "Backend Developer",
-      description: "Manages server-side logic, database design, and API development.",
-      imageUrl: "/team/dev3.jpg"
+      name: "Aviral Gupta",
+      role: "Coordination & Frontend",
+      description: "Managed team coordination and key role in developing the frontend of the project.",
+      imageUrl: "aviral.jpeg"
     },
     {
-      name: "Alex Johnson",
-      role: "Backend Developer",
-      description: "Manages server-side logic, database design, and API development.",
-      imageUrl: "/team/dev3.jpg"
+      name: "Satvik Rao",
+      role: "Documentation & Backend",
+      description: "Managed key documentation like Status trackers and contributed to backend initialisation.",
+      imageUrl: "satvik.jpeg"
     },
     {
-      name: "Alex Johnson",
-      role: "Backend Developer",
-      description: "Manages server-side logic, database design, and API development.",
-      imageUrl: "/team/dev3.jpg"
+      name: "Sherley",
+      role: "Market Reseach & Documentation",
+      description: "Researched on current market solutions and technologies. Also, helped in creating visual diagrams for documentation.",
+      imageUrl: "sherley.jpeg"
     }
   ];
 
   // Function to render team section
   const renderTeamSection = (title: string, description: string, members: { name: string; role: string; description: string; imageUrl: string; }[]) => {
     return (
-      <div className={`${isDarkMode ? 'bg-gray-800' : 'bg-gray-50'} py-20 transition-colors duration-300`}>
+      <div className={`${isDarkMode ? 'bg-gray-900' : 'bg-gray-50'} py-20 transition-colors duration-300`}>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center">
             <h2 className="text-2xl text-green-500 font-semibold tracking-wide uppercase">{title}</h2>
@@ -158,7 +158,7 @@ export default function TeamPage() {
               Meet Our <span className="text-green-500">Team</span>
             </h1>
             <p className={`mt-6 text-xl max-w-3xl mx-auto ${isDarkMode ? 'text-gray-300' : 'text-gray-500'} transition-colors duration-300`}>
-              FleetFlow is brought to you by a dedicated team of faculty, teaching assistants, and a passionate developer team.
+              Fleetix is brought to you by a dedicated team of faculty, teaching assistants, and a passionate developer team.
             </p>
           </div>
         </div>
