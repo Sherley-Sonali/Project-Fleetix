@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 
 interface NavbarProps {
     isDarkMode: boolean;
@@ -9,7 +10,62 @@ interface NavbarProps {
 }
 
 const Navbar = ({ isDarkMode, toggleTheme }: NavbarProps) => {
+    const router = useRouter();
     const [isMenuOpen, setIsMenuOpen] = useState(false);
+    const [isLoggedIn, setIsLoggedIn] = useState(false);
+    const [userName, setUserName] = useState('');
+
+    // Check if user is logged in on component mount and when localStorage changes
+    useEffect(() => {
+        const checkAuthStatus = () => {
+            const token = localStorage.getItem('token');
+            const userString = localStorage.getItem('user');
+            
+            if (token && userString) {
+                try {
+                    const user = JSON.parse(userString);
+                    setIsLoggedIn(true);
+                    setUserName(user.firstName || 'User');
+                } catch (error) {
+                    console.error('Error parsing user data:', error);
+                    setIsLoggedIn(false);
+                    setUserName('');
+                }
+            } else {
+                setIsLoggedIn(false);
+                setUserName('');
+            }
+        };
+
+        // Check auth status initially
+        checkAuthStatus();
+
+        // Add event listener for storage changes (if user logs in/out in another tab)
+        window.addEventListener('storage', checkAuthStatus);
+        
+        return () => {
+            window.removeEventListener('storage', checkAuthStatus);
+        };
+    }, []);
+
+    // Handle logout
+    const handleLogout = () => {
+        // Clear authentication data from localStorage
+        localStorage.removeItem('token');
+        localStorage.removeItem('user');
+        
+        // Update state
+        setIsLoggedIn(false);
+        setUserName('');
+        
+        // Redirect to home page
+        router.push('/');
+        
+        // Optionally close mobile menu if open
+        if (isMenuOpen) {
+            setIsMenuOpen(false);
+        }
+    };
 
     return (
         <nav className={`fixed w-full z-10 ${isDarkMode ? 'bg-gray-800' : 'bg-white'} shadow-md transition-colors duration-300`}>
@@ -43,7 +99,7 @@ const Navbar = ({ isDarkMode, toggleTheme }: NavbarProps) => {
                             </Link>
                         </div>
 
-                        {/* Theme toggle button */}
+                        {/* Theme toggle button and login/user display */}
                         <div className="hidden sm:ml-4 sm:flex sm:items-center">
                             <button
                                 onClick={toggleTheme}
@@ -59,6 +115,24 @@ const Navbar = ({ isDarkMode, toggleTheme }: NavbarProps) => {
                                     </svg>
                                 )}
                             </button>
+                            
+                            {isLoggedIn ? (
+                                <div className="ml-4 flex items-center space-x-3">
+                                    <span className={`font-medium ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>
+                                        Hey, {userName}
+                                    </span>
+                                    <button
+                                        onClick={handleLogout}
+                                        className={`px-3 py-1 rounded-md text-sm font-medium ${isDarkMode ? 'bg-red-500 hover:bg-red-400 text-white' : 'bg-red-400 hover:bg-red-500 text-white'} transition-colors duration-300`}
+                                    >
+                                        Logout
+                                    </button>
+                                </div>
+                            ) : (
+                                <Link href="/authentication/login" className={`ml-4 px-4 py-2 rounded-md font-medium ${isDarkMode ? 'bg-green-500 hover:bg-green-400 text-white' : 'bg-green-400 hover:bg-green-500 text-white'} transition-colors duration-300`}>
+                                    Login
+                                </Link>
+                            )}
                         </div>
                     </div>
 
@@ -100,6 +174,26 @@ const Navbar = ({ isDarkMode, toggleTheme }: NavbarProps) => {
                         <Link href="/timeline" className={`block px-3 py-2 rounded-md text-base font-medium ${isDarkMode ? 'text-white hover:text-green-400 hover:bg-gray-700' : 'text-gray-900 hover:text-green-600 hover:bg-gray-100'} transition-colors duration-300`}>
                             Project Timeline
                         </Link>
+                        
+                        {/* Login/logout for mobile */}
+                        {isLoggedIn ? (
+                            <>
+                                <div className={`block px-3 py-2 rounded-md text-base font-medium ${isDarkMode ? 'text-white' : 'text-gray-900'} transition-colors duration-300 mt-2`}>
+                                    Hey, {userName}
+                                </div>
+                                <button
+                                    onClick={handleLogout}
+                                    className={`w-full mt-2 block px-3 py-2 rounded-md text-base font-medium text-center ${isDarkMode ? 'bg-red-500 hover:bg-red-400 text-white' : 'bg-red-400 hover:bg-red-500 text-white'} transition-colors duration-300`}
+                                >
+                                    Logout
+                                </button>
+                            </>
+                        ) : (
+                            <Link href="/authentication/login" className={`block px-3 py-2 rounded-md text-base font-medium text-center ${isDarkMode ? 'bg-green-500 hover:bg-green-400 text-white' : 'bg-green-400 hover:bg-green-500 text-white'} transition-colors duration-300 mt-2`}>
+                                Login
+                            </Link>
+                        )}
+                        
                         <button
                             onClick={toggleTheme}
                             className={`mt-4 w-full flex items-center justify-center px-4 py-2 ${isDarkMode ? 'bg-gray-700 text-yellow-300' : 'bg-gray-100 text-gray-600'} rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 transition-colors duration-300`}
