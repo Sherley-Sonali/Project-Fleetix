@@ -16,7 +16,7 @@ This comprehensive solution optimizes employee transportation management with fe
 ## Technology Stack
 - **Frontend**: Next.js with TypeScript
 - **Backend**: Next.js
-- **Database**: PostgreSQL [ still to be integrated (as of Release 1) ]
+- **Database**: PostgreSQL
 - **Mapping**: OpenStreetMap (OSM)
 - **Route Optimization**: Open Source Routing Machine (OSRM)
 
@@ -37,11 +37,23 @@ cd Code/frontend
 # Install dependencies
 npm i
 
-# Start the development server
-npm run-script dev
+# Start the development server (should start on http://localhost:3000)
+npm run dev
 
 # Open the website in your browser
 # The application will be available at http://localhost:3000
+
+# Navigate to the backend code directory (in a new terminal, preferrably)
+cd Code/backend
+
+# Install dependencies
+npm i
+
+# Start the development server (should start on http://localhost:3001)
+npm run dev
+
+# Note that PostgreSQL server don't seem to work on IIIT college network
+# So, ensure you are connected to a different network
 ```
 
 # Documentation and Resources
@@ -69,7 +81,7 @@ All necessary documentation and resources for the project can be found in the fo
 
 - **[`Code`](./Code/)**: Source code for the project.
   - [frontend/](./Code/frontend/): Frontend application built with Next.js.
-  - [backend/](./Code/backend/): Backend services and APIs (to be integrated).
+  - [backend/](./Code/backend/): Backend services and APIs.
   - [google_maps/](./Code/google_maps/): Template code for testing Google APIs once we receive access.
 
 - **[`Archive`](./Archive/)**: Contains all previous versions of live documents present in the `Docs/` directory.
