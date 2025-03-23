@@ -1,6 +1,24 @@
-# Project Overview
+# Fleetix: Project Overview
 
-This project is a comprehensive solution for optimizing employee transportation management. It includes features like route optimization, real-time tracking, and fleet management. The project leverages technologies such as Next.js, MongoDB, and OpenStreetMap (OSM) for routing and mapping.
+This project was an undertaking of the team "Team 28" for the course "Design and Analysis of Software Systems" (DASS) in Spring 2025.
+
+## Problem Statement
+Fleetix addresses open source route optimization B2B services for employee transportation, specifically tackling scenarios involving multiple pickups and drop-offs.
+
+## System Overview
+This comprehensive solution optimizes employee transportation management with features including:
+- Route optimization for one-to-one, many-to-one and many-to-many scenarios
+- Geocoding of employee locations
+- Road network graph representation
+- Constraint handling (vehicle capacity, time windows, route duration)
+- Visualization of optimized routes on a map
+
+## Technology Stack
+- **Frontend**: Next.js with TypeScript
+- **Backend**: Next.js
+- **Database**: PostgreSQL [ still to be integrated (as of Release 1) ]
+- **Mapping**: OpenStreetMap (OSM)
+- **Route Optimization**: Open Source Routing Machine (OSRM)
 
 # How to Run
 
@@ -30,30 +48,30 @@ npm run-script dev
 
 All necessary documentation and resources for the project can be found in the following directories:
 
-- **Docs/**: Contains design documents, project plans, and presentations.
-  - `Design_Document.pdf`: Detailed design specifications.
-  - `Project_Plan.pdf`: Project planning and timeline.
-  - `SRS_Document_v2.pdf`: System Requirements Specification.
-  - `R1_Presentation.pdf`: Presentation for the first review.
+- **[`Important Documents`](./Docs/)**: Contains design documents, project plans, and presentations.
+  - [SRS Document](./Docs/SRS_Document.pdf): System Requirements Specification.
+  - [Project Plan](./Docs/Project_Plan.pdf): Project planning and timeline.
+  - [Design Document](./Docs/Design_Document.pdf): Detailed design specifications.
+  - [R1 Presentation](./Docs/R1_Presentation.pdf): Presentation for the first release.
 
-- **Archive/**: Contains all previous versions of live documents present in the `Docs/` directory.
-  - `Design_Document_v1.pdf`: Initial design document.
-  - `ProjectConcept_Document_v1.pdf`: Initial project concept document.
-  - `SRS_Document_v1.pdf`: Initial system requirements specification.
+- **[`Market Research`](./Market%20Research/)**: Includes research on tools and technologies used in the project.
+  - [Cost Analysis](./Market%20Research/CostAnalysis.md): Detailed pricing overview of Google Maps Platform services.
+  - [Data Acquisition](./Market%20Research/DataAcquisition.md): Documentation on acquiring and working with OSM data.
+  - [Geocode](./Market%20Research/Geocode.md): Information about geocoding employee addresses with code examples.
+  - [Google API](./Market%20Research/GoogleAPI.md): Analysis of Google Maps Platform costs and features.
+  - [Grasshopper](./Market%20Research/Grasshopper.md): Details about the Grasshopper Optimization Algorithm.
+  - [Heuristics](./Market%20Research/Heuristics.md): Documentation on heuristic algorithms for route optimization.
+  - [VROOM](./Market%20Research/vroom.md): Overview of VROOM for vehicle route optimization.
 
-- **Market Research/**: Includes research on tools and technologies used in the project.
-  - `DataAcquisition.md`: Details on acquiring OSM data.
-  - `GoogleAPI.md`: Analysis of Google Maps API.
-  - `vroom.md`: Overview of VROOM for route optimization.
+- **[`Minutes of Meetings`](./MoM/)**: Minutes of Meetings with the client and team.
+  - [Client/](./MoM/Client/): Contains MoMs for all client meetings.
+  - [Team/](./MoM/Team/): Contains MoMs for all internal team meetings.
 
-- **MoM/**: Minutes of Meetings with the client and team.
-  - `Client/`: Contains MoMs for client meetings.
-  - `Team/`: Contains MoMs for internal team meetings.
+- **[`Code`](./Code/)**: Source code for the project.
+  - [frontend/](./Code/frontend/): Frontend application built with Next.js.
+  - [backend/](./Code/backend/): Backend services and APIs (to be integrated).
+  - [google_maps/](./Code/google_maps/): Template code for testing Google APIs once we receive access.
 
-- **Code/**: Source code for the project.
-  - `frontend/`: Frontend application built with Next.js.
-  - `backend/`: Backend services and APIs.
-
-
+- **[`Archive`](./Archive/)**: Contains all previous versions of live documents present in the `Docs/` directory.
 
 For any additional information or queries, refer to the `README.md` files in respective directories.

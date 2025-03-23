@@ -42,5 +42,10 @@ This document outlines the terms and pointers discussed between the Client ("Cli
     8. Fourth Client Meet - 10th March, 2025
         - Discussing the issues with the current OSM+OSRM approach and switching to Google Maps API for routing.
     
+    9. Fifth Team Meet - 17th March, 2025
+        - Database setup with PostgreSQL and login functionality implementation
+        - Preparation for R1 presentation
+        - Implementation plans for many-to-many cab functionality
+    
 
 By adhering to these terms, both the Client and the Team commit to maintaining open communication to ensure the success of the project.
