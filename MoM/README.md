@@ -47,5 +47,20 @@ This document outlines the terms and pointers discussed between the Client ("Cli
         - Preparation for R1 presentation
         - Implementation plans for many-to-many cab functionality
     
+    10. Fifth Client Meet - 25th March, 2025
+        - Progress update on R1 implementation
+        - Communication improvement
+        - API access requirements
+        - Release 2 features discussion
+        - Suggestions for future enhancements
+    
+    11. Sixth Team Meet - 26th March, 2025
+        - Google APIs progress and approval
+        - OSRM and OSM integration
+        - Routing and cab allocation optimization
+        - VROOM implementation
+        - VROOM server via API
+        - User interface development
+        - Topographical considerations
 
 By adhering to these terms, both the Client and the Team commit to maintaining open communication to ensure the success of the project.
