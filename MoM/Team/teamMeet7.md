@@ -1,7 +1,7 @@
 # Team Meeting 6
 
 ## Date
-April 8th, 2025
+April 7th, 2025
 
 ## Decisions
 - Continue with present OSRM implementation
