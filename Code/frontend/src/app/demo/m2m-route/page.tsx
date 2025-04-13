@@ -3,7 +3,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { MapPin, Globe, AlertCircle, Sun, Moon, Users, Navigation } from 'lucide-react';
+import { Car, Clock, MapPin, Globe, AlertCircle, Sun, Moon, Users, Navigation } from 'lucide-react';
 import Link from 'next/link';
 import Footer from '@/components/Footer';
 import Navbar from '@/components/Navbar';
@@ -22,21 +22,25 @@ const ManyToManyRouting: React.FC = () => {
     const [isLoading, setIsLoading] = useState<boolean>(false);
     const [routeInfo, setRouteInfo] = useState<any>(null);
     const [error, setError] = useState<string>('');
+    const [autoCalculateCabs, setAutoCalculateCabs] = useState<boolean>(false);
 
-    // Color palette for cab routes
     const routeColors = [
-        '#FF0000', // Red
-        '#00FF00', // Green
-        '#0000FF', // Blue
-        '#FF00FF', // Magenta
-        '#00FFFF', // Cyan
-        '#FFA500', // Orange
-        '#800080', // Purple
-        '#008000', // Dark Green
-        '#000080', // Navy
-        '#800000', // Maroon
+        '#10B981', // Emerald (primary green)
+        '#059669', // Slightly darker green
+        '#34D399', // Lighter mint green
+        '#065F46', // Deep forest green
+        '#6EE7B7', // Pale teal
+        '#047857', // Rich green
+        '#A7F3D0', // Very light mint
+        '#064E3B', // Dark pine
+        '#D1FAE5'  // Off-white green
     ];
-
+<style jsx>{`
+        .dot {
+          transition: all 0.3s ease-in-out;
+        }
+      `}</style>
+      
     // Initialize map and theme
     useEffect(() => {
         const savedTheme = localStorage.getItem('theme');
@@ -153,175 +157,305 @@ const ManyToManyRouting: React.FC = () => {
             display_name: data[0].display_name,
         };
     };
-// Find the optimal route using either exhaustive search or heuristic approach
-const findOptimalRoute = (durations: number[], numLocations: number): number[] => {
-    // If there are 8 or fewer locations, use exhaustive search for the optimal solution
-    if (numLocations <= 8) {
-        return findOptimalRouteExhaustive(durations, numLocations);
-    }
 
-    // For larger datasets, use nearest neighbor with 2-opt improvement
-    return findOptimalRouteNearestNeighbor2Opt(durations, numLocations);
-};
-
-// Exhaustive search for optimal TSP solution (only for small datasets)
-const findOptimalRouteExhaustive = (durations: number[], numLocations: number): number[] => {
-    const pickupCount = numLocations - 1; // Exclude destination
-    const destinationIdx = pickupCount; // Last index is destination
-
-    // Generate all permutations of pickup locations (0 to pickupCount-1)
-    const allPermutations = generatePermutations([...Array(pickupCount).keys()]);
-
-    let bestRoute: number[] = [];
-    let bestDistance = Infinity;
-
-    // Evaluate each permutation
-    for (const perm of allPermutations) {
-        let totalDistance = 0;
-
-        // Calculate distance from first pickup to subsequent pickups
-        for (let i = 0; i < perm.length - 1; i++) {
-            const fromIdx = perm[i];
-            const toIdx = perm[i + 1];
-            totalDistance += durations[fromIdx * numLocations + toIdx];
+    // K-means clustering algorithm
+    const kMeansCluster = (points: {lat: number, lon: number}[], k: number, maxIterations = 100) => {
+        if (points.length <= k) {
+            return points.map(point => [point]);
         }
 
-        // Add distance from last pickup to destination
-        const lastPickup = perm[perm.length - 1];
-        totalDistance += durations[lastPickup * numLocations + destinationIdx];
+        // Initialize centroids randomly
+        let centroids = [...points].sort(() => 0.5 - Math.random()).slice(0, k);
+        
+        let clusters: {lat: number, lon: number}[][] = [];
+        let iterations = 0;
+        let changed = true;
 
-        if (totalDistance < bestDistance) {
-            bestDistance = totalDistance;
-            bestRoute = [...perm];
-        }
-    }
+        while (changed && iterations < maxIterations) {
+            // Assign each point to nearest centroid
+            clusters = Array(k).fill(null).map(() => []);
+            
+            points.forEach(point => {
+                let minDist = Infinity;
+                let clusterIndex = 0;
+                
+                centroids.forEach((centroid, idx) => {
+                    const dist = Math.sqrt(
+                        Math.pow(point.lat - centroid.lat, 2) + 
+                        Math.pow(point.lon - centroid.lon, 2)
+                    );
+                    if (dist < minDist) {
+                        minDist = dist;
+                        clusterIndex = idx;
+                    }
+                });
+                
+                clusters[clusterIndex].push(point);
+            });
 
-    // Add destination to the end of the route
-    bestRoute.push(destinationIdx);
-    return bestRoute;
-};
 
-// Generate all permutations of an array
-const generatePermutations = (arr: number[]): number[][] => {
-    if (arr.length <= 1) return [arr];
+        // Enforce capacity: Redistribute excess pickups to other clusters
+        clusters.forEach((cluster, clusterIdx) => {
+            while (cluster.length > 4) { // Cap at 4 pickups per cab
+                const excessPoint = cluster.pop()!;
+                let nextBestClusterIdx = -1;
+                let nextMinDist = Infinity;
 
-    const result: number[][] = [];
+                // Find the nearest cluster with space
+                centroids.forEach((centroid, idx) => {
+                    if (idx !== clusterIdx && clusters[idx].length < 4) {
+                        const dist = Math.sqrt(
+                            Math.pow(excessPoint.lat - centroid.lat, 2) + 
+                            Math.pow(excessPoint.lon - centroid.lon, 2)
+                        );
+                        if (dist < nextMinDist) {
+                            nextMinDist = dist;
+                            nextBestClusterIdx = idx;
+                        }
+                    }
+                });
 
-    for (let i = 0; i < arr.length; i++) {
-        const current = arr[i];
-        const remaining = [...arr.slice(0, i), ...arr.slice(i + 1)];
-        const permsOfRemaining = generatePermutations(remaining);
-
-        for (const perm of permsOfRemaining) {
-            result.push([current, ...perm]);
-        }
-    }
-
-    return result;
-};
-
-// Nearest Neighbor with 2-opt improvement for larger datasets
-const findOptimalRouteNearestNeighbor2Opt = (durations: number[], numLocations: number): number[] => {
-    // First get initial route using Nearest Neighbor
-    const route = nearestNeighborTSP(durations, numLocations);
-
-    // Then improve it with 2-opt
-    return twoOptImprovement(route, durations, numLocations);
-};
-
-// Nearest Neighbor algorithm
-const nearestNeighborTSP = (durations: number[], numLocations: number): number[] => {
-    const pickupCount = numLocations - 1;
-    const visited: boolean[] = new Array(numLocations).fill(false);
-    const route: number[] = [0]; // Start with the first pickup location (index 0)
-    visited[0] = true;
-
-    // Visit all pickup locations
-    for (let i = 1; i < pickupCount; i++) {
-        const lastVisited = route[route.length - 1];
-        let nearest = -1;
-        let minDistance = Infinity;
-
-        // Find nearest unvisited location
-        for (let j = 0; j < pickupCount; j++) {
-            if (!visited[j]) {
-                const dist = durations[lastVisited * numLocations + j];
-                if (dist < minDistance) {
-                    nearest = j;
-                    minDistance = dist;
+                if (nextBestClusterIdx >= 0) {
+                    clusters[nextBestClusterIdx].push(excessPoint);
+                } else {
+                    // If no cluster has space, force-create a new cluster (edge case)
+                    clusters.push([excessPoint]);
+                    centroids.push(excessPoint); // Add centroid for the new cluster
                 }
+            }
+        });
+
+            // Recalculate centroids
+            changed = false;
+            centroids = clusters.map(cluster => {
+                if (cluster.length === 0) {
+                    // If cluster is empty, keep previous centroid
+                    return centroids[clusters.indexOf(cluster)];
+                }
+                
+                const avgLat = cluster.reduce((sum, p) => sum + p.lat, 0) / cluster.length;
+                const avgLon = cluster.reduce((sum, p) => sum + p.lon, 0) / cluster.length;
+                
+                const newCentroid = { lat: avgLat, lon: avgLon };
+                const oldCentroid = centroids[clusters.indexOf(cluster)];
+                
+                if (Math.abs(newCentroid.lat - oldCentroid.lat) > 0.0001 || 
+                    Math.abs(newCentroid.lon - oldCentroid.lon) > 0.0001) {
+                    changed = true;
+                }
+                
+                return newCentroid;
+            });
+            
+            iterations++;
+        }
+
+        return clusters;
+    };
+
+    // Find the optimal route using either exhaustive search or heuristic approach
+    const findOptimalRoute = (durations: number[], numLocations: number): number[] => {
+        // If there are 8 or fewer locations, use exhaustive search for the optimal solution
+        if (numLocations <= 8) {
+            return findOptimalRouteExhaustive(durations, numLocations);
+        }
+
+        // For larger datasets, use nearest neighbor with 2-opt improvement
+        return findOptimalRouteNearestNeighbor2Opt(durations, numLocations);
+    };
+
+    // Exhaustive search for optimal TSP solution (only for small datasets)
+    const findOptimalRouteExhaustive = (durations: number[], numLocations: number): number[] => {
+        const pickupCount = numLocations - 1; // Exclude destination
+        const destinationIdx = pickupCount; // Last index is destination
+
+        // Generate all permutations of pickup locations (0 to pickupCount-1)
+        const allPermutations = generatePermutations([...Array(pickupCount).keys()]);
+
+        let bestRoute: number[] = [];
+        let bestDistance = Infinity;
+
+        // Evaluate each permutation
+        for (const perm of allPermutations) {
+            let totalDistance = 0;
+
+            // Calculate distance from first pickup to subsequent pickups
+            for (let i = 0; i < perm.length - 1; i++) {
+                const fromIdx = perm[i];
+                const toIdx = perm[i + 1];
+                totalDistance += durations[fromIdx * numLocations + toIdx];
+            }
+
+            // Add distance from last pickup to destination
+            const lastPickup = perm[perm.length - 1];
+            totalDistance += durations[lastPickup * numLocations + destinationIdx];
+
+            if (totalDistance < bestDistance) {
+                bestDistance = totalDistance;
+                bestRoute = [...perm];
             }
         }
 
-        if (nearest !== -1) {
-            route.push(nearest);
-            visited[nearest] = true;
+        // Add destination to the end of the route
+        bestRoute.push(destinationIdx);
+        return bestRoute;
+    };
+
+    // Generate all permutations of an array
+    const generatePermutations = (arr: number[]): number[][] => {
+        if (arr.length <= 1) return [arr];
+
+        const result: number[][] = [];
+
+        for (let i = 0; i < arr.length; i++) {
+            const current = arr[i];
+            const remaining = [...arr.slice(0, i), ...arr.slice(i + 1)];
+            const permsOfRemaining = generatePermutations(remaining);
+
+            for (const perm of permsOfRemaining) {
+                result.push([current, ...perm]);
+            }
         }
-    }
 
-    // Add destination as the final location
-    route.push(pickupCount);
+        return result;
+    };
 
-    return route;
-};
+    // Nearest Neighbor with 2-opt improvement for larger datasets
+    const findOptimalRouteNearestNeighbor2Opt = (durations: number[], numLocations: number): number[] => {
+        // First get initial route using Nearest Neighbor
+        const route = nearestNeighborTSP(durations, numLocations);
 
-// Calculate total distance of a route
-const calculateRouteDistance = (route: number[], durations: number[], numLocations: number): number => {
-    let distance = 0;
-    for (let i = 0; i < route.length - 1; i++) {
-        const from = route[i];
-        const to = route[i + 1];
-        distance += durations[from * numLocations + to];
-    }
-    return distance;
-};
+        // Then improve it with 2-opt
+        return twoOptImprovement(route, durations, numLocations);
+    };
 
-// 2-opt improvement algorithm
-const twoOptImprovement = (route: number[], durations: number[], numLocations: number): number[] => {
-    let improved = true;
-    let bestDistance = calculateRouteDistance(route, durations, numLocations);
-    let bestRoute = [...route];
+    // Nearest Neighbor algorithm
+    const nearestNeighborTSP = (durations: number[], numLocations: number): number[] => {
+        const pickupCount = numLocations - 1;
+        const visited: boolean[] = new Array(numLocations).fill(false);
+        const route: number[] = [0]; // Start with the first pickup location (index 0)
+        visited[0] = true;
 
-    while (improved) {
-        improved = false;
+        // Visit all pickup locations
+        for (let i = 1; i < pickupCount; i++) {
+            const lastVisited = route[route.length - 1];
+            let nearest = -1;
+            let minDistance = Infinity;
 
-        // Try all possible 2-opt swaps (excluding the destination)
-        for (let i = 0; i < route.length - 2; i++) {
-            for (let j = i + 1; j < route.length - 1; j++) {
-                // Skip if they're adjacent
-                if (j - i === 1) continue;
-
-                // Create new route with 2-opt swap
-                const newRoute = twoOptSwap(bestRoute, i, j);
-                const newDistance = calculateRouteDistance(newRoute, durations, numLocations);
-
-                if (newDistance < bestDistance) {
-                    bestDistance = newDistance;
-                    bestRoute = [...newRoute];
-                    improved = true;
-                    break;
+            // Find nearest unvisited location
+            for (let j = 0; j < pickupCount; j++) {
+                if (!visited[j]) {
+                    const dist = durations[lastVisited * numLocations + j];
+                    if (dist < minDistance) {
+                        nearest = j;
+                        minDistance = dist;
+                    }
                 }
             }
-            if (improved) break;
+
+            if (nearest !== -1) {
+                route.push(nearest);
+                visited[nearest] = true;
+            }
+        }
+
+        // Add destination as the final location
+        route.push(pickupCount);
+
+        return route;
+    };
+
+    // Calculate total distance of a route
+    const calculateRouteDistance = (route: number[], durations: number[], numLocations: number): number => {
+        let distance = 0;
+        for (let i = 0; i < route.length - 1; i++) {
+            const from = route[i];
+            const to = route[i + 1];
+            distance += durations[from * numLocations + to];
+        }
+        return distance;
+    };
+
+    // 2-opt improvement algorithm
+    const twoOptImprovement = (route: number[], durations: number[], numLocations: number): number[] => {
+        let improved = true;
+        let bestDistance = calculateRouteDistance(route, durations, numLocations);
+        let bestRoute = [...route];
+
+        while (improved) {
+            improved = false;
+
+            // Try all possible 2-opt swaps (excluding the destination)
+            for (let i = 0; i < route.length - 2; i++) {
+                for (let j = i + 1; j < route.length - 1; j++) {
+                    // Skip if they're adjacent
+                    if (j - i === 1) continue;
+
+                    // Create new route with 2-opt swap
+                    const newRoute = twoOptSwap(bestRoute, i, j);
+                    const newDistance = calculateRouteDistance(newRoute, durations, numLocations);
+
+                    if (newDistance < bestDistance) {
+                        bestDistance = newDistance;
+                        bestRoute = [...newRoute];
+                        improved = true;
+                        break;
+                    }
+                }
+                if (improved) break;
+            }
+        }
+
+        return bestRoute;
+    };
+
+    // Perform 2-opt swap: reverse the order of routes between i and j
+    const twoOptSwap = (route: number[], i: number, j: number): number[] => {
+        const newRoute = [...route];
+        // Reverse the segment between positions i and j
+        while (i < j) {
+            const temp = newRoute[i];
+            newRoute[i] = newRoute[j];
+            newRoute[j] = temp;
+            i++;
+            j--;
+        }
+        return newRoute;
+    };
+
+
+    // for auto-cab count
+    // Function to calculate optimal number of cabs based on distance clustering
+const calculateOptimalCabCount = (points: {lat: number, lon: number}[]) => {
+    if (points.length <= 1) return 1;
+    
+    // Calculate distances between all points
+    const distances: number[] = [];
+    for (let i = 0; i < points.length; i++) {
+        for (let j = i + 1; j < points.length; j++) {
+            const dist = Math.sqrt(
+                Math.pow(points[i].lat - points[j].lat, 2) + 
+                Math.pow(points[i].lon - points[j].lon, 2)
+            );
+            distances.push(dist);
         }
     }
-
-    return bestRoute;
-};
-
-// Perform 2-opt swap: reverse the order of routes between i and j
-const twoOptSwap = (route: number[], i: number, j: number): number[] => {
-    const newRoute = [...route];
-    // Reverse the segment between positions i and j
-    while (i < j) {
-        const temp = newRoute[i];
-        newRoute[i] = newRoute[j];
-        newRoute[j] = temp;
-        i++;
-        j--;
+    
+    // Sort distances to find median
+    distances.sort((a, b) => a - b);
+    const medianDistance = distances[Math.floor(distances.length / 2)];
+    
+    // If most points are close together (median distance < threshold), fewer cabs needed
+    // Adjust these thresholds based on your needs
+    if (medianDistance < 0.01) { // ~1km
+        return Math.max(1, Math.floor(points.length / 4), points.length);
+    } else if (medianDistance < 0.03) { // ~3km
+        return Math.max(1, Math.floor(points.length / 3));
+    } else {
+        return Math.min(points.length, Math.ceil(points.length / 2));
     }
-    return newRoute;
 };
+
     const calculateRoute = async () => {
         if (destinations.some((dest) => !dest.address.trim())) {
             setError('Please enter all destination addresses');
@@ -350,81 +484,127 @@ const twoOptSwap = (route: number[], i: number, j: number): number[] => {
                 }))
             );
 
-            // Calculate routes for each destination
+            // Combine all pickups from all destinations for clustering
+const allPickups = destCoords.flatMap(dest => 
+    dest.pickups.map(p => ({ 
+        lat: p.lat, 
+        lon: p.lon, 
+        data: p 
+    }))
+);
+
+// Calculate optimal number of cabs if auto-calculate is enabled
+let actualCabCount = numCabs;
+if (autoCalculateCabs) {
+    actualCabCount = calculateOptimalCabCount(allPickups);
+    setNumCabs(actualCabCount); // Update the UI with the calculated value
+}
+actualCabCount = Math.max(actualCabCount, Math.ceil(allPickups.length / 4));
+
+
+// Cluster pickups based on number of cabs
+const clusters = kMeansCluster(allPickups, actualCabCount);
+
+            // Calculate routes for each cluster (cab)
             const cabRoutes = await Promise.all(
-                destCoords.map(async (dest, destIndex) => {
-                    const coordinates = [...dest.pickups, dest].map((coord) => `${coord.lon},${coord.lat}`).join(';');
-                    const profile = 'driving';
+                clusters.map(async (cluster, cabIndex) => {
+                    // For each cab, calculate routes to all destinations
+                    const cabRouteResults = await Promise.all(
+                        destCoords.map(async (dest, destIndex) => {
+                            // Get pickups assigned to this cab for current destination
+                            const cabDestPickups = cluster
+                                .filter(p => dest.pickups.some(dp => 
+                                    dp.lat === p.lat && dp.lon === p.lon))
+                                .map(p => p.data);
 
-                    // Get distance/duration matrix from OSRM
-                    const osrmTableUrl = `https://router.project-osrm.org/table/v1/${profile}/${coordinates}`;
-                    const tableResponse = await fetch(osrmTableUrl);
-                    const tableData = await tableResponse.json();
+                            if (cabDestPickups.length === 0) return null;
 
-                    if (tableData.code !== 'Ok' || !tableData.durations) {
-                        throw new Error('Could not calculate distance matrix');
-                    }
+                            const coordinates = [
+                                ...cabDestPickups.map(p => ({ lat: p.lat, lon: p.lon })),
+                                { lat: dest.lat, lon: dest.lon }
+                            ].map(coord => `${coord.lon},${coord.lat}`).join(';');
 
-                    // Find optimal route for this destination's pickups
-                    const durations = tableData.durations.flat();
-                    const numLocations = dest.pickups.length + 1; // Pickups + destination
-                    const optimizedRoute = findOptimalRoute(durations, numLocations);
+                            const profile = 'driving';
 
-                    // Calculate total duration for this cab (convert seconds to minutes)
-                    let totalDuration = 0;
-                    for (let i = 0; i < optimizedRoute.length - 1; i++) {
-                        const from = optimizedRoute[i];
-                        const to = optimizedRoute[i + 1];
-                        totalDuration += durations[from * numLocations + to] / 60; // Convert to minutes
-                    }
+                            // Get distance/duration matrix from OSRM
+                            const osrmTableUrl = `https://router.project-osrm.org/table/v1/${profile}/${coordinates}`;
+                            const tableResponse = await fetch(osrmTableUrl);
+                            const tableData = await tableResponse.json();
 
-                    // Get ordered pickups based on the optimized route (excluding destination)
-                    const orderedPickups = optimizedRoute
-                        .filter((idx) => idx < dest.pickups.length) // Exclude the destination
-                        .map((routeIdx, orderIdx) => ({
-                            order: orderIdx + 1, // 1-based order
-                            address: dest.pickups[routeIdx].display_name,
-                            coordinates: dest.pickups[routeIdx],
-                        }));
-
-                    // Draw the route on the map
-                    if (mapRef.current && routeLayerRef.current) {
-                        const optimalCoordinates = optimizedRoute.map((idx) => {
-                            if (idx < dest.pickups.length) {
-                                return dest.pickups[idx];
-                            } else {
-                                return dest;
+                            if (tableData.code !== 'Ok' || !tableData.durations) {
+                                throw new Error('Could not calculate distance matrix');
                             }
-                        });
 
-                        const osrmRouteUrl = `https://router.project-osrm.org/route/v1/${profile}/${optimalCoordinates
-                            .map((coord) => `${coord.lon},${coord.lat}`)
-                            .join(';')}?overview=full&geometries=geojson`;
-                        const routeResponse = await fetch(osrmRouteUrl);
-                        const routeData = await routeResponse.json();
+                            // Find optimal route for this cab's pickups to destination
+                            const durations = tableData.durations.flat();
+                            const numLocations = cabDestPickups.length + 1; // Pickups + destination
+                            const optimizedRoute = findOptimalRoute(durations, numLocations);
 
-                        if (routeData.code !== 'Ok' || !routeData.routes || routeData.routes.length === 0) {
-                            throw new Error('Could not calculate route');
-                        }
+                            // Calculate total duration for this cab (convert seconds to minutes)
+                            let totalDuration = 0;
+                            for (let i = 0; i < optimizedRoute.length - 1; i++) {
+                                const from = optimizedRoute[i];
+                                const to = optimizedRoute[i + 1];
+                                totalDuration += durations[from * numLocations + to] / 60; // Convert to minutes
+                            }
 
-                        // Draw the route with a unique color
-                        const routeGeoJSON = routeData.routes[0].geometry;
-                        L.geoJSON(routeGeoJSON, {
-                            style: {
-                                color: routeColors[destIndex % routeColors.length], // Assign a unique color
-                                weight: 6,
-                                opacity: 0.7,
-                            },
-                        }).addTo(routeLayerRef.current);
-                    }
+                            // Get ordered pickups based on the optimized route (excluding destination)
+                            const orderedPickups = optimizedRoute
+                                .filter((idx) => idx < cabDestPickups.length) // Exclude the destination
+                                .map((routeIdx, orderIdx) => ({
+                                    order: orderIdx + 1, // 1-based order
+                                    address: cabDestPickups[routeIdx].display_name,
+                                    coordinates: cabDestPickups[routeIdx],
+                                }));
+
+                            // Draw the route on the map
+                            if (mapRef.current && routeLayerRef.current) {
+                                const optimalCoordinates = optimizedRoute.map((idx) => {
+                                    if (idx < cabDestPickups.length) {
+                                        return cabDestPickups[idx];
+                                    } else {
+                                        return dest;
+                                    }
+                                });
+
+                                const osrmRouteUrl = `https://router.project-osrm.org/route/v1/${profile}/${optimalCoordinates
+                                    .map((coord) => `${coord.lon},${coord.lat}`)
+                                    .join(';')}?overview=full&geometries=geojson`;
+                                const routeResponse = await fetch(osrmRouteUrl);
+                                const routeData = await routeResponse.json();
+
+                                if (routeData.code !== 'Ok' || !routeData.routes || routeData.routes.length === 0) {
+                                    throw new Error('Could not calculate route');
+                                }
+
+                                // Draw the route with a unique color
+                                const routeGeoJSON = routeData.routes[0].geometry;
+                                L.geoJSON(routeGeoJSON, {
+                                    style: {
+                                        color: routeColors[cabIndex % routeColors.length], // Assign a unique color
+                                        weight: 6,
+                                        opacity: 0.7,
+                                    },
+                                }).addTo(routeLayerRef.current);
+                            }
+
+                            return {
+                                destination: dest.display_name,
+                                optimizedRoute: optimizedRoute,
+                                orderedPickups: orderedPickups,
+                                totalDuration: Math.round(totalDuration),
+                            };
+                        })
+                    );
+
+                    // Filter out null results (destinations with no pickups for this cab)
+                    const validRoutes = cabRouteResults.filter(r => r !== null);
 
                     return {
-                        id: destIndex + 1,
-                        color: routeColors[destIndex % routeColors.length],
-                        optimizedRoute: optimizedRoute,
-                        orderedPickups: orderedPickups,
-                        totalDuration: Math.round(totalDuration),
-                        destination: dest.display_name,
+                        id: cabIndex + 1,
+                        color: routeColors[cabIndex % routeColors.length],
+                        routes: validRoutes,
+                        totalDuration: validRoutes.reduce((sum, route) => sum + (route?.totalDuration || 0), 0),
                     };
                 })
             );
@@ -447,20 +627,20 @@ const twoOptSwap = (route: number[], i: number, j: number): number[] => {
                 });
 
                 // Draw pickup markers based on the optimized order
-                cabRoutes.forEach((cab, cabIndex) => {
-                    cab.orderedPickups.forEach((pickup) => {
-                        const pickupIcon = L.divIcon({
-                            html: `<div class="flex items-center justify-center bg-${
-                                routeColors[cabIndex % routeColors.length] === '#FF0000' ? 'red' : 'blue'
-                            }-500 text-white rounded-full w-8 h-8 border-2 border-white"><span>${pickup.order}</span></div>`,
-                            className: '',
-                            iconSize: [32, 32],
-                            iconAnchor: [16, 16],
-                        });
+                cabRoutes.forEach((cab) => {
+                    cab.routes.forEach((route) => {
+                        route?.orderedPickups.forEach((pickup) => {
+                            const pickupIcon = L.divIcon({
+                                html: `<div class="flex items-center justify-center bg-${cab.color.replace('#', '')} text-white rounded-full w-8 h-8 border-2 border-white"><span>${pickup.order}</span></div>`,
+                                className: '',
+                                iconSize: [32, 32],
+                                iconAnchor: [16, 16],
+                            });
 
-                        L.marker([pickup.coordinates.lat, pickup.coordinates.lon], { icon: pickupIcon })
-                            .bindPopup(`<b>Cab ${cab.id}, Pickup #${pickup.order}:</b><br>${pickup.address}`)
-                            .addTo(markersLayerRef.current);
+                            L.marker([pickup.coordinates.lat, pickup.coordinates.lon], { icon: pickupIcon })
+                                .bindPopup(`<b>Cab ${cab.id}, Pickup #${pickup.order}:</b><br>${pickup.address}`)
+                                .addTo(markersLayerRef.current);
+                        });
                     });
                 });
 
@@ -473,8 +653,8 @@ const twoOptSwap = (route: number[], i: number, j: number): number[] => {
                 });
 
                 // Add all pickup positions
-                destCoords.forEach((dest) => {
-                    dest.pickups.forEach((pickup) => {
+                clusters.forEach(cluster => {
+                    cluster.forEach(pickup => {
                         markerPositions.push([pickup.lat, pickup.lon]);
                     });
                 });
@@ -482,9 +662,9 @@ const twoOptSwap = (route: number[], i: number, j: number): number[] => {
                 // Create a bounds object from the marker positions
                 const bounds = L.latLngBounds(markerPositions);
 
-                if (!bounds.isEmpty) {
-                    mapRef.current.fitBounds(bounds, { padding: [50, 50] });
-                }
+if (!bounds.isEmpty) {
+    mapRef.current?.fitBounds(bounds, { padding: [50, 50] });
+}
             }
 
             // Display results
@@ -493,8 +673,11 @@ const twoOptSwap = (route: number[], i: number, j: number): number[] => {
                     id: cabRoute.id,
                     color: cabRoute.color,
                     totalDuration: cabRoute.totalDuration,
-                    pickups: cabRoute.orderedPickups,
-                    destination: cabRoute.destination,
+                    routes: cabRoute.routes.map(route => ({
+                        destination: route?.destination || '',
+                        pickups: route?.orderedPickups || [],
+                        duration: route?.totalDuration || 0,
+                    })),
                 })),
                 totalDuration: cabRoutes.reduce((sum, route) => sum + route.totalDuration, 0),
             });
@@ -506,6 +689,8 @@ const twoOptSwap = (route: number[], i: number, j: number): number[] => {
         }
     };
 
+    // ... (rest of your component code remains the same, including the UI rendering)
+    // Make sure to update the results display to show the new cab route structure
     return (
         <div className={`min-h-screen ${isDarkMode ? 'bg-gray-900' : 'bg-gray-50'} transition-colors duration-300`}>
             {/* Navbar */}
@@ -645,18 +830,58 @@ const twoOptSwap = (route: number[], i: number, j: number): number[] => {
                                 </div>
 
                                 <div>
-                                    <label className={`block mb-2 font-medium ${isDarkMode ? 'text-white' : 'text-gray-700'}`}>
-                                        <Users className="inline-block mr-2 text-blue-500" size={20} />
-                                        Number of Cabs
-                                    </label>
-                                    <input
-                                        type="number"
-                                        value={numCabs}
-                                        onChange={(e) => setNumCabs(Math.max(1, parseInt(e.target.value, 10)))}
-                                        min="1"
-                                        className={`w-full p-3 border ${isDarkMode ? 'border-gray-700 bg-gray-900 text-white' : 'border-gray-300 bg-white text-gray-900'} rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors duration-300`}
-                                    />
-                                </div>
+    <div className="flex items-center justify-between mb-2">
+        <label className={`block font-medium ${isDarkMode ? 'text-white' : 'text-gray-700'}`}>
+            <Users className="inline-block mr-2 text-blue-500" size={20} />
+            Number of Cabs
+        </label>
+        <div className="flex items-center">
+    <label htmlFor="autoCalculateCabs" className="flex items-center cursor-pointer">
+        <div className="relative">
+            <input
+                type="checkbox"
+                id="autoCalculateCabs"
+                checked={autoCalculateCabs}
+                onChange={(e) => {
+                    setAutoCalculateCabs(e.target.checked);
+                    if (e.target.checked) setNumCabs(1);
+                }}
+                className="sr-only"
+            />
+            <div className={`block w-10 h-6 rounded-full ${autoCalculateCabs ? 'bg-green-500' : 'bg-gray-400'}`}></div>
+            <div className={`dot absolute left-1 top-1 bg-white w-4 h-4 rounded-full transition ${autoCalculateCabs ? 'transform translate-x-4' : ''}`}></div>
+        </div>
+        <div className={`ml-2 font-medium ${autoCalculateCabs ? 'text-green-500' : isDarkMode ? 'text-gray-300' : 'text-gray-600'}`}>
+            Auto Calculate
+        </div>
+    </label>
+</div>
+    </div>
+    <input
+        type="number"
+        value={numCabs}
+        onChange={(e) => {
+            const parsed = parseInt(e.target.value, 10);
+            const value = e.target.value;
+            if (value === '') {
+                setNumCabs(1);
+                return;
+            }
+            setNumCabs(Number.isNaN(parsed) ? 1 : Math.max(1, parsed));
+        }}
+        onBlur={(e) => {
+            if (e.target.value === '' || parseInt(e.target.value) < 1) {
+                setNumCabs(1);
+            }
+        }}
+        min="1"
+        disabled={autoCalculateCabs}
+        className={`w-full p-3 border ${isDarkMode ? 'border-gray-700 bg-gray-900 text-white' : 'border-gray-300 bg-white text-gray-900'} rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors duration-300 ${autoCalculateCabs ? 'opacity-50 cursor-not-allowed' : ''}`}
+    />
+     <p className={`text-sm mt-1 ${isDarkMode ? 'text-gray-400' : 'text-gray-500'}`}>
+        Each cab serves up to 4 pickups. {autoCalculateCabs && "Auto-calculated cabs enforce this limit."}
+    </p>
+</div>
                             </div>
 
                             <div className="mt-6">
@@ -675,41 +900,98 @@ const twoOptSwap = (route: number[], i: number, j: number): number[] => {
                                 </button>
                             </div>
 
-                            {/* {error && (
+                            {error && (
                                 <div className="mt-4 p-3 bg-red-100 border border-red-200 text-red-700 rounded-md flex items-start gap-2">
                                     <AlertCircle size={20} className="flex-shrink-0 mt-0.5" />
                                     <span>{error}</span>
                                 </div>
-                            )} */}
-
-                            {routeInfo && (
-                                <div className={`mt-4 p-4 ${isDarkMode ? 'bg-gray-700' : 'bg-gray-50'} rounded-md`}>
-                                    <h3 className={`text-lg font-medium mb-2 ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>Route Summary</h3>
-                                    <div className="grid grid-cols-3 gap-4">
-                                        <div className={`text-center p-3 ${isDarkMode ? 'bg-gray-800' : 'bg-white'} rounded-md shadow`}>
-                                            <p className={`text-sm ${isDarkMode ? 'text-gray-400' : 'text-gray-500'}`}>Total Duration</p>
-                                            <p className={`text-xl font-bold ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>{routeInfo.totalDuration} min</p>
-                                        </div>
-                                        <div className={`text-center p-3 ${isDarkMode ? 'bg-gray-800' : 'bg-white'} rounded-md shadow`}>
-                                            <p className={`text-sm ${isDarkMode ? 'text-gray-400' : 'text-gray-500'}`}>Number of Cabs</p>
-                                            <p className={`text-xl font-bold ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>{numCabs}</p>
-                                        </div>
-                                    </div>
-                                    <div className="mt-4">
-                                        <h4 className={`text-md font-medium mb-2 ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>Cab Routes</h4>
-                                        {routeInfo.cabs.map((cab) => (
-                                            <div key={cab.id} className="mb-4">
-                                                <h5 className={`font-medium ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>Cab {cab.id} - Destination: {cab.destination}</h5>
-                                                <ol className={`list-decimal list-inside space-y-2 ${isDarkMode ? 'text-gray-300' : 'text-gray-600'}`}>
-                                                    {cab.pickups.map((pickup) => (
-                                                        <li key={pickup.order}>{pickup.address}</li>
-                                                    ))}
-                                                </ol>
-                                            </div>
-                                        ))}
-                                    </div>
-                                </div>
                             )}
+
+{routeInfo && (
+    <div className={`mt-6 ${isDarkMode ? 'bg-gray-700' : 'bg-gray-50'} rounded-xl p-6 shadow-md`}>
+        <h3 className={`text-xl font-bold mb-4 ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>
+            <Navigation className="inline-block mr-2 text-green-500" />
+            Route Summary
+        </h3>
+        
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+            <div className={`p-4 rounded-lg shadow-sm ${isDarkMode ? 'bg-gray-800' : 'bg-white'}`}>
+                <div className="flex items-center">
+                    <Clock className="text-green-500 mr-2" size={18} />
+                    <span className={`text-sm ${isDarkMode ? 'text-gray-300' : 'text-gray-500'}`}>Total Duration</span>
+                </div>
+                <p className={`text-2xl font-bold mt-1 ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>
+                    {routeInfo.totalDuration} min
+                </p>
+            </div>
+            
+            <div className={`p-4 rounded-lg shadow-sm ${isDarkMode ? 'bg-gray-800' : 'bg-white'}`}>
+                <div className="flex items-center">
+                    <Users className="text-blue-500 mr-2" size={18} />
+                    <span className={`text-sm ${isDarkMode ? 'text-gray-300' : 'text-gray-500'}`}>Number of Cabs</span>
+                </div>
+                <p className={`text-2xl font-bold mt-1 ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>
+                    {numCabs}
+                    {autoCalculateCabs && (
+                        <span className="text-xs ml-2 px-2 py-1 bg-green-100 text-green-800 rounded-full">
+                            Auto-calculated
+                        </span>
+                    )}
+                </p>
+            </div>
+        </div>
+
+        <h4 className={`text-lg font-semibold mb-4 ${isDarkMode ? 'text-white' : 'text-gray-800'}`}>
+            <Car className="inline-block mr-2" size={18} />
+            Cab Assignments
+        </h4>
+
+        <div className="space-y-4">
+            {routeInfo.cabs.map((cab) => (
+                <div 
+                    key={cab.id} 
+                    className={`p-4 rounded-lg border-l-4 shadow-sm ${isDarkMode ? 'bg-gray-800' : 'bg-white'}`}
+                    style={{ borderLeftColor: cab.color }}
+                >
+                    <div className="flex justify-between items-center mb-2">
+                        <h5 className={`font-semibold ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>
+                            <span style={{ color: cab.color }}>Cab {cab.id}</span>
+                        </h5>
+                        <span className={`px-2 py-1 rounded text-xs font-medium ${isDarkMode ? 'bg-gray-700 text-gray-200' : 'bg-gray-100 text-gray-800'}`}>
+                            {cab.totalDuration} min total
+                        </span>
+                    </div>
+
+                    <div className="space-y-3">
+                        {cab.routes.map((route, idx) => (
+                            <div key={idx} className="ml-2">
+                                <div className="flex items-center">
+                                    <MapPin className="flex-shrink-0 text-green-500 mr-2" size={16} />
+                                    <span className={`font-medium ${isDarkMode ? 'text-gray-300' : 'text-gray-600'}`}>
+                                        To: {route.destination} ({route.duration} min)
+                                    </span>
+                                </div>
+                                <ol className="mt-1 ml-6 space-y-1">
+                                    {route.pickups.map((pickup) => (
+                                        <li 
+                                            key={pickup.order} 
+                                            className={`flex items-start ${isDarkMode ? 'text-gray-300' : 'text-gray-600'}`}
+                                        >
+                                            <span className="inline-flex items-center justify-center bg-blue-500 text-white text-xs w-5 h-5 rounded-full mr-2 mt-0.5">
+                                                {pickup.order}
+                                            </span>
+                                            {pickup.address}
+                                        </li>
+                                    ))}
+                                </ol>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            ))}
+        </div>
+    </div>
+)}
                         </div>
 
                         <div className="md:col-span-1">
