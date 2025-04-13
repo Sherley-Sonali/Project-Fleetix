@@ -10,10 +10,10 @@ const userRepository = AppDataSource.getRepository(User);
 // Register handler with the correct typing
 const registerHandler: RequestHandler = async (req, res, next) => {
   try {
-    const { email, firstName, lastName, password, role } = req.body;
+    const { email, name, password, role } = req.body;
 
     // Validate inputs
-    if (!email || !firstName || !lastName || !password) {
+    if (!email || !name || !password) {
       res.status(400).json({ message: "All fields are required" });
       return;
     }
@@ -28,8 +28,7 @@ const registerHandler: RequestHandler = async (req, res, next) => {
     // Create new user
     const user = new User();
     user.email = email;
-    user.firstName = firstName;
-    user.lastName = lastName;
+    user.name = name;
     user.role = role || UserRole.EMPLOYEE; // Default role
     await user.setPassword(password);
 
@@ -83,8 +82,7 @@ const loginHandler: RequestHandler = async (req, res, next) => {
       user: {
         id: user.id,
         email: user.email,
-        firstName: user.firstName,
-        lastName: user.lastName,
+        name: user.name,
         role: user.role
       }
     });
