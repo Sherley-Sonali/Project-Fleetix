@@ -1,6 +1,6 @@
 import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, UpdateDateColumn, ManyToOne, JoinColumn } from "typeorm";
 import { Route } from "./Route";
-import { Vehicle } from "./Vehicle";
+import { Driver } from "./Driver";
 
 @Entity("ride_history")
 export class RideHistory {
@@ -15,11 +15,11 @@ export class RideHistory {
   route!: Route;
 
   @Column("uuid")
-  vehicleId!: string;
+  driverId!: string;
 
-  @ManyToOne(() => Vehicle)
+  @ManyToOne(() => Driver)
   @JoinColumn({ name: "vehicleId" })
-  vehicle!: Vehicle;
+  driver!: Driver;
 
   @Column({ type: "timestamp" })
   startTime!: Date;

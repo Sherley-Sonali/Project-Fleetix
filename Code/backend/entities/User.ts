@@ -23,6 +23,12 @@ export class User {
   @Column()
   passwordHash!: string;
 
+  @Column()
+  Contact!: string;
+
+  @Column()
+  gender!: string;
+
   @Column({
     type: "enum",
     enum: UserRole,

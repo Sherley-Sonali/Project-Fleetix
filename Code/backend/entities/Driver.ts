@@ -3,20 +3,21 @@ import { User } from "./User";
 
 @Entity("drivers")
 export class Driver {
-  // Use userId as the primary key instead of generating a new ID
   @PrimaryColumn("uuid")
   userId!: string;
 
-  // Create the one-to-one relationship with User entity
   @OneToOne(() => User)
   @JoinColumn({ name: "userId" })
   user!: User;
 
   @Column()
-  licenseNumber!: string;
+  vehicleLicensePlate!: string;
 
-  @Column()
-  experienceYears!: string;
+  @Column({ type: "int" })
+  drivesCount!: number;
+
+  @Column({ type: "int" })
+  capacity!: number;
 
   @CreateDateColumn()
   createdAt!: Date;

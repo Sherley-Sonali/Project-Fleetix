@@ -18,10 +18,10 @@ export class Employee {
   @Column()
   dropLocation!: string;
 
-  @Column({ type: "time" })
+  @Column({ type: "timestamp" })
   shiftStartTime!: Date;
 
-  @Column({ type: "time" })
+  @Column({ type: "timestamp" })
   shiftEndTime!: Date;
 
   @CreateDateColumn()

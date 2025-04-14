@@ -5,7 +5,7 @@ import authRoutes from './routes/authRoute';
 // Import any other routes you have created
 
 const app = express();
-const PORT = process.env.PORT || 3000; // Set default port to 3001
+const PORT = process.env.PORT || 3000; // Set default port to 3000
 
 // Middleware
 app.use(cors());
