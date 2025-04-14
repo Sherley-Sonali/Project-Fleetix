@@ -7,7 +7,13 @@ import { Car, Clock, MapPin, Globe, AlertCircle, Sun, Moon, Users, Navigation } 
 import Link from 'next/link';
 import Footer from '@/components/Footer';
 import Navbar from '@/components/Navbar';
-
+type PickupLocation = {
+    order: number;
+    address: string;
+    coordinates: any;
+    pickupTime: string;
+    readyTime: string;
+};
 const ManyToManyRouting: React.FC = () => {
     const mapRef = useRef<L.Map | null>(null);
     const mapContainerRef = useRef<HTMLDivElement>(null);
@@ -23,7 +29,7 @@ const ManyToManyRouting: React.FC = () => {
     const [routeInfo, setRouteInfo] = useState<any>(null);
     const [error, setError] = useState<string>('');
     const [autoCalculateCabs, setAutoCalculateCabs] = useState<boolean>(false);
-
+    const [endTime, setEndTime] = useState<string>('18:00'); // Default end time
     const routeColors = [
         '#10B981', // Emerald (primary green)
         '#059669', // Slightly darker green
@@ -501,6 +507,14 @@ if (autoCalculateCabs) {
 }
 actualCabCount = Math.max(actualCabCount, Math.ceil(allPickups.length / 4));
 
+// Update the helper function to return only HH:MM format with whole minutes
+const addMinutesToTime = (time: string, minutesToAdd: number): string => {
+    const [hours, mins] = time.split(':').map(Number);
+    const totalMinutes = hours * 60 + Math.floor(mins) - Math.floor(minutesToAdd);
+    const newHours = Math.floor(totalMinutes / 60) % 24;
+    const newMins = totalMinutes % 60;
+    return `${String(newHours).padStart(2, '0')}:${String(newMins).padStart(2, '0')}`;
+};
 
 // Cluster pickups based on number of cabs
 const clusters = kMeansCluster(allPickups, actualCabCount);
@@ -588,12 +602,41 @@ const clusters = kMeansCluster(allPickups, actualCabCount);
                                 }).addTo(routeLayerRef.current);
                             }
 
-                            return {
-                                destination: dest.display_name,
-                                optimizedRoute: optimizedRoute,
-                                orderedPickups: orderedPickups,
-                                totalDuration: Math.round(totalDuration),
-                            };
+                            const pickupTimes = [];
+                let cumulativeDuration = 0;
+                
+                // Work backwards from destination time
+                for (let i = optimizedRoute.length - 2; i >= 0; i--) {
+                    const from = optimizedRoute[i];
+                    const to = optimizedRoute[i + 1];
+                    const segmentDuration = durations[from * numLocations + to] / 60;
+                    cumulativeDuration += segmentDuration;
+                    
+                    // Calculate when passenger should be ready (5 minutes before pickup)
+                    const pickupTime = addMinutesToTime(endTime, cumulativeDuration);
+                    const readyTime = addMinutesToTime(pickupTime, 5);
+                    
+                    pickupTimes.unshift({
+                        pickupTime,
+                        readyTime
+                    });
+                }
+
+
+                return {
+                    destination: dest.display_name,
+                    optimizedRoute: optimizedRoute,
+                    orderedPickups: optimizedRoute
+                        .filter((idx) => idx < cabDestPickups.length)
+                        .map((routeIdx, orderIdx) => ({
+                            order: orderIdx + 1,
+                            address: cabDestPickups[routeIdx].display_name,
+                            coordinates: cabDestPickups[routeIdx],
+                            pickupTime: pickupTimes[orderIdx]?.pickupTime || '--:--',
+                            readyTime: pickupTimes[orderIdx]?.readyTime || '--:--'
+                        })),
+                    totalDuration: Math.round(totalDuration),
+                };
                         })
                     );
 
@@ -883,7 +926,21 @@ if (!bounds.isEmpty) {
     </p>
 </div>
                             </div>
-
+                            <div className="mb-4">
+    <label className={`block font-medium ${isDarkMode ? 'text-white' : 'text-gray-700'} mb-2`}>
+        <Clock className="inline-block mr-2 text-green-500" size={20} />
+        Destination Arrival Time
+    </label>
+    <input
+        type="time"
+        value={endTime}
+        onChange={(e) => setEndTime(e.target.value)}
+        className={`w-full p-3 border ${isDarkMode ? 'border-gray-700 bg-gray-900 text-white' : 'border-gray-300 bg-white text-gray-900'} rounded-md focus:ring-2 focus:ring-green-500 focus:border-transparent transition-colors duration-300`}
+    />
+    <p className={`text-sm mt-1 ${isDarkMode ? 'text-gray-400' : 'text-gray-500'}`}>
+        This is the time all cabs should arrive at their destinations
+    </p>
+</div>
                             <div className="mt-6">
                                 <button
                                     onClick={calculateRoute}
@@ -971,19 +1028,31 @@ if (!bounds.isEmpty) {
                                         To: {route.destination} ({route.duration} min)
                                     </span>
                                 </div>
-                                <ol className="mt-1 ml-6 space-y-1">
-                                    {route.pickups.map((pickup) => (
-                                        <li 
-                                            key={pickup.order} 
-                                            className={`flex items-start ${isDarkMode ? 'text-gray-300' : 'text-gray-600'}`}
-                                        >
-                                            <span className="inline-flex items-center justify-center bg-blue-500 text-white text-xs w-5 h-5 rounded-full mr-2 mt-0.5">
-                                                {pickup.order}
-                                            </span>
-                                            {pickup.address}
-                                        </li>
-                                    ))}
-                                </ol>
+                                <ol className="mt-1 ml-6 space-y-2">
+    {route.pickups.map((pickup) => (
+        <li 
+            key={pickup.order} 
+            className={`flex items-start ${isDarkMode ? 'text-gray-300' : 'text-gray-600'}`}
+        >
+            <span className="inline-flex items-center justify-center bg-blue-500 text-white text-xs w-5 h-5 rounded-full mr-2 mt-0.5">
+                {pickup.order}
+            </span>
+            <div className="flex-1">
+                <div className="font-medium">{pickup.address}</div>
+                <div className="flex items-center gap-3 mt-1">
+                    <div className={`flex items-center ${isDarkMode ? 'text-green-300' : 'text-green-600'}`}>
+                        <Clock className="mr-1" size={20} />
+                        <span className="text-sm font-semibold">Pickup: {pickup.pickupTime}</span>
+                    </div>
+                    <div className={`flex items-center ${isDarkMode ? 'text-blue-300' : 'text-blue-600'}`}>
+                        <AlertCircle className="mr-1" size={20} />
+                        <span className="text-sm font-semibold">Ready by: {pickup.readyTime}</span>
+                    </div>
+                </div>
+            </div>
+        </li>
+    ))}
+</ol>
                             </div>
                         ))}
                     </div>
