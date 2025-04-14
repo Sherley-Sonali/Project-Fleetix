@@ -9,8 +9,7 @@ export class AuthService {
   async register(userData: {
     email: string;
     password: string;
-    firstName: string;
-    lastName: string;
+    name: string;
     role?: UserRole; // Make role optional
   }): Promise<User> {
     // Check if user already exists
@@ -25,8 +24,7 @@ export class AuthService {
     // Create new user
     const user = new User();
     user.email = userData.email;
-    user.firstName = userData.firstName;
-    user.lastName = userData.lastName;
+    user.name = userData.name;
     // Set role if provided, otherwise it will use the default (EMPLOYEE)
     if (userData.role) {
       user.role = userData.role;

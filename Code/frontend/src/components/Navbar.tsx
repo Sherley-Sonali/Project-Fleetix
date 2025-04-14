@@ -25,7 +25,7 @@ const Navbar = ({ isDarkMode, toggleTheme }: NavbarProps) => {
                 try {
                     const user = JSON.parse(userString);
                     setIsLoggedIn(true);
-                    setUserName(user.firstName || 'User');
+                    setUserName(user.name || 'User');
                 } catch (error) {
                     console.error('Error parsing user data:', error);
                     setIsLoggedIn(false);
