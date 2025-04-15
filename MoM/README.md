@@ -62,5 +62,23 @@ This document outlines the terms and pointers discussed between the Client ("Cli
         - VROOM server via API
         - User interface development
         - Topographical considerations
+    
+    12. Seventh Team Meet - 7th April, 2025
+        - Decision to continue with present OSRM implementation
+        - No implementation of Google APIs or VROOM at this time (due to lack of API keys)
+        - Task assignments for route implementation, fleet management, backend infrastructure, and data visualization
+        
+    13. Eighth Team Meet - 14th April, 2025
+        - Working towards final development before codefreeze
+        - Implementation of pickup and dropoff timing phases
+        - Reimplementation of database schema
+        - Decision of CRUD operation of each actor in the system
+        
+    14. Sixth Client Meet - 15th April, 2025
+        - Update on Google API feature removal due to budget constraints
+        - Progress on database schema implementation
+        - Showcase of role-based user interfaces
+        - Integration plan and timeline for deployment
+        - R2 presentation planning and documentation requirements
 
 By adhering to these terms, both the Client and the Team commit to maintaining open communication to ensure the success of the project.

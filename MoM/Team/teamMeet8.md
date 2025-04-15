@@ -1,7 +1,7 @@
 # Team Meeting 7
 
 ## Date
-April 7th, 2025
+April 14th, 2025
 
 ## Decisions
 - Working towards the final devlopment before final codefreeze
@@ -27,7 +27,7 @@ April 7th, 2025
 
 ### Landing Page for Users (Dashboard)
 **Assigned to:** Aviral
-- Implement UI/UX for Landing page of Users after registeration and login.
+- Implement UI/UX for employees and drivers profile page
 - Pull data from the database to give access controls to the respective users to its respective information.
 
 ## Next Steps
