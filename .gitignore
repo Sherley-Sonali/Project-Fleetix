@@ -82,6 +82,7 @@ var/
 
 # PostgreSQL
 *.dump
+Code/backend/.env
 
 #Aryanil's Personal VROOM implementation (Dont Remove)
 VROOM/
