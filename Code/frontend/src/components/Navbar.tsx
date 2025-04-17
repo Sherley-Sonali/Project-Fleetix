@@ -20,7 +20,7 @@ const Navbar = ({ isDarkMode, toggleTheme }: NavbarProps) => {
         const checkAuthStatus = () => {
             const token = localStorage.getItem('token');
             const userString = localStorage.getItem('user');
-            
+
             if (token && userString) {
                 try {
                     const user = JSON.parse(userString);
@@ -42,30 +42,11 @@ const Navbar = ({ isDarkMode, toggleTheme }: NavbarProps) => {
 
         // Add event listener for storage changes (if user logs in/out in another tab)
         window.addEventListener('storage', checkAuthStatus);
-        
+
         return () => {
             window.removeEventListener('storage', checkAuthStatus);
         };
     }, []);
-
-    // Handle logout
-    const handleLogout = () => {
-        // Clear authentication data from localStorage
-        localStorage.removeItem('token');
-        localStorage.removeItem('user');
-        
-        // Update state
-        setIsLoggedIn(false);
-        setUserName('');
-        
-        // Redirect to home page
-        router.push('/');
-        
-        // Optionally close mobile menu if open
-        if (isMenuOpen) {
-            setIsMenuOpen(false);
-        }
-    };
 
     return (
         <nav className={`fixed w-full z-50 ${isDarkMode ? 'bg-gray-800' : 'bg-white'} shadow-md transition-colors duration-300`}>
@@ -99,35 +80,15 @@ const Navbar = ({ isDarkMode, toggleTheme }: NavbarProps) => {
                             </Link>
                         </div>
 
-                        {/* Theme toggle button and login/user display */}
+                        {/* Login/Profile icon display */}
                         <div className="hidden sm:ml-4 sm:flex sm:items-center">
-                            <button
-                                onClick={toggleTheme}
-                                className={`p-2 rounded-full ${isDarkMode ? 'bg-gray-700 text-yellow-300' : 'bg-gray-100 text-gray-600'} focus:outline-none transition-colors duration-300`}
-                            >
-                                {isDarkMode ? (
-                                    <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
-                                    </svg>
-                                ) : (
-                                    <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
-                                    </svg>
-                                )}
-                            </button>
-                            
                             {isLoggedIn ? (
-                                <div className="ml-4 flex items-center space-x-3">
-                                    <span className={`font-medium ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>
-                                        Hey, {userName}
-                                    </span>
-                                    <button
-                                        onClick={handleLogout}
-                                        className={`px-3 py-1 rounded-md text-sm font-medium ${isDarkMode ? 'bg-red-500 hover:bg-red-400 text-white' : 'bg-red-400 hover:bg-red-500 text-white'} transition-colors duration-300`}
-                                    >
-                                        Logout
-                                    </button>
-                                </div>
+                                <Link href="/profile"
+                                    className={`p-2 rounded-full ${isDarkMode ? 'text-white hover:text-green-400 hover:bg-gray-700' : 'text-gray-600 hover:text-green-500 hover:bg-gray-100'} transition-all duration-300`}>
+                                    <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                                    </svg>
+                                </Link>
                             ) : (
                                 <Link href="/authentication/login" className={`ml-4 px-4 py-2 rounded-md font-medium ${isDarkMode ? 'bg-green-500 hover:bg-green-400 text-white' : 'bg-green-400 hover:bg-green-500 text-white'} transition-colors duration-300`}>
                                     Login
@@ -174,43 +135,18 @@ const Navbar = ({ isDarkMode, toggleTheme }: NavbarProps) => {
                         <Link href="/timeline" className={`block px-3 py-2 rounded-md text-base font-medium ${isDarkMode ? 'text-white hover:text-green-400 hover:bg-gray-700' : 'text-gray-900 hover:text-green-600 hover:bg-gray-100'} transition-colors duration-300`}>
                             Project Timeline
                         </Link>
-                        
-                        {/* Login/logout for mobile */}
+
+                        {/* Login/Profile for mobile */}
                         {isLoggedIn ? (
-                            <>
-                                <div className={`block px-3 py-2 rounded-md text-base font-medium ${isDarkMode ? 'text-white' : 'text-gray-900'} transition-colors duration-300 mt-2`}>
-                                    Hey, {userName}
-                                </div>
-                                <button
-                                    onClick={handleLogout}
-                                    className={`w-full mt-2 block px-3 py-2 rounded-md text-base font-medium text-center ${isDarkMode ? 'bg-red-500 hover:bg-red-400 text-white' : 'bg-red-400 hover:bg-red-500 text-white'} transition-colors duration-300`}
-                                >
-                                    Logout
-                                </button>
-                            </>
+                            <Link href="/profile"
+                                className={`block px-3 py-2 rounded-md text-base font-medium ${isDarkMode ? 'text-white hover:text-green-400 hover:bg-gray-700' : 'text-gray-900 hover:text-green-600 hover:bg-gray-100'} transition-colors duration-300 mt-2`}>
+                                Profile
+                            </Link>
                         ) : (
                             <Link href="/authentication/login" className={`block px-3 py-2 rounded-md text-base font-medium text-center ${isDarkMode ? 'bg-green-500 hover:bg-green-400 text-white' : 'bg-green-400 hover:bg-green-500 text-white'} transition-colors duration-300 mt-2`}>
                                 Login
                             </Link>
                         )}
-                        
-                        <button
-                            onClick={toggleTheme}
-                            className={`mt-4 w-full flex items-center justify-center px-4 py-2 ${isDarkMode ? 'bg-gray-700 text-yellow-300' : 'bg-gray-100 text-gray-600'} rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 transition-colors duration-300`}
-                        >
-                            {isDarkMode ? 'Light Mode' : 'Dark Mode'}
-                            <span className="ml-2">
-                                {isDarkMode ? (
-                                    <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
-                                    </svg>
-                                ) : (
-                                    <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
-                                    </svg>
-                                )}
-                            </span>
-                        </button>
                     </div>
                 </div>
             )}

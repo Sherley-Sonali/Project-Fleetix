@@ -1,16 +1,17 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
-import { User, Mail, Phone, MapPin, Clock, Settings, Shield, Edit, Save, X, Briefcase, Car, Calendar, UserCog, Navigation, Search } from 'lucide-react';
+import { User, Mail, Phone, MapPin, Clock, Settings, Shield, Edit, Save, X, Briefcase, Car, Calendar, UserCog, Navigation, Search, LogOut } from 'lucide-react';
 import Link from 'next/link';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
+import { useRouter } from 'next/navigation';
 
 // Define types
 type UserType = 'admin' | 'employee' | 'driver';
 
 // Set fixed user type - in production this would come from authentication
-const FIXED_USER_TYPE: UserType = 'admin'; // Change this to 'admin' or 'driver' to see different views
+const FIXED_USER_TYPE: UserType = 'employee'; // Change this to 'admin' or 'driver' to see different views
 
 // Location suggestion interface
 interface LocationSuggestion {
@@ -106,6 +107,7 @@ const driverData: DriverData = {
 };
 
 export default function ProfilePage() {
+    const router = useRouter();
     const [isDarkMode, setIsDarkMode] = useState<boolean>(false);
     const [editMode, setEditMode] = useState<boolean>(false);
     const [userData, setUserData] = useState<UserData>(() => {
@@ -119,6 +121,9 @@ export default function ProfilePage() {
         }
     });
     const [formData, setFormData] = useState<UserData>(userData);
+
+    // Remove showPasswordFields state since we'll show them automatically in edit mode
+    // const [showPasswordFields, setShowPasswordFields] = useState<boolean>(false);
 
     // Location modal states
     const [showLocationModal, setShowLocationModal] = useState<boolean>(false);
@@ -313,6 +318,15 @@ export default function ProfilePage() {
         setSelectedLocation(null);
     };
 
+    const handleLogout = () => {
+        // Clear authentication data from localStorage
+        localStorage.removeItem('token');
+        localStorage.removeItem('user');
+
+        // Redirect to home page
+        router.push('/');
+    };
+
     // Render user type specific fields
     const renderSpecificFields = () => {
         switch (userData.userType) {
@@ -475,6 +489,50 @@ export default function ProfilePage() {
                                     )}
                                 </div>
                             </div>
+
+                            {/* Password section - only show when in edit mode */}
+                            {editMode && (
+                                <div className="mt-4 pt-4 border-t border-gray-200 dark:border-gray-700">
+                                    <h4 className={`font-medium mb-3 ${isDarkMode ? 'text-white' : 'text-gray-900'} transition-colors duration-300`}>
+                                        Change Password
+                                    </h4>
+
+                                    <div className="space-y-3 mb-3">
+                                        <input
+                                            type="password"
+                                            placeholder="Current password"
+                                            className={`w-full p-2 rounded border ${isDarkMode
+                                                ? 'bg-gray-700 border-gray-600 text-white'
+                                                : 'bg-white border-gray-300 text-gray-900'
+                                                } transition-colors duration-300`}
+                                        />
+                                        <input
+                                            type="password"
+                                            placeholder="New password"
+                                            className={`w-full p-2 rounded border ${isDarkMode
+                                                ? 'bg-gray-700 border-gray-600 text-white'
+                                                : 'bg-white border-gray-300 text-gray-900'
+                                                } transition-colors duration-300`}
+                                        />
+                                        <input
+                                            type="password"
+                                            placeholder="Confirm password"
+                                            className={`w-full p-2 rounded border ${isDarkMode
+                                                ? 'bg-gray-700 border-gray-600 text-white'
+                                                : 'bg-white border-gray-300 text-gray-900'
+                                                } transition-colors duration-300`}
+                                        />
+                                    </div>
+                                    <button
+                                        className={`px-4 py-2 text-sm font-medium ${isDarkMode
+                                            ? 'bg-blue-600 hover:bg-blue-700 text-white'
+                                            : 'bg-blue-500 hover:bg-blue-600 text-white'
+                                            } rounded-md transition-colors duration-300`}
+                                    >
+                                        Update Password
+                                    </button>
+                                </div>
+                            )}
                         </div>
                     </div>
                 );
@@ -644,14 +702,23 @@ export default function ProfilePage() {
                                 )}
                             </button>
 
-                            {editMode && (
+                            {editMode ? (
                                 <button
                                     onClick={cancelEdit}
-                                    className={`w-full mt-2 flex items-center justify-center px-4 py-2 ${isDarkMode ? 'bg-red-700 hover:bg-red-600' : 'bg-red-500 hover:bg-red-400'
+                                    className={`w-full mt-4 flex items-center justify-center px-4 py-2 ${isDarkMode ? 'bg-red-700 hover:bg-red-600' : 'bg-red-500 hover:bg-red-400'
                                         } text-white rounded-md transition-all duration-300`}
                                 >
                                     <X size={16} className="mr-2" />
                                     Cancel
+                                </button>
+                            ) : (
+                                <button
+                                    onClick={handleLogout}
+                                    className={`w-full mt-4 flex items-center justify-center px-4 py-2 ${isDarkMode ? 'bg-red-700 hover:bg-red-600' : 'bg-red-500 hover:bg-red-400'
+                                        } text-white rounded-md transition-all duration-300`}
+                                >
+                                    <LogOut size={16} className="mr-2" />
+                                    Logout
                                 </button>
                             )}
                         </div>
@@ -822,51 +889,6 @@ export default function ProfilePage() {
                                         ></div>
                                     </label>
                                 </div>
-
-                                {/* Password change section */}
-                                <div>
-                                    <h4 className={`font-medium ${isDarkMode ? 'text-white' : 'text-gray-900'} mb-2 transition-colors duration-300`}>
-                                        Change Password
-                                    </h4>
-                                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
-                                        <input
-                                            type="password"
-                                            placeholder="Current password"
-                                            className={`p-2 rounded border ${isDarkMode
-                                                ? 'bg-gray-700 border-gray-600 text-white'
-                                                : 'bg-white border-gray-300 text-gray-900'
-                                                } transition-colors duration-300`}
-                                            disabled={!editMode}
-                                        />
-                                        <input
-                                            type="password"
-                                            placeholder="New password"
-                                            className={`p-2 rounded border ${isDarkMode
-                                                ? 'bg-gray-700 border-gray-600 text-white'
-                                                : 'bg-white border-gray-300 text-gray-900'
-                                                } transition-colors duration-300`}
-                                            disabled={!editMode}
-                                        />
-                                        <input
-                                            type="password"
-                                            placeholder="Confirm password"
-                                            className={`p-2 rounded border ${isDarkMode
-                                                ? 'bg-gray-700 border-gray-600 text-white'
-                                                : 'bg-white border-gray-300 text-gray-900'
-                                                } transition-colors duration-300`}
-                                            disabled={!editMode}
-                                        />
-                                    </div>
-                                    <button
-                                        className={`px-4 py-2 text-sm font-medium ${isDarkMode
-                                            ? editMode ? 'bg-blue-600 hover:bg-blue-700 text-white' : 'bg-gray-700 text-gray-400 cursor-not-allowed'
-                                            : editMode ? 'bg-blue-500 hover:bg-blue-600 text-white' : 'bg-gray-200 text-gray-500 cursor-not-allowed'
-                                            } rounded-md transition-colors duration-300`}
-                                        disabled={!editMode}
-                                    >
-                                        Update Password
-                                    </button>
-                                </div>
                             </div>
                         </div>
                     </div>
@@ -959,8 +981,8 @@ export default function ProfilePage() {
                                 onClick={applySelectedLocation}
                                 disabled={!selectedLocation}
                                 className={`px-4 py-2 rounded ${selectedLocation
-                                        ? isDarkMode ? 'bg-green-600 text-white hover:bg-green-700' : 'bg-green-500 text-white hover:bg-green-600'
-                                        : isDarkMode ? 'bg-gray-600 text-gray-400 cursor-not-allowed' : 'bg-gray-300 text-gray-500 cursor-not-allowed'
+                                    ? isDarkMode ? 'bg-green-600 text-white hover:bg-green-700' : 'bg-green-500 text-white hover:bg-green-600'
+                                    : isDarkMode ? 'bg-gray-600 text-gray-400 cursor-not-allowed' : 'bg-gray-300 text-gray-500 cursor-not-allowed'
                                     }`}
                             >
                                 Apply Location
