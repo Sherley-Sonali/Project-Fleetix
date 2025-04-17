@@ -550,14 +550,13 @@ const clusters = kMeansCluster(allPickups, actualCabCount);
                             const profile = 'driving';
 
                             // Get distance/duration matrix from OSRM
-                            const osrmTableUrl = `https://router.project-osrm.org/table/v1/${profile}/${coordinates}`;
-                            const tableResponse = await fetch(osrmTableUrl);
+                            const osrmTableUrl = `https://router.project-osrm.org/table/v1/${profile}/${coordinates}?annotations=duration,distance`;                            const tableResponse = await fetch(osrmTableUrl);
                             const tableData = await tableResponse.json();
 
-                            if (tableData.code !== 'Ok' || !tableData.durations) {
+                            if (tableData.code !== 'Ok' || !tableData.durations || !tableData.distances) {
                                 throw new Error('Could not calculate distance matrix');
                             }
-
+                                                          
                             // Find optimal route for this cab's pickups to destination
                             const durations = tableData.durations.flat();
                             const numLocations = cabDestPickups.length + 1; // Pickups + destination
@@ -570,7 +569,16 @@ const clusters = kMeansCluster(allPickups, actualCabCount);
                                 const to = optimizedRoute[i + 1];
                                 totalDuration += durations[from * numLocations + to] / 60; // Convert to minutes
                             }
-
+// Calculate total distance for this route (convert meters to km)
+let totalDistance = 0;
+for (let i = 0; i < optimizedRoute.length - 1; i++) {
+    const from = optimizedRoute[i];
+    const to = optimizedRoute[i + 1];
+    // Make sure distances exists and has the expected structure
+    if (tableData.distances && tableData.distances[from] && tableData.distances[from][to]) {
+        totalDistance += tableData.distances[from][to] / 1000; // Convert to km
+    }
+}
                             // Get ordered pickups based on the optimized route (excluding destination)
                             const orderedPickups = optimizedRoute
                                 .filter((idx) => idx < cabDestPickups.length) // Exclude the destination
@@ -645,6 +653,7 @@ const clusters = kMeansCluster(allPickups, actualCabCount);
                             readyTime: pickupTimes[orderIdx]?.readyTime || '--:--'
                         })),
                     totalDuration: Math.round(totalDuration),
+                    totalDistance: parseFloat(totalDistance.toFixed(2)),
                 };
                         })
                     );
@@ -657,6 +666,7 @@ const clusters = kMeansCluster(allPickups, actualCabCount);
                         color: routeColors[cabIndex % routeColors.length],
                         routes: validRoutes,
                         totalDuration: validRoutes.reduce((sum, route) => sum + (route?.totalDuration || 0), 0),
+                        totalDistance: validRoutes.reduce((sum, route) => sum + (route?.totalDistance || 0), 0),
                     };
                 })
             );
@@ -725,13 +735,16 @@ if (!bounds.isEmpty) {
                     id: cabRoute.id,
                     color: cabRoute.color,
                     totalDuration: cabRoute.totalDuration,
+                    totalDistance: cabRoute.totalDistance,
                     routes: cabRoute.routes.map(route => ({
                         destination: route?.destination || '',
                         pickups: route?.orderedPickups || [],
                         duration: route?.totalDuration || 0,
+                        distance: route?.totalDistance || 0,
                     })),
                 })),
                 totalDuration: cabRoutes.reduce((sum, route) => sum + route.totalDuration, 0),
+                totalDistance: cabRoutes.reduce((sum, route) => sum + route.totalDistance, 0),
             });
         } catch (error: any) {
             console.error('Error calculating route:', error);
@@ -1117,7 +1130,15 @@ if (!bounds.isEmpty) {
                     {routeInfo.totalDuration} min
                 </p>
             </div>
-            
+            <div className={`p-4 rounded-lg shadow-sm ${isDarkMode ? 'bg-gray-800' : 'bg-white'}`}>
+                <div className="flex items-center">
+                    <MapPin className="text-green-500 mr-2" size={18} />
+                    <span className={`text-sm ${isDarkMode ? 'text-gray-300' : 'text-gray-500'}`}>Total Distance</span>
+                </div>
+                <p className={`text-2xl font-bold mt-1 ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>
+                    {routeInfo.totalDistance} km
+                </p>
+            </div>
             <div className={`p-4 rounded-lg shadow-sm ${isDarkMode ? 'bg-gray-800' : 'bg-white'}`}>
                 <div className="flex items-center">
                     <Users className="text-blue-500 mr-2" size={18} />
@@ -1193,6 +1214,9 @@ if (!bounds.isEmpty) {
                         <span className={`px-2 py-1 rounded text-xs font-medium ${isDarkMode ? 'bg-gray-700 text-gray-200' : 'bg-gray-100 text-gray-800'}`}>
                             {cab.totalDuration} min total
                         </span>
+                        <span className={`px-2 py-1 rounded text-xs font-medium ${isDarkMode ? 'bg-gray-700 text-gray-200' : 'bg-gray-100 text-gray-800'}`}>
+                        {cab.totalDistance} km
+                    </span>
                     </div>
 
                     <div className="space-y-3">
@@ -1201,7 +1225,7 @@ if (!bounds.isEmpty) {
                                 <div className="flex items-center">
                                     <MapPin className="flex-shrink-0 text-green-500 mr-2" size={16} />
                                     <span className={`font-medium ${isDarkMode ? 'text-gray-300' : 'text-gray-600'}`}>
-                                        To: {route.destination} ({route.duration} min)
+                                        To: {route.destination} ({route.duration} min, {route.distance} km)
                                     </span>
                                 </div>
                                 <ol className="mt-1 ml-6 space-y-2">
