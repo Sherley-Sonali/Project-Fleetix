@@ -23,11 +23,11 @@ export class User {
   @Column()
   passwordHash!: string;
 
-  @Column()
-  Contact!: string;
+  @Column({ nullable: true }) 
+  Contact: string;
 
-  @Column()
-  gender!: string;
+  @Column({ nullable: true })
+  gender: string;
 
   @Column({
     type: "enum",

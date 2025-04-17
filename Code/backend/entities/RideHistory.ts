@@ -25,7 +25,7 @@ export class RideHistory {
   startTime!: Date;
 
   @Column({ type: "timestamp", nullable: true })
-  endTime!: Date;
+  endTime?: Date;  
 
   @Column()
   status!: string;
