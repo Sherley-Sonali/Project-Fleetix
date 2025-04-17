@@ -7,32 +7,32 @@ export class RideHistory {
   @PrimaryGeneratedColumn("uuid")
   rideId!: string;
 
-  @Column("uuid")
+  @Column("uuid", { nullable: true })
   routeId!: string;
 
   @ManyToOne(() => Route)
   @JoinColumn({ name: "routeId" })
   route!: Route;
 
-  @Column("uuid")
+  @Column("uuid", { nullable: true })
   driverId!: string;
 
   @ManyToOne(() => Driver)
   @JoinColumn({ name: "vehicleId" })
   driver!: Driver;
 
-  @Column({ type: "timestamp" })
+  @Column({ type: "timestamp", nullable: true })
   startTime!: Date;
 
   @Column({ type: "timestamp", nullable: true })
   endTime?: Date;  
 
-  @Column()
+  @Column({ nullable: true })
   status!: string;
 
-  @CreateDateColumn()
+  @CreateDateColumn({ nullable: true })
   createdAt!: Date;
 
-  @UpdateDateColumn()
+  @UpdateDateColumn({ nullable: true })
   updatedAt!: Date;
 }

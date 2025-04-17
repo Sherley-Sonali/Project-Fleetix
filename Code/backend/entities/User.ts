@@ -14,13 +14,13 @@ export class User {
   @PrimaryGeneratedColumn("uuid")
   id!: string;
 
-  @Column({ unique: true })
+  @Column({ unique: true})
   email!: string;
 
-  @Column()
+  @Column({ nullable: true })
   name!: string;
 
-  @Column()
+  @Column({ nullable: true })
   passwordHash!: string;
 
   @Column({ nullable: true }) 
@@ -36,10 +36,10 @@ export class User {
   })
   role!: UserRole;
 
-  @CreateDateColumn()
+  @CreateDateColumn({ nullable: true })
   createdAt!: Date;
 
-  @UpdateDateColumn()
+  @UpdateDateColumn({ nullable: true })
   updatedAt!: Date;
 
   // Helper method to validate password

@@ -12,21 +12,21 @@ export class Employee {
   @JoinColumn({ name: "userId" })
   user!: User;
 
-  @Column()
+  @Column({ nullable: true })
   pickupLocation!: string;
 
-  @Column()
+  @Column({ nullable: true })
   dropLocation!: string;
 
-  @Column({ type: "timestamp" })
+  @Column({ type: "timestamp", nullable: true })
   shiftStartTime!: Date;
 
-  @Column({ type: "timestamp" })
+  @Column({ type: "timestamp", nullable: true })
   shiftEndTime!: Date;
 
-  @CreateDateColumn()
+  @CreateDateColumn({ nullable: true })
   createdAt!: Date;
 
-  @UpdateDateColumn()
+  @UpdateDateColumn({ nullable: true })
   updatedAt!: Date;
 }

@@ -6,28 +6,27 @@ export class Route {
   @PrimaryGeneratedColumn("uuid")
   routeId!: string;
 
-  @Column({ type: "timestamp" })
+  @Column({ type: "timestamp", nullable: true })
   startTime!: Date;
 
-  @Column({ type: "timestamp" })
+  @Column({ type: "timestamp", nullable: true })
   endTime!: Date;
 
-  @Column()
+  @Column({ nullable: true })
   date!: Date;
 
-  @Column("text")
+  @Column("text", { nullable: true })
   source!: string;
 
-  @Column("text")
+  @Column("text", { nullable: true })
   destination!: string;
 
-  @Column("float")
+  @Column("float", { nullable: true })
   totalDistance!: number;
 
-  @Column("float")
+  @Column("float", { nullable: true })
   estimatedTime!: number;
 
-  // Add column for employees - storing as a JSON array of employee IDs
   @Column("simple-array", { nullable: true })
   employeeIds!: string[];
 
@@ -38,13 +37,13 @@ export class Route {
   @JoinColumn({ name: "assignedDriverId" })
   assignedDriver!: Driver;
 
-  @Column("float")
+  @Column("float", { nullable: true })
   restTime!: number;
 
-  @CreateDateColumn()
+  @CreateDateColumn({ nullable: true })
   createdAt!: Date;
 
-  @UpdateDateColumn()
+  @UpdateDateColumn({ nullable: true })
   updatedAt!: Date;
 }
 

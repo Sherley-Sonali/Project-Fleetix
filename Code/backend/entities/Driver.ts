@@ -10,18 +10,18 @@ export class Driver {
   @JoinColumn({ name: "userId" })
   user!: User;
 
-  @Column()
+  @Column({ nullable: true })
   vehicleLicensePlate!: string;
 
-  @Column({ type: "int" })
+  @Column({ type: "int", nullable: true })
   drivesCount!: number;
 
-  @Column({ type: "int" })
+  @Column({ type: "int", nullable: true })
   capacity!: number;
 
-  @CreateDateColumn()
+  @CreateDateColumn({ nullable: true })
   createdAt!: Date;
 
-  @UpdateDateColumn()
+  @UpdateDateColumn({ nullable: true })
   updatedAt!: Date;
 }
