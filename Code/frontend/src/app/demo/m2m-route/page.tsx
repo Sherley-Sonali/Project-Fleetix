@@ -1,12 +1,14 @@
 'use client';
-
 import React, { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { Car, Clock, MapPin, Globe, AlertCircle, Sun, Moon, Users, Navigation } from 'lucide-react';
+import { Car, Clock, MapPin, Globe, AlertCircle, Sun, Moon, Users, Navigation,CheckCircle } from 'lucide-react';
 import Link from 'next/link';
 import Footer from '@/components/Footer';
 import Navbar from '@/components/Navbar';
+import { v4 as uuidv4 } from 'uuid';
+
+
 type PickupLocation = {
     order: number;
     address: string;
@@ -19,6 +21,11 @@ const ManyToManyRouting: React.FC = () => {
     const mapContainerRef = useRef<HTMLDivElement>(null);
     const routeLayerRef = useRef<L.LayerGroup | null>(null);
     const markersLayerRef = useRef<L.LayerGroup | null>(null);
+    const [totalDistance, setTotalDistance] = useState<number>(0);
+
+    const [isSaving, setIsSaving] = useState<boolean>(false);
+    const [saveError, setSaveError] = useState<string>('');
+    const [saveSuccess, setSaveSuccess] = useState<string>('');
 
     const [isDarkMode, setIsDarkMode] = useState<boolean>(false);
     const [destinations, setDestinations] = useState<{ address: string; pickups: string[] }[]>([
@@ -283,27 +290,29 @@ const ManyToManyRouting: React.FC = () => {
 
         // Evaluate each permutation
         for (const perm of allPermutations) {
-            let totalDistance = 0;
+            let curr_totalDistance = 0;
 
             // Calculate distance from first pickup to subsequent pickups
             for (let i = 0; i < perm.length - 1; i++) {
                 const fromIdx = perm[i];
                 const toIdx = perm[i + 1];
-                totalDistance += durations[fromIdx * numLocations + toIdx];
+                curr_totalDistance += durations[fromIdx * numLocations + toIdx];
             }
 
             // Add distance from last pickup to destination
             const lastPickup = perm[perm.length - 1];
-            totalDistance += durations[lastPickup * numLocations + destinationIdx];
+            curr_totalDistance += durations[lastPickup * numLocations + destinationIdx];
 
-            if (totalDistance < bestDistance) {
-                bestDistance = totalDistance;
+            if (curr_totalDistance < bestDistance) {
+                bestDistance = curr_totalDistance;
                 bestRoute = [...perm];
             }
         }
 
         // Add destination to the end of the route
         bestRoute.push(destinationIdx);
+        setTotalDistance(bestDistance);
+
         return bestRoute;
     };
 
@@ -732,8 +741,134 @@ if (!bounds.isEmpty) {
         }
     };
 
-    // ... (rest of your component code remains the same, including the UI rendering)
-    // Make sure to update the results display to show the new cab route structure
+    // const saveRouteToDatabase = async () => {
+    //     if (!routeInfo) {
+    //       setSaveError('No route to save');
+    //       return;
+    //     }
+        
+    //     setIsSaving(true);
+    //     setSaveError('');
+    //     setSaveSuccess('');
+      
+    //     try {
+    //       // Get the token from localStorage
+    //       const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+
+    //     //   const token = localStorage.getItem('token');
+    //       if (!token) {
+    //         throw new Error('Authentication required');
+    //       }
+      
+    //       const startTime = new Date();
+    //       const endTime = new Date();
+    //       const randomRouteId = uuidv4();    
+    //       const routeData = {
+    //         routeId: randomRouteId, // UUID string
+    //         startTime: startTime.toISOString(), // ISO string
+    //         endTime: endTime.toISOString(),   // ISO string
+    //         date: '2025-04-17', // YYYY-MM-DD format
+          
+    //         source: 'Ameerpet', // Text
+    //         destination: 'Gachibowli', // Text
+          
+    //         totalDistance: totalDistance, // float
+    //         estimatedTime: 30.5, // float (minutes or hours depending on your convention)
+          
+    //         employeeIds: ['emp101', 'emp102', 'emp103'], // string array (IDs as strings)
+          
+    //         assignedDriverId: null , // UUID string or null
+    //         restTime: 15.0 // float (in minutes)
+    //       };
+          
+      
+    //       console.log('Sending route data:', routeData); // Debug log
+      
+    //       const response = await fetch('http://localhost:3001/auth/save-route', {
+    //         method: 'POST',
+    //         headers: {
+    //           'Content-Type': 'application/json',
+    //           'Authorization': `Bearer ${token}`
+    //         },
+    //         body: JSON.stringify(routeData)
+    //       });
+      
+    //       if (!response.ok) {
+    //         const errorData = await response.json();
+    //         throw new Error('Failed to save route');
+    //       }
+      
+    //       const data = await response.json();
+    //       setSaveSuccess('Route saved successfully!');
+    //     //   console.log('Route saved with ID:', data.routeId);
+    //     } catch (error: any) {
+    //       console.error('Error saving route:', error);
+    //       setSaveError(error.message || 'Failed to save route');
+          
+    //     } finally {
+    //       setIsSaving(false);
+    //     }
+    //   };
+
+    const saveRouteToDatabase = async () => {
+        if (!routeInfo) {
+            setSaveError('No route to save');
+            return;
+        }
+        
+        setIsSaving(true);
+        setSaveError('');
+        setSaveSuccess('');
+      
+        try {
+            // Get the token from localStorage
+            const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+            if (!token) {
+                throw new Error('Authentication required');
+            }
+    
+            // Calculate times
+            const now = new Date();
+            const endTimeDate = new Date(now.getTime() + routeInfo.totalDuration * 60 * 1000);
+    
+            // Prepare the route data strictly matching the Route entity
+            const routeData = {
+                routeId: uuidv4(),
+                startTime: now.toISOString(),
+                endTime: endTimeDate.toISOString(),
+                date: now.toISOString().split('T')[0], // YYYY-MM-DD format
+                source: destinations[0]?.address || 'Unknown Source',
+                destination: destinations[destinations.length - 1]?.address || 'Unknown Destination',
+                totalDistance: totalDistance,
+                estimatedTime: routeInfo.totalDuration,
+                employeeIds: Array.from({ length: numCabs }, (_, i) => `emp${i + 1}`),
+                assignedDriverId: null, // No driver assigned initially
+                restTime: 15.0 // Default rest time
+            };
+    
+            const response = await fetch('http://localhost:3001/auth/save-route', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${token}`
+                },
+                body: JSON.stringify(routeData)
+            });
+    
+            if (!response.ok) {
+                const errorData = await response.json();
+                throw new Error(errorData.message || 'Failed to save route');
+            }
+    
+            const data = await response.json();
+            setSaveSuccess('Route saved successfully!');
+        } catch (error: any) {
+            console.error('Error saving route:', error);
+            setSaveError(error.message || 'Failed to save route');
+        } finally {
+            setIsSaving(false);
+        }
+    };
     return (
         <div className={`min-h-screen ${isDarkMode ? 'bg-gray-900' : 'bg-gray-50'} transition-colors duration-300`}>
             {/* Navbar */}
@@ -965,6 +1100,7 @@ if (!bounds.isEmpty) {
                             )}
 
 {routeInfo && (
+    
     <div className={`mt-6 ${isDarkMode ? 'bg-gray-700' : 'bg-gray-50'} rounded-xl p-6 shadow-md`}>
         <h3 className={`text-xl font-bold mb-4 ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>
             <Navigation className="inline-block mr-2 text-green-500" />
@@ -1002,7 +1138,47 @@ if (!bounds.isEmpty) {
             <Car className="inline-block mr-2" size={18} />
             Cab Assignments
         </h4>
+        <div className="mt-6">
+    <button
+      onClick={saveRouteToDatabase}
+      disabled={isSaving}
+      className={`w-full px-6 py-3 ${
+        isDarkMode 
+          ? 'bg-blue-500 hover:bg-blue-400' 
+          : 'bg-blue-500 hover:bg-blue-600'
+      } text-white rounded-md transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-opacity-50 flex items-center justify-center`}
+    >
+      {isSaving ? (
+        <>
+          <svg 
+            className="animate-spin -ml-1 mr-2 h-4 w-4 text-white" 
+            xmlns="http://www.w3.org/2000/svg" 
+            fill="none" 
+            viewBox="0 0 24 24"
+          >
+            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+          </svg>
+          Saving...
+        </>
+      ) : 'Save Route to Database'}
+    </button>
 
+    {saveError && (
+      <div className="mt-4 p-3 bg-red-100 border border-red-200 text-red-700 rounded-md flex items-start gap-2">
+        <AlertCircle size={20} className="flex-shrink-0 mt-0.5" />
+        <span>{saveError}</span>
+      </div>
+    )}
+
+    {saveSuccess && (
+      <div className="mt-4 p-3 bg-green-100 border border-green-200 text-green-700 rounded-md flex items-start gap-2">
+        <CheckCircle size={20} className="flex-shrink-0 mt-0.5" />
+        <span>{saveSuccess}</span>
+      </div>
+    )}
+  </div>
+)}
         <div className="space-y-4">
             {routeInfo.cabs.map((cab) => (
                 <div 
