@@ -1,105 +1,130 @@
-import express, { Request, Response } from 'express';
+import { Router, Request, Response, NextFunction, RequestHandler } from 'express';
 import { AppDataSource } from '../db/connection';
 import { Employee } from '../entities/Employee';
 import { User } from '../entities/User';
+import { Equal } from 'typeorm';
 
-const router = express.Router();
-const employeeRepo = AppDataSource.getRepository(Employee);
-const userRepo = AppDataSource.getRepository(User);
+const router = Router();
+const employeeRepository = AppDataSource.getRepository(Employee);
+const userRepository = AppDataSource.getRepository(User);
 
-// GET /employees - list all employees with user info
-router.get('/', async (req, res) => {
+// Get all employees
+router.get('/', (async (req, res) => {
   try {
-    const employees = await employeeRepo.find({ relations: ['user'] });
+    const employees = await employeeRepository.find({
+      relations: ['user']
+    });
     res.json(employees);
-  } catch (err) {
-    console.error('Error fetching employees:', err);
-    res.status(500).json({ message: 'Failed to fetch employees', error: (err as any).message });
+  } catch (error) {
+    console.error('Error fetching employees:', error);
+    res.status(500).json({ message: 'Server error fetching employees' });
   }
-});
+}) as RequestHandler);
 
-// POST /employees - create new employee
-router.post('/', async (req, res) => {
+// Create a new employee
+router.post('/', (async (req, res) => {
   try {
     const { userId, pickupLocation, dropLocation, shiftStartTime, shiftEndTime } = req.body;
-    const user = await userRepo.findOneBy({ id: userId });
-    if (!user) return res.status(400).json({ message: 'User not found' });
-    const employee = employeeRepo.create({ userId, pickupLocation, dropLocation, shiftStartTime, shiftEndTime });
-    await employeeRepo.save(employee);
+
+    // Validate required fields
+    if (!userId) {
+      res.status(400).json({ message: 'User ID is required' });
+      return;
+    }
+
+    // Check if user exists
+    const user = await userRepository.findOneBy({ id: userId });
+    if (!user) {
+      res.status(404).json({ message: 'User not found' });
+      return;
+    }
+
+    const employee = new Employee();
+    employee.userId = userId;
+    if (pickupLocation) employee.pickupLocation = pickupLocation;
+    if (dropLocation) employee.dropLocation = dropLocation;
+    if (shiftStartTime) employee.shiftStartTime = new Date(shiftStartTime);
+    if (shiftEndTime) employee.shiftEndTime = new Date(shiftEndTime);
+
+    await employeeRepository.save(employee);
     res.status(201).json(employee);
-  } catch (err) {
-    console.error('Error creating employee:', err);
-    res.status(500).json({ message: 'Failed to create employee', error: (err as any).message });
-  }
-});
 
-// PUT /employees/:id - update employee
-router.put('/:id', async (req, res) => {
+  } catch (error) {
+    console.error('Error creating employee:', error);
+    res.status(500).json({ message: 'Server error creating employee' });
+  }
+}) as RequestHandler);
+
+// Update an employee
+router.put('/:userId', (async (req, res) => {
   try {
+    const userId = req.params.userId;
     const { pickupLocation, dropLocation, shiftStartTime, shiftEndTime } = req.body;
-    const employee = await employeeRepo.findOneBy({ userId: req.params.id });
-    if (!employee) return res.status(404).json({ message: 'Employee not found' });
-    
-    // Update basic fields
-    employee.pickupLocation = pickupLocation;
-    employee.dropLocation = dropLocation;
-    
-    // Handle time fields with proper validation
-    if (shiftStartTime) {
-      // Check if the time is in a valid format
-      const parsedStartTime = new Date(shiftStartTime);
-      if (!isNaN(parsedStartTime.getTime())) {
-        employee.shiftStartTime = parsedStartTime;
-      } else {
-        // If invalid time format, keep the existing value
-        console.warn('Invalid shiftStartTime format received:', shiftStartTime);
-      }
+
+    // Find the employee
+    const employee = await employeeRepository.findOne({
+      where: { userId: Equal(userId) },
+      relations: ['user']
+    });
+
+    if (!employee) {
+      res.status(404).json({ message: 'Employee not found' });
+      return;
     }
-    
-    if (shiftEndTime) {
-      // Check if the time is in a valid format
-      const parsedEndTime = new Date(shiftEndTime);
-      if (!isNaN(parsedEndTime.getTime())) {
-        employee.shiftEndTime = parsedEndTime;
-      } else {
-        // If invalid time format, keep the existing value
-        console.warn('Invalid shiftEndTime format received:', shiftEndTime);
-      }
-    }
-    
-    await employeeRepo.save(employee);
+
+    // Update employee fields
+    if (pickupLocation !== undefined) employee.pickupLocation = pickupLocation;
+    if (dropLocation !== undefined) employee.dropLocation = dropLocation;
+    if (shiftStartTime !== undefined) employee.shiftStartTime = new Date(shiftStartTime);
+    if (shiftEndTime !== undefined) employee.shiftEndTime = new Date(shiftEndTime);
+
+    // Save the updated employee
+    await employeeRepository.save(employee);
     res.json(employee);
-  } catch (err) {
-    console.error('Error updating employee:', err as any);
-    res.status(500).json({ message: 'Failed to update employee', error: (err as any).message });
+  } catch (error) {
+    console.error('Error updating employee:', error);
+    res.status(500).json({ message: 'Server error updating employee' });
   }
-});
+}) as RequestHandler);
 
-// DELETE /employees/:id - delete employee
-router.delete('/:id', async (req, res) => {
+// Get employee by userId
+router.get('/:userId', (async (req, res) => {
   try {
-    const employee = await employeeRepo.findOneBy({ userId: req.params.id });
-    if (!employee) return res.status(404).json({ message: 'Employee not found' });
-    
-    await employeeRepo.remove(employee);
+    const userId = req.params.userId;
+    const employee = await employeeRepository.findOne({ 
+      where: { userId: Equal(userId) },
+      relations: ['user']
+    });
+
+    if (!employee) {
+      res.status(404).json({ message: 'Employee not found' });
+      return;
+    }
+
+    res.json(employee);
+  } catch (error) {
+    console.error('Error fetching employee:', error);
+    res.status(500).json({ message: 'Server error fetching employee' });
+  }
+}) as RequestHandler);
+
+// Delete an employee
+router.delete('/:userId', (async (req, res) => {
+  try {
+    const userId = req.params.userId;
+    const employee = await employeeRepository.findOneBy({ userId: Equal(userId) });
+
+    if (!employee) {
+      res.status(404).json({ message: 'Employee not found' });
+      return;
+    }
+
+    await employeeRepository.remove(employee);
     res.json({ message: 'Employee deleted successfully' });
-  } catch (err) {
-    console.error('Error deleting employee:', err);
-    res.status(500).json({ message: 'Failed to delete employee', error: (err as any).message });
+  } catch (error) {
+    console.error('Error deleting employee:', error);
+    res.status(500).json({ message: 'Server error deleting employee' });
   }
-});
-
-// DELETE /employees/:id - delete employee
-router.delete('/:id', async (req, res) => {
-  try {
-    const employee = await employeeRepo.findOneBy({ userId: req.params.id });
-    if (!employee) return res.status(404).json({ message: 'Employee not found' });
-    await employeeRepo.remove(employee);
-    res.json({ message: 'Employee deleted' });
-  } catch (err) {
-    console.error('Error deleting employee:', err as any);
-    res.status(500).json({ message: 'Failed to delete employee', error: (err as any).message });
-  }
-});
+}) as RequestHandler);
 
 export default router;

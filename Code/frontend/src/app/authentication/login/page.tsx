@@ -64,16 +64,7 @@ const LoginPage = () => {
         // Store token and user data in localStorage
         localStorage.setItem('token', response.data.token);
         localStorage.setItem('user', JSON.stringify(response.data.user));
-
-        // Redirect based on user role
-        const userRole = response.data.user.role;
-        if (userRole === 'admin') {
-          router.push('/admin/dashboard');
-        } else if (userRole === 'driver') {
-          router.push('/driver/dashboard');
-        } else {
-          router.push('/'); // Default for employees
-        }
+        router.push('/profile');
       }
     } catch (err: any) {
       console.error('Login error:', err);

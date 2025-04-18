@@ -101,7 +101,8 @@ const updateUserHandler: RequestHandler = async (req, res, next) => {
     // Find the user
     const user = await userRepository.findOneBy({ id: userId });
     if (!user) {
-      return res.status(404).json({ message: "User not found" });
+      res.status(404).json({ message: "User not found" });
+      return;
     }
 
     // Update user fields
@@ -141,7 +142,8 @@ const deleteUserHandler: RequestHandler = async (req, res, next) => {
     // Find the user
     const user = await userRepository.findOneBy({ id: userId });
     if (!user) {
-      return res.status(404).json({ message: "User not found" });
+      res.status(404).json({ message: "User not found" });
+      return;
     }
 
     // Remove the user

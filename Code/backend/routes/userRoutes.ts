@@ -6,7 +6,7 @@ const router = Router();
 const userRepository = AppDataSource.getRepository(User);
 
 // Create user handler
-const createUserHandler: RequestHandler = async (req, res) => {
+const createUserHandler = (async (req, res) => {
   try {
     const { email, name, password, role, contact, gender } = req.body;
 
@@ -58,10 +58,10 @@ const createUserHandler: RequestHandler = async (req, res) => {
     console.error("User creation error:", error);
     res.status(500).json({ message: "Server error" });
   }
-};
+}) as RequestHandler;
 
 // Get all users
-const getAllUsersHandler: RequestHandler = async (req, res) => {
+const getAllUsersHandler = (async (req, res) => {
   try {
     const users = await userRepository.find();
     res.json(users.map(user => ({
@@ -76,10 +76,10 @@ const getAllUsersHandler: RequestHandler = async (req, res) => {
     console.error("Get users error:", error);
     res.status(500).json({ message: "Server error fetching users" });
   }
-};
+}) as RequestHandler;
 
 // Update user
-const updateUserHandler: RequestHandler = async (req, res) => {
+const updateUserHandler = (async (req, res) => {
   try {
     const userId = req.params.id;
     const { name, email, password, contact, gender } = req.body;
@@ -117,10 +117,10 @@ const updateUserHandler: RequestHandler = async (req, res) => {
     console.error("Update user error:", error);
     res.status(500).json({ message: "Server error updating user" });
   }
-};
+}) as RequestHandler;
 
 // Delete user
-const deleteUserHandler: RequestHandler = async (req, res) => {
+const deleteUserHandler = (async (req, res) => {
   try {
     const userId = req.params.id;
     
@@ -138,7 +138,7 @@ const deleteUserHandler: RequestHandler = async (req, res) => {
     console.error("Delete user error:", error);
     res.status(500).json({ message: "Server error deleting user" });
   }
-};
+}) as RequestHandler;
 
 // Register the CRUD routes
 router.post("/", createUserHandler);
