@@ -1,0 +1,286 @@
+import React from 'react';
+import { Car, Edit, Trash2 } from 'lucide-react';
+
+// Define interfaces for our props and data models
+interface DriverData {
+    id: string;
+    name: string;
+    email: string;
+    password: string;
+    contact?: string;
+    gender?: string;
+    vehicleLicensePlate: string;
+    drivesCount: number;
+    capacity: number;
+}
+
+interface DriverPanelProps {
+    isDarkMode: boolean;
+    isEditMode: boolean;
+    drivers: DriverData[];
+    newDriver: DriverData;
+    handleDriverInputChange: (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => void;
+    handleAddDriver: () => void;
+    handleEditDriver: (driver: DriverData) => void;
+    handleDeleteDriver: (id: string) => void;
+    handleCancelEdit: () => void;
+}
+
+const DriverPanel: React.FC<DriverPanelProps> = ({
+    isDarkMode,
+    isEditMode,
+    drivers,
+    newDriver,
+    handleDriverInputChange,
+    handleAddDriver,
+    handleEditDriver,
+    handleDeleteDriver,
+    handleCancelEdit
+}) => {
+    return (
+        <>
+            {/* Add/Edit Driver Form */}
+            <div className={`mb-8 p-6 rounded-xl shadow-md ${isDarkMode ? 'bg-gray-800' : 'bg-white'} border ${isDarkMode ? 'border-gray-700' : 'border-gray-200'} transition-colors duration-300`}>
+                <h2 className="text-xl font-bold mb-6 flex items-center">
+                    {isEditMode ? (
+                        <><Edit size={20} className="mr-3 text-green-500" /> Edit Driver</>
+                    ) : (
+                        <><Car size={20} className="mr-3 text-green-500" /> Add New Driver</>
+                    )}
+                </h2>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 mb-6">
+                    <div>
+                        <label className={`block text-sm font-medium ${isDarkMode ? 'text-gray-300' : 'text-gray-700'} mb-1`}>
+                            Name
+                        </label>
+                        <input
+                            type="text"
+                            name="name"
+                            value={newDriver.name}
+                            onChange={handleDriverInputChange}
+                            className={`w-full p-2 border rounded-md focus:ring-2 focus:ring-opacity-50 focus:outline-none ${isDarkMode
+                                ? 'bg-gray-700 border-gray-600 text-white focus:ring-green-500 focus:border-green-500'
+                                : 'bg-white border-gray-300 focus:ring-green-400 focus:border-green-500'
+                                } transition-colors duration-200`}
+                            required
+                        />
+                    </div>
+
+                    <div>
+                        <label className={`block text-sm font-medium ${isDarkMode ? 'text-gray-300' : 'text-gray-700'} mb-1`}>
+                            Email
+                        </label>
+                        <input
+                            type="email"
+                            name="email"
+                            value={newDriver.email}
+                            onChange={handleDriverInputChange}
+                            className={`w-full p-2 border rounded-md focus:ring-2 focus:ring-opacity-50 focus:outline-none ${isDarkMode
+                                ? 'bg-gray-700 border-gray-600 text-white focus:ring-green-500 focus:border-green-500'
+                                : 'bg-white border-gray-300 focus:ring-green-400 focus:border-green-500'
+                                } transition-colors duration-200`}
+                            required
+                        />
+                    </div>
+                    <div>
+                        <label className={`block text-sm font-medium ${isDarkMode ? 'text-gray-300' : 'text-gray-700'} mb-1`}>
+                            Password
+                        </label>
+                        <input
+                            type="password"
+                            name="password"
+                            value={newDriver.password}
+                            onChange={handleDriverInputChange}
+                            placeholder={isEditMode ? "Leave empty to keep current password" : ""}
+                            className={`w-full p-2 border rounded-md focus:ring-2 focus:ring-opacity-50 focus:outline-none ${isDarkMode
+                                ? 'bg-gray-700 border-gray-600 text-white focus:ring-green-500 focus:border-green-500'
+                                : 'bg-white border-gray-300 focus:ring-green-400 focus:border-green-500'
+                                } transition-colors duration-200`}
+                            required={!isEditMode}
+                        />
+                    </div>
+                    <div>
+                        <label className={`block text-sm font-medium ${isDarkMode ? 'text-gray-300' : 'text-gray-700'} mb-1`}>
+                            Contact Number
+                        </label>
+                        <input
+                            type="tel"
+                            name="contact"
+                            value={newDriver.contact || ''}
+                            onChange={handleDriverInputChange}
+                            className={`w-full p-2 border rounded-md focus:ring-2 focus:ring-opacity-50 focus:outline-none ${isDarkMode
+                                ? 'bg-gray-700 border-gray-600 text-white focus:ring-green-500 focus:border-green-500'
+                                : 'bg-white border-gray-300 focus:ring-green-400 focus:border-green-500'
+                                } transition-colors duration-200`}
+                        />
+                    </div>
+                    <div>
+                        <label className={`block text-sm font-medium ${isDarkMode ? 'text-gray-300' : 'text-gray-700'} mb-1`}>
+                            Gender
+                        </label>
+                        <select
+                            name="gender"
+                            value={newDriver.gender || ''}
+                            onChange={handleDriverInputChange}
+                            className={`w-full p-2 border rounded-md focus:ring-2 focus:ring-opacity-50 focus:outline-none ${isDarkMode
+                                ? 'bg-gray-700 border-gray-600 text-white focus:ring-green-500 focus:border-green-500'
+                                : 'bg-white border-gray-300 focus:ring-green-400 focus:border-green-500'
+                                } transition-colors duration-200`}
+                        >
+                            <option value="">Select Gender</option>
+                            <option value="M">Male</option>
+                            <option value="F">Female</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label className={`block text-sm font-medium ${isDarkMode ? 'text-gray-300' : 'text-gray-700'} mb-1`}>
+                            Vehicle License Plate
+                        </label>
+                        <input
+                            type="text"
+                            name="vehicleLicensePlate"
+                            value={newDriver.vehicleLicensePlate}
+                            onChange={handleDriverInputChange}
+                            className={`w-full p-2 border rounded-md focus:ring-2 focus:ring-opacity-50 focus:outline-none ${isDarkMode
+                                ? 'bg-gray-700 border-gray-600 text-white focus:ring-green-500 focus:border-green-500'
+                                : 'bg-white border-gray-300 focus:ring-green-400 focus:border-green-500'
+                                } transition-colors duration-200`}
+                            required
+                        />
+                    </div>
+                    <div>
+                        <label className={`block text-sm font-medium ${isDarkMode ? 'text-gray-300' : 'text-gray-700'} mb-1`}>
+                            Vehicle Capacity
+                        </label>
+                        <input
+                            type="number"
+                            name="capacity"
+                            value={newDriver.capacity}
+                            onChange={handleDriverInputChange}
+                            min="1"
+                            className={`w-full p-2 border rounded-md focus:ring-2 focus:ring-opacity-50 focus:outline-none ${isDarkMode
+                                ? 'bg-gray-700 border-gray-600 text-white focus:ring-green-500 focus:border-green-500'
+                                : 'bg-white border-gray-300 focus:ring-green-400 focus:border-green-500'
+                                } transition-colors duration-200`}
+                            required
+                        />
+                    </div>
+                    <div>
+                        <label className={`block text-sm font-medium ${isDarkMode ? 'text-gray-300' : 'text-gray-700'} mb-1`}>
+                            Drives Count
+                        </label>
+                        <input
+                            type="number"
+                            name="drivesCount"
+                            value={newDriver.drivesCount}
+                            onChange={handleDriverInputChange}
+                            min="0"
+                            className={`w-full p-2 border rounded-md focus:ring-2 focus:ring-opacity-50 focus:outline-none ${isDarkMode
+                                ? 'bg-gray-700 border-gray-600 text-white focus:ring-green-500 focus:border-green-500'
+                                : 'bg-white border-gray-300 focus:ring-green-400 focus:border-green-500'
+                                } transition-colors duration-200`}
+                        />
+                    </div>
+
+                    {/* Add empty divs to maintain the same grid layout as EmployeePanel */}
+                    <div className="hidden lg:block"></div>
+                    <div className="hidden lg:block"></div>
+                    <div className="hidden lg:block"></div>
+                </div>
+                <div className="flex justify-end">
+                    {isEditMode && (
+                        <button
+                            onClick={handleCancelEdit}
+                            className={`mr-3 px-4 py-2 border rounded-md transition-colors duration-200 ${isDarkMode
+                                ? 'bg-gray-700 border-gray-600 text-white hover:bg-gray-600'
+                                : 'bg-white border-gray-300 text-gray-700 hover:bg-gray-100'}`}
+                        >
+                            Cancel
+                        </button>
+                    )}
+                    <button
+                        onClick={handleAddDriver}
+                        className={`px-5 py-2 rounded-md transition-colors duration-200 ${isDarkMode
+                            ? 'bg-green-600 text-white hover:bg-green-700'
+                            : 'bg-green-600 text-white hover:bg-green-700'} flex items-center shadow-md hover:shadow-lg transform hover:-translate-y-0.5 transition-all duration-300`}
+                    >
+                        {isEditMode ? (
+                            <>
+                                <Edit size={16} className="mr-2" />
+                                Update Driver
+                            </>
+                        ) : (
+                            <>
+                                <Car size={16} className="mr-2" />
+                                Add Driver
+                            </>
+                        )}
+                    </button>
+                </div>
+            </div>
+
+            {/* Driver List */}
+            <div className={`rounded-xl overflow-hidden shadow-md ${isDarkMode ? 'bg-gray-800' : 'bg-white'} transition-colors duration-300 w-full`}>
+                <div className="overflow-x-auto">
+                    <table className="w-full divide-y divide-gray-200 dark:divide-gray-700 table-fixed">
+                        <thead className={isDarkMode ? 'bg-gray-700' : 'bg-gray-50'}>
+                            <tr>
+                                <th scope="col" className={`px-6 py-3 text-left text-xs font-medium ${isDarkMode ? 'text-gray-200' : 'text-gray-500'} uppercase tracking-wider`}>Name</th>
+                                <th scope="col" className={`px-6 py-3 text-left text-xs font-medium ${isDarkMode ? 'text-gray-200' : 'text-gray-500'} uppercase tracking-wider`}>Email</th>
+                                <th scope="col" className={`px-6 py-3 text-left text-xs font-medium ${isDarkMode ? 'text-gray-200' : 'text-gray-500'} uppercase tracking-wider`}>Contact</th>
+                                <th scope="col" className={`px-6 py-3 text-left text-xs font-medium ${isDarkMode ? 'text-gray-200' : 'text-gray-500'} uppercase tracking-wider`}>License Plate</th>
+                                <th scope="col" className={`px-6 py-3 text-left text-xs font-medium ${isDarkMode ? 'text-gray-200' : 'text-gray-500'} uppercase tracking-wider`}>Capacity</th>
+                                <th scope="col" className={`px-6 py-3 text-left text-xs font-medium ${isDarkMode ? 'text-gray-200' : 'text-gray-500'} uppercase tracking-wider`}>Drives</th>
+                                <th scope="col" className={`px-6 py-3 text-left text-xs font-medium ${isDarkMode ? 'text-gray-200' : 'text-gray-500'} uppercase tracking-wider`}>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody className={`${isDarkMode ? 'divide-gray-700' : 'divide-gray-200'} divide-y`}>
+                            {drivers.length > 0 ? (
+                                drivers.map((driver) => (
+                                    <tr key={driver.id} className={`${isDarkMode ? 'hover:bg-gray-700' : 'hover:bg-gray-50'} transition-colors duration-150`}>
+                                        <td className={`px-6 py-4 whitespace-nowrap text-sm ${isDarkMode ? 'text-gray-200' : 'text-gray-900'}`}>{driver.name}</td>
+                                        <td className={`px-6 py-4 whitespace-nowrap text-sm ${isDarkMode ? 'text-gray-200' : 'text-gray-900'}`}>{driver.email}</td>
+                                        <td className={`px-6 py-4 whitespace-nowrap text-sm ${isDarkMode ? 'text-gray-200' : 'text-gray-900'}`}>{driver.contact || 'N/A'}</td>
+                                        <td className={`px-6 py-4 whitespace-nowrap text-sm ${isDarkMode ? 'text-gray-200' : 'text-gray-900'}`}>{driver.vehicleLicensePlate}</td>
+                                        <td className={`px-6 py-4 whitespace-nowrap text-sm ${isDarkMode ? 'text-gray-200' : 'text-gray-900'}`}>{driver.capacity} passengers</td>
+                                        <td className={`px-6 py-4 whitespace-nowrap text-sm ${isDarkMode ? 'text-gray-200' : 'text-gray-900'}`}>{driver.drivesCount}</td>
+                                        <td className="px-6 py-4 whitespace-nowrap text-sm">
+                                            <div className="flex items-center space-x-3">
+                                                <button
+                                                    onClick={() => handleEditDriver(driver)}
+                                                    className={`text-blue-500 hover:text-blue-700 transition-colors duration-200`}
+                                                    title="Edit"
+                                                >
+                                                    <Edit size={18} />
+                                                </button>
+                                                <button
+                                                    onClick={() => handleDeleteDriver(driver.id)}
+                                                    className={`text-red-500 hover:text-red-700 transition-colors duration-200`}
+                                                    title="Delete"
+                                                >
+                                                    <Trash2 size={18} />
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                ))
+                            ) : (
+                                <tr>
+                                    <td colSpan={7} className={`px-6 py-4 text-center text-sm ${isDarkMode ? 'text-gray-400' : 'text-gray-500'}`}>
+                                        <div className="flex flex-col items-center py-6">
+                                            <Car size={40} className={`${isDarkMode ? 'text-gray-600' : 'text-gray-400'} mb-2`} />
+                                            <p>No drivers found. Add a driver above.</p>
+                                        </div>
+                                    </td>
+                                </tr>
+                            )}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </>
+    );
+};
+
+export default DriverPanel;

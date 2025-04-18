@@ -223,7 +223,7 @@ export default function ProfilePage() {
             const userRole = getCurrentUserRole();
 
             if (!userId) {
-                throw new Error("User ID not found. Please log in again.");
+                router.push('/authentication/login');
             }
 
             // Log API URL and routes we're attempting to access
@@ -365,13 +365,13 @@ export default function ProfilePage() {
                 setError(`Failed to fetch user data: ${err.message}`);
             }
 
-            // Log available API routes if possible
-            try {
-                const routesResponse = await axios.get(`${API_URL}/api-routes`);
-                console.log("Available API routes:", routesResponse.data);
-            } catch (routesError) {
-                console.error("Could not fetch API routes:", routesError);
-            }
+            // // Log available API routes if possible
+            // try {
+            //     const routesResponse = await axios.get(`${API_URL}/api-routes`);
+            //     console.log("Available API routes:", routesResponse.data);
+            // } catch (routesError) {
+            //     console.error("Could not fetch API routes:", routesError);
+            // }
         } finally {
             setLoading(false);
         }
