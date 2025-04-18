@@ -14,6 +14,7 @@ const Navbar = ({ isDarkMode, toggleTheme }: NavbarProps) => {
     const [isMenuOpen, setIsMenuOpen] = useState(false);
     const [isLoggedIn, setIsLoggedIn] = useState(false);
     const [userName, setUserName] = useState('');
+    const [isAdmin, setIsAdmin] = useState(false);
 
     // Check if user is logged in on component mount and when localStorage changes
     useEffect(() => {
@@ -26,14 +27,17 @@ const Navbar = ({ isDarkMode, toggleTheme }: NavbarProps) => {
                     const user = JSON.parse(userString);
                     setIsLoggedIn(true);
                     setUserName(user.name || 'User');
+                    setIsAdmin(user.role === 'admin');
                 } catch (error) {
                     console.error('Error parsing user data:', error);
                     setIsLoggedIn(false);
                     setUserName('');
+                    setIsAdmin(false);
                 }
             } else {
                 setIsLoggedIn(false);
                 setUserName('');
+                setIsAdmin(false);
             }
         };
 
@@ -78,6 +82,17 @@ const Navbar = ({ isDarkMode, toggleTheme }: NavbarProps) => {
                             <Link href="/timeline" className={`inline-flex items-center px-1 pt-1 font-medium ${isDarkMode ? 'text-white hover:text-green-400' : 'text-gray-900 hover:text-green-600'} transition-colors duration-300`}>
                                 Project Timeline
                             </Link>
+                            {isLoggedIn && (
+                                isAdmin ? (
+                                    <Link href="/admin" className={`inline-flex items-center px-1 pt-1 font-medium ${isDarkMode ? 'text-white hover:text-green-400' : 'text-gray-900 hover:text-green-600'} transition-colors duration-300`}>
+                                        Admin Panel
+                                    </Link>
+                                ) : (
+                                    <Link href="/dashboard" className={`inline-flex items-center px-1 pt-1 font-medium ${isDarkMode ? 'text-white hover:text-green-400' : 'text-gray-900 hover:text-green-600'} transition-colors duration-300`}>
+                                        Dashboard
+                                    </Link>
+                                )
+                            )}
                         </div>
 
                         {/* Login/Profile icon display */}
@@ -85,8 +100,8 @@ const Navbar = ({ isDarkMode, toggleTheme }: NavbarProps) => {
                             {isLoggedIn ? (
                                 <Link href="/profile"
                                     className={`p-2 rounded-full ${isDarkMode ? 'text-white hover:text-green-400 hover:bg-gray-700' : 'text-gray-600 hover:text-green-500 hover:bg-gray-100'} transition-all duration-300`}>
-                                    <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                                    <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+                                        <path strokeLinecap="round" strokeLinejoin="round" d="M17.982 18.725A7.488 7.488 0 0012 15.75a7.488 7.488 0 00-5.982 2.975m11.963 0a9 9 0 10-11.963 0m11.963 0A8.966 8.966 0 0112 21a8.966 8.966 0 01-5.982-2.275M15 9.75a3 3 0 11-6 0 3 3 0 016 0z" />
                                     </svg>
                                 </Link>
                             ) : (
@@ -135,6 +150,17 @@ const Navbar = ({ isDarkMode, toggleTheme }: NavbarProps) => {
                         <Link href="/timeline" className={`block px-3 py-2 rounded-md text-base font-medium ${isDarkMode ? 'text-white hover:text-green-400 hover:bg-gray-700' : 'text-gray-900 hover:text-green-600 hover:bg-gray-100'} transition-colors duration-300`}>
                             Project Timeline
                         </Link>
+                        {isLoggedIn && (
+                            isAdmin ? (
+                                <Link href="/admin" className={`block px-3 py-2 rounded-md text-base font-medium ${isDarkMode ? 'text-white hover:text-green-400 hover:bg-gray-700' : 'text-gray-900 hover:text-green-600 hover:bg-gray-100'} transition-colors duration-300`}>
+                                    Admin Panel
+                                </Link>
+                            ) : (
+                                <Link href="/dashboard" className={`block px-3 py-2 rounded-md text-base font-medium ${isDarkMode ? 'text-white hover:text-green-400 hover:bg-gray-700' : 'text-gray-900 hover:text-green-600 hover:bg-gray-100'} transition-colors duration-300`}>
+                                    Dashboard
+                                </Link>
+                            )
+                        )}
 
                         {/* Login/Profile for mobile */}
                         {isLoggedIn ? (

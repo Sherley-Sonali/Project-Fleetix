@@ -1,9 +1,13 @@
 "use client";
 
 import Navbar from '@/components/Navbar';
+import Footer from '@/components/Footer';
 import { useState, useEffect } from 'react';
-import { UserCircle, Users, Car, Edit, Trash2, Clock, MapPin, AlertCircle } from 'lucide-react';
+import { UserCircle, Users, Car, Edit, Trash2, Clock, MapPin, AlertCircle, ChevronLeft } from 'lucide-react';
 import axios from 'axios';
+import Link from 'next/link';
+import EmployeePanel from '@/components/admin/EmployeePanel';
+import DriverPanel from '@/components/admin/DriverPanel';
 
 // Define enums to match backend
 enum UserRole {
@@ -108,15 +112,20 @@ const ManageEmployees: React.FC = () => {
     };
 
     useEffect(() => {
-        // Theme settings
+        // Check for saved theme preference in localStorage
         const savedTheme = localStorage.getItem('theme');
         if (savedTheme === 'dark') {
             setIsDarkMode(true);
+            document.documentElement.classList.add('dark');
         } else if (savedTheme === 'light') {
             setIsDarkMode(false);
+            document.documentElement.classList.remove('dark');
         } else {
+            // If no preference is set, check for system preference
             const prefersDarkMode = window.matchMedia('(prefers-color-scheme: dark)').matches;
             setIsDarkMode(prefersDarkMode);
+            localStorage.setItem('theme', prefersDarkMode ? 'dark' : 'light');
+            if (prefersDarkMode) document.documentElement.classList.add('dark');
         }
 
         // Fetch employees and drivers from API
@@ -248,6 +257,13 @@ const ManageEmployees: React.FC = () => {
         const newDarkModeValue = !isDarkMode;
         setIsDarkMode(newDarkModeValue);
         localStorage.setItem('theme', newDarkModeValue ? 'dark' : 'light');
+
+        // Apply theme to document for global theming
+        if (newDarkModeValue) {
+            document.documentElement.classList.add('dark');
+        } else {
+            document.documentElement.classList.remove('dark');
+        }
     };
 
     // Employee handlers
@@ -572,21 +588,65 @@ const ManageEmployees: React.FC = () => {
         }
     };
 
+    const handleCancelEdit = () => {
+        setIsEditMode(false);
+        setEditId(null);
+        if (activeTab === 'employees') {
+            setNewEmployee({
+                id: "",
+                name: "",
+                email: "",
+                password: "",
+                contact: "",
+                gender: "",
+                pickupLocation: "",
+                dropLocation: "",
+                shiftStartTime: "",
+                shiftEndTime: ""
+            });
+        } else {
+            setNewDriver({
+                id: "",
+                name: "",
+                email: "",
+                password: "",
+                contact: "",
+                gender: "",
+                vehicleLicensePlate: "",
+                drivesCount: 0,
+                capacity: 4
+            });
+        }
+    };
+
     return (
         <div className={`flex flex-col min-h-screen ${isDarkMode ? 'bg-gray-900 text-white' : 'bg-gray-50 text-gray-900'} transition-colors duration-300`}>
             <Navbar isDarkMode={isDarkMode} toggleTheme={toggleTheme} />
 
-            <header className="bg-blue-600 text-white py-6 shadow-md mt-20">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                    <h1 className="text-3xl font-bold">User Management</h1>
-                    <p className="mt-2 text-green-100">Manage employees and drivers in your transportation system</p>
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 pt-28 min-h-screen">
+                {/* Hero section */}
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-8">
+                    <div className="flex flex-col md:flex-row md:items-center md:justify-between">
+                        <div>
+                            <div className="flex items-center mb-4">
+                                <Link href="/admin" className={`inline-flex items-center mr-3 ${isDarkMode ? 'text-gray-300 hover:text-white' : 'text-gray-600 hover:text-gray-900'} transition-colors duration-200`}>
+                                    <ChevronLeft size={20} className="mr-1" />
+                                    <span>Back to Dashboard</span>
+                                </Link>
+                            </div>
+                            <h1 className={`text-4xl font-extrabold tracking-tight ${isDarkMode ? 'text-white' : 'text-gray-900'} transition-colors duration-300`}>
+                                <span className="text-green-500">User</span> Management
+                            </h1>
+                            <p className={`mt-2 text-xl ${isDarkMode ? 'text-gray-300' : 'text-gray-500'} transition-colors duration-300`}>
+                                Manage employees and drivers in your transportation system
+                            </p>
+                        </div>
+                    </div>
                 </div>
-            </header>
 
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 w-full">
                 {/* Status messages */}
                 {loading && (
-                    <div className="mb-4 p-4 bg-blue-100 text-blue-700 rounded-lg shadow flex items-center">
+                    <div className={`mb-6 p-4 ${isDarkMode ? 'bg-blue-900 text-blue-200' : 'bg-blue-100 text-blue-700'} rounded-lg shadow-md flex items-center transition-colors duration-300`}>
                         <div className="animate-spin mr-3">
                             <svg className="w-5 h-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                                 <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
@@ -598,14 +658,14 @@ const ManageEmployees: React.FC = () => {
                 )}
 
                 {error && (
-                    <div className="mb-4 p-4 bg-red-100 text-red-700 rounded-lg shadow flex items-center">
+                    <div className={`mb-6 p-4 ${isDarkMode ? 'bg-red-900 text-red-200' : 'bg-red-100 text-red-700'} rounded-lg shadow-md flex items-center transition-colors duration-300`}>
                         <AlertCircle className="mr-3" />
                         <span className="font-medium">{error}</span>
                     </div>
                 )}
 
                 {successMessage && (
-                    <div className="mb-4 p-4 bg-green-100 text-green-700 rounded-lg shadow flex items-center">
+                    <div className={`mb-6 p-4 ${isDarkMode ? 'bg-green-900 text-green-200' : 'bg-green-100 text-green-700'} rounded-lg shadow-md flex items-center transition-colors duration-300`}>
                         <svg className="w-5 h-5 mr-3" fill="currentColor" viewBox="0 0 20 20">
                             <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd"></path>
                         </svg>
@@ -614,531 +674,60 @@ const ManageEmployees: React.FC = () => {
                 )}
 
                 {/* Tabs for switching between employees and drivers */}
-                <div className="flex mb-6 border-b">
+                <div className="flex mb-6 border-b border-gray-200 dark:border-gray-700">
                     <button
-                        className={`flex items-center mr-8 py-3 px-1 border-b-2 font-medium ${activeTab === 'employees'
-                            ? `border-blue-500 ${isDarkMode ? 'text-blue-400' : 'text-blue-600'}`
-                            : `border-transparent ${isDarkMode ? 'text-gray-400 hover:text-gray-300' : 'text-gray-500 hover:text-gray-700'}`} transition-colors duration-200`}
+                        className={`flex items-center mr-8 py-3 px-4 border-b-2 font-medium text-base rounded-t-lg transition-colors duration-200 
+                            ${activeTab === 'employees'
+                                ? `border-green-500 ${isDarkMode ? 'text-green-400 bg-gray-800' : 'text-green-600 bg-gray-50'}`
+                                : `border-transparent ${isDarkMode ? 'text-gray-400 hover:text-gray-300 hover:bg-gray-800' : 'text-gray-500 hover:text-gray-700 hover:bg-gray-50'}`}`}
                         onClick={() => setActiveTab('employees')}
                     >
                         <Users className="mr-2" size={20} />
-                        <span className="text-base">Employees</span>
+                        <span>Employees</span>
                     </button>
                     <button
-                        className={`flex items-center py-3 px-1 border-b-2 font-medium ${activeTab === 'drivers'
-                            ? `border-blue-500 ${isDarkMode ? 'text-blue-400' : 'text-blue-600'}`
-                            : `border-transparent ${isDarkMode ? 'text-gray-400 hover:text-gray-300' : 'text-gray-500 hover:text-gray-700'}`} transition-colors duration-200`}
+                        className={`flex items-center py-3 px-4 border-b-2 font-medium text-base rounded-t-lg transition-colors duration-200
+                            ${activeTab === 'drivers'
+                                ? `border-green-500 ${isDarkMode ? 'text-green-400 bg-gray-800' : 'text-green-600 bg-gray-50'}`
+                                : `border-transparent ${isDarkMode ? 'text-gray-400 hover:text-gray-300 hover:bg-gray-800' : 'text-gray-500 hover:text-gray-700 hover:bg-gray-50'}`}`}
                         onClick={() => setActiveTab('drivers')}
                     >
                         <Car className="mr-2" size={20} />
-                        <span className="text-base">Drivers</span>
+                        <span>Drivers</span>
                     </button>
                 </div>
 
-                {/* Employee Management */}
-                {activeTab === 'employees' && (
-                    <div>
-                        <div className={`mb-8 p-6 rounded-lg shadow-md ${isDarkMode ? 'bg-gray-800' : 'bg-white'} border ${isDarkMode ? 'border-gray-700' : 'border-gray-200'}`}>
-                            <h2 className="text-xl font-bold mb-4 flex items-center">
-                                {isEditMode ? (
-                                    <><Edit size={18} className="mr-2 text-blue-500" /> Edit Employee</>
-                                ) : (
-                                    <><Users size={18} className="mr-2 text-blue-500" /> Add New Employee</>
-                                )}
-                            </h2>
-
-                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 mb-6">
-                                <div>
-                                    <label className={`block text-sm font-medium ${isDarkMode ? 'text-gray-300' : 'text-gray-700'} mb-1`}>
-                                        Name
-                                    </label>
-                                    <input
-                                        type="text"
-                                        name="name"
-                                        value={newEmployee.name}
-                                        onChange={handleEmployeeInputChange}
-                                        className={`w-full p-2 border rounded-md focus:ring-2 focus:ring-opacity-50 focus:outline-none ${isDarkMode
-                                            ? 'bg-gray-700 border-gray-600 text-white focus:ring-blue-500 focus:border-blue-500'
-                                            : 'bg-white border-gray-300 focus:ring-blue-400 focus:border-blue-500'
-                                            }`}
-                                        required
-                                    />
-                                </div>
-                                <div>
-                                    <label className={`block text-sm font-medium ${isDarkMode ? 'text-gray-300' : 'text-gray-700'} mb-1`}>
-                                        Email
-                                    </label>
-                                    <input
-                                        type="email"
-                                        name="email"
-                                        value={newEmployee.email}
-                                        onChange={handleEmployeeInputChange}
-                                        className={`w-full p-2 border rounded-md focus:ring-2 focus:ring-opacity-50 focus:outline-none ${isDarkMode
-                                            ? 'bg-gray-700 border-gray-600 text-white focus:ring-blue-500 focus:border-blue-500'
-                                            : 'bg-white border-gray-300 focus:ring-blue-400 focus:border-blue-500'
-                                            }`}
-                                        required
-                                    />
-                                </div>
-                                <div>
-                                    <label className={`block text-sm font-medium ${isDarkMode ? 'text-gray-300' : 'text-gray-700'} mb-1`}>
-                                        Password
-                                    </label>
-                                    <input
-                                        type="password"
-                                        name="password"
-                                        value={newEmployee.password}
-                                        onChange={handleEmployeeInputChange}
-                                        placeholder={isEditMode ? "Leave empty to keep current password" : ""}
-                                        className={`w-full p-2 border rounded-md focus:ring-2 focus:ring-opacity-50 focus:outline-none ${isDarkMode
-                                            ? 'bg-gray-700 border-gray-600 text-white focus:ring-blue-500 focus:border-blue-500'
-                                            : 'bg-white border-gray-300 focus:ring-blue-400 focus:border-blue-500'
-                                            }`}
-                                        required={!isEditMode}
-                                    />
-                                </div>
-                                <div>
-                                    <label className={`block text-sm font-medium ${isDarkMode ? 'text-gray-300' : 'text-gray-700'} mb-1`}>
-                                        Contact Number
-                                    </label>
-                                    <input
-                                        type="tel"
-                                        name="contact"
-                                        value={newEmployee.contact || ''}
-                                        onChange={handleEmployeeInputChange}
-                                        className={`w-full p-2 border rounded-md focus:ring-2 focus:ring-opacity-50 focus:outline-none ${isDarkMode
-                                            ? 'bg-gray-700 border-gray-600 text-white focus:ring-blue-500 focus:border-blue-500'
-                                            : 'bg-white border-gray-300 focus:ring-blue-400 focus:border-blue-500'
-                                            }`}
-                                    />
-                                </div>
-                                <div>
-                                    <label className={`block text-sm font-medium ${isDarkMode ? 'text-gray-300' : 'text-gray-700'} mb-1`}>
-                                        Gender
-                                    </label>
-                                    <select
-                                        name="gender"
-                                        value={newEmployee.gender || ''}
-                                        onChange={handleEmployeeInputChange}
-                                        className={`w-full p-2 border rounded-md focus:ring-2 focus:ring-opacity-50 focus:outline-none ${isDarkMode
-                                            ? 'bg-gray-700 border-gray-600 text-white focus:ring-blue-500 focus:border-blue-500'
-                                            : 'bg-white border-gray-300 focus:ring-blue-400 focus:border-blue-500'
-                                            }`}
-                                    >
-                                        <option value="">Select Gender</option>
-                                        <option value="M">Male</option>
-                                        <option value="F">Female</option>
-                                    </select>
-                                </div>
-                                <div>
-                                    <label className={`block text-sm font-medium ${isDarkMode ? 'text-gray-300' : 'text-gray-700'} mb-1`}>
-                                        Pickup Location
-                                    </label>
-                                    <input
-                                        type="text"
-                                        name="pickupLocation"
-                                        value={newEmployee.pickupLocation}
-                                        onChange={handleEmployeeInputChange}
-                                        className={`w-full p-2 border rounded-md focus:ring-2 focus:ring-opacity-50 focus:outline-none ${isDarkMode
-                                            ? 'bg-gray-700 border-gray-600 text-white focus:ring-blue-500 focus:border-blue-500'
-                                            : 'bg-white border-gray-300 focus:ring-blue-400 focus:border-blue-500'
-                                            }`}
-                                        required
-                                    />
-                                </div>
-                                <div>
-                                    <label className={`block text-sm font-medium ${isDarkMode ? 'text-gray-300' : 'text-gray-700'} mb-1`}>
-                                        Drop Location
-                                    </label>
-                                    <input
-                                        type="text"
-                                        name="dropLocation"
-                                        value={newEmployee.dropLocation}
-                                        onChange={handleEmployeeInputChange}
-                                        className={`w-full p-2 border rounded-md focus:ring-2 focus:ring-opacity-50 focus:outline-none ${isDarkMode
-                                            ? 'bg-gray-700 border-gray-600 text-white focus:ring-blue-500 focus:border-blue-500'
-                                            : 'bg-white border-gray-300 focus:ring-blue-400 focus:border-blue-500'
-                                            }`}
-                                        required
-                                    />
-                                </div>
-                                <div>
-                                    <label className={`block text-sm font-medium ${isDarkMode ? 'text-gray-300' : 'text-gray-700'} mb-1`}>
-                                        Shift Start Time
-                                    </label>
-                                    <input
-                                        type="time"
-                                        name="shiftStartTime"
-                                        value={newEmployee.shiftStartTime}
-                                        onChange={handleEmployeeInputChange}
-                                        className={`w-full p-2 border rounded-md focus:ring-2 focus:ring-opacity-50 focus:outline-none ${isDarkMode
-                                            ? 'bg-gray-700 border-gray-600 text-white focus:ring-blue-500 focus:border-blue-500'
-                                            : 'bg-white border-gray-300 focus:ring-blue-400 focus:border-blue-500'
-                                            }`}
-                                        required
-                                    />
-                                </div>
-                                <div>
-                                    <label className={`block text-sm font-medium ${isDarkMode ? 'text-gray-300' : 'text-gray-700'} mb-1`}>
-                                        Shift End Time
-                                    </label>
-                                    <input
-                                        type="time"
-                                        name="shiftEndTime"
-                                        value={newEmployee.shiftEndTime}
-                                        onChange={handleEmployeeInputChange}
-                                        className={`w-full p-2 border rounded-md focus:ring-2 focus:ring-opacity-50 focus:outline-none ${isDarkMode
-                                            ? 'bg-gray-700 border-gray-600 text-white focus:ring-blue-500 focus:border-blue-500'
-                                            : 'bg-white border-gray-300 focus:ring-blue-400 focus:border-blue-500'
-                                            }`}
-                                        required
-                                    />
-                                </div>
-                            </div>
-                            <div className="flex justify-end">
-                                {isEditMode && (
-                                    <button
-                                        onClick={() => {
-                                            setIsEditMode(false);
-                                            setEditId(null);
-                                            setNewEmployee({
-                                                id: "",
-                                                name: "",
-                                                email: "",
-                                                password: "",
-                                                contact: "",
-                                                gender: "",
-                                                pickupLocation: "",
-                                                dropLocation: "",
-                                                shiftStartTime: "",
-                                                shiftEndTime: ""
-                                            });
-                                        }}
-                                        className={`mr-3 px-4 py-2 border rounded-md transition-colors duration-200 ${isDarkMode
-                                            ? 'bg-gray-700 border-gray-600 text-white hover:bg-gray-600'
-                                            : 'bg-white border-gray-300 text-gray-700 hover:bg-gray-100'}`}
-                                    >
-                                        Cancel
-                                    </button>
-                                )}
-                                <button
-                                    onClick={handleAddEmployee}
-                                    className={`px-5 py-2 rounded-md transition-colors duration-200 ${isDarkMode
-                                        ? 'bg-blue-600 text-white hover:bg-blue-700'
-                                        : 'bg-blue-600 text-white hover:bg-blue-700'} flex items-center`}
-                                >
-                                    {isEditMode ? (
-                                        <>
-                                            <Edit size={16} className="mr-2" />
-                                            Update Employee
-                                        </>
-                                    ) : (
-                                        <>
-                                            <Users size={16} className="mr-2" />
-                                            Add Employee
-                                        </>
-                                    )}
-                                </button>
-                            </div>
-                        </div>
-
-                        <div className={`rounded-lg overflow-hidden shadow-md ${isDarkMode ? 'bg-gray-800' : 'bg-white'}`}>
-                            <table className="min-w-full divide-y divide-gray-200">
-                                <thead className={isDarkMode ? 'bg-gray-700' : 'bg-gray-50'}>
-                                    <tr>
-                                        <th scope="col" className={`px-6 py-3 text-left text-xs font-medium ${isDarkMode ? 'text-gray-200' : 'text-gray-500'} uppercase tracking-wider`}>Name</th>
-                                        <th scope="col" className={`px-6 py-3 text-left text-xs font-medium ${isDarkMode ? 'text-gray-200' : 'text-gray-500'} uppercase tracking-wider`}>Email</th>
-                                        <th scope="col" className={`px-6 py-3 text-left text-xs font-medium ${isDarkMode ? 'text-gray-200' : 'text-gray-500'} uppercase tracking-wider`}>Contact</th>
-                                        <th scope="col" className={`px-6 py-3 text-left text-xs font-medium ${isDarkMode ? 'text-gray-200' : 'text-gray-500'} uppercase tracking-wider`}>Shift</th>
-                                        <th scope="col" className={`px-6 py-3 text-left text-xs font-medium ${isDarkMode ? 'text-gray-200' : 'text-gray-500'} uppercase tracking-wider`}>Pickup</th>
-                                        <th scope="col" className={`px-6 py-3 text-left text-xs font-medium ${isDarkMode ? 'text-gray-200' : 'text-gray-500'} uppercase tracking-wider`}>Dropoff</th>
-                                        <th scope="col" className={`px-6 py-3 text-left text-xs font-medium ${isDarkMode ? 'text-gray-200' : 'text-gray-500'} uppercase tracking-wider`}>Actions</th>
-                                    </tr>
-                                </thead>
-                                <tbody className={`${isDarkMode ? 'divide-gray-700' : 'divide-gray-200'} divide-y`}>
-                                    {employees.length > 0 ? (
-                                        employees.map((employee) => (
-                                            <tr key={employee.id}>
-                                                <td className={`px-6 py-4 whitespace-nowrap text-sm ${isDarkMode ? 'text-gray-200' : 'text-gray-900'}`}>{employee.name}</td>
-                                                <td className={`px-6 py-4 whitespace-nowrap text-sm ${isDarkMode ? 'text-gray-200' : 'text-gray-900'}`}>{employee.email}</td>
-                                                <td className={`px-6 py-4 whitespace-nowrap text-sm ${isDarkMode ? 'text-gray-200' : 'text-gray-900'}`}>{employee.contact || 'N/A'}</td>
-                                                <td className={`px-6 py-4 whitespace-nowrap text-sm ${isDarkMode ? 'text-gray-200' : 'text-gray-900'}`}>
-                                                    {employee.shiftStartTime} - {employee.shiftEndTime}
-                                                </td>
-                                                <td className={`px-6 py-4 whitespace-nowrap text-sm ${isDarkMode ? 'text-gray-200' : 'text-gray-900'}`}>{employee.pickupLocation}</td>
-                                                <td className={`px-6 py-4 whitespace-nowrap text-sm ${isDarkMode ? 'text-gray-200' : 'text-gray-900'}`}>{employee.dropLocation}</td>
-                                                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                                                    <button
-                                                        onClick={() => handleEditEmployee(employee)}
-                                                        className={`text-blue-500 hover:text-blue-700 mr-3`}
-                                                    >
-                                                        <Edit size={18} />
-                                                    </button>
-                                                    <button
-                                                        onClick={() => handleDeleteEmployee(employee.id)}
-                                                        className={`text-red-500 hover:text-red-700`}
-                                                    >
-                                                        <Trash2 size={18} />
-                                                    </button>
-                                                </td>
-                                            </tr>
-                                        ))
-                                    ) : (
-                                        <tr>
-                                            <td colSpan={7} className={`px-6 py-4 text-center text-sm ${isDarkMode ? 'text-gray-400' : 'text-gray-500'}`}>
-                                                No employees found. Add an employee above.
-                                            </td>
-                                        </tr>
-                                    )}
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-                )}
-
-                {/* Driver Management */}
-                {activeTab === 'drivers' && (
-                    <div>
-                        <div className={`mb-8 p-6 rounded-lg shadow-md ${isDarkMode ? 'bg-gray-800' : 'bg-white'} border ${isDarkMode ? 'border-gray-700' : 'border-gray-200'}`}>
-                            <h2 className="text-xl font-bold mb-4 flex items-center">
-                                {isEditMode ? (
-                                    <><Edit size={18} className="mr-2 text-blue-500" /> Edit Driver</>
-                                ) : (
-                                    <><Car size={18} className="mr-2 text-blue-500" /> Add New Driver</>
-                                )}
-                            </h2>
-
-                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 mb-6">
-                                <div>
-                                    <label className={`block text-sm font-medium ${isDarkMode ? 'text-gray-300' : 'text-gray-700'} mb-1`}>
-                                        Name
-                                    </label>
-                                    <input
-                                        type="text"
-                                        name="name"
-                                        value={newDriver.name}
-                                        onChange={handleDriverInputChange}
-                                        className={`w-full p-2 border rounded-md focus:ring-2 focus:ring-opacity-50 focus:outline-none ${isDarkMode
-                                            ? 'bg-gray-700 border-gray-600 text-white focus:ring-blue-500 focus:border-blue-500'
-                                            : 'bg-white border-gray-300 focus:ring-blue-400 focus:border-blue-500'
-                                            }`}
-                                        required
-                                    />
-                                </div>
-                                <div>
-                                    <label className={`block text-sm font-medium ${isDarkMode ? 'text-gray-300' : 'text-gray-700'} mb-1`}>
-                                        Email
-                                    </label>
-                                    <input
-                                        type="email"
-                                        name="email"
-                                        value={newDriver.email}
-                                        onChange={handleDriverInputChange}
-                                        className={`w-full p-2 border rounded-md focus:ring-2 focus:ring-opacity-50 focus:outline-none ${isDarkMode
-                                            ? 'bg-gray-700 border-gray-600 text-white focus:ring-blue-500 focus:border-blue-500'
-                                            : 'bg-white border-gray-300 focus:ring-blue-400 focus:border-blue-500'
-                                            }`}
-                                        required
-                                    />
-                                </div>
-                                <div>
-                                    <label className={`block text-sm font-medium ${isDarkMode ? 'text-gray-300' : 'text-gray-700'} mb-1`}>
-                                        Password
-                                    </label>
-                                    <input
-                                        type="password"
-                                        name="password"
-                                        value={newDriver.password}
-                                        onChange={handleDriverInputChange}
-                                        placeholder={isEditMode ? "Leave empty to keep current password" : ""}
-                                        className={`w-full p-2 border rounded-md focus:ring-2 focus:ring-opacity-50 focus:outline-none ${isDarkMode
-                                            ? 'bg-gray-700 border-gray-600 text-white focus:ring-blue-500 focus:border-blue-500'
-                                            : 'bg-white border-gray-300 focus:ring-blue-400 focus:border-blue-500'
-                                            }`}
-                                        required={!isEditMode}
-                                    />
-                                </div>
-                                <div>
-                                    <label className={`block text-sm font-medium ${isDarkMode ? 'text-gray-300' : 'text-gray-700'} mb-1`}>
-                                        Contact Number
-                                    </label>
-                                    <input
-                                        type="tel"
-                                        name="contact"
-                                        value={newDriver.contact || ''}
-                                        onChange={handleDriverInputChange}
-                                        className={`w-full p-2 border rounded-md focus:ring-2 focus:ring-opacity-50 focus:outline-none ${isDarkMode
-                                            ? 'bg-gray-700 border-gray-600 text-white focus:ring-blue-500 focus:border-blue-500'
-                                            : 'bg-white border-gray-300 focus:ring-blue-400 focus:border-blue-500'
-                                            }`}
-                                    />
-                                </div>
-                                <div>
-                                    <label className={`block text-sm font-medium ${isDarkMode ? 'text-gray-300' : 'text-gray-700'} mb-1`}>
-                                        Gender
-                                    </label>
-                                    <select
-                                        name="gender"
-                                        value={newDriver.gender || ''}
-                                        onChange={handleDriverInputChange}
-                                        className={`w-full p-2 border rounded-md focus:ring-2 focus:ring-opacity-50 focus:outline-none ${isDarkMode
-                                            ? 'bg-gray-700 border-gray-600 text-white focus:ring-blue-500 focus:border-blue-500'
-                                            : 'bg-white border-gray-300 focus:ring-blue-400 focus:border-blue-500'
-                                            }`}
-                                    >
-                                        <option value="">Select Gender</option>
-                                        <option value="M">Male</option>
-                                        <option value="F">Female</option>
-                                    </select>
-                                </div>
-                                <div>
-                                    <label className={`block text-sm font-medium ${isDarkMode ? 'text-gray-300' : 'text-gray-700'} mb-1`}>
-                                        Vehicle License Plate
-                                    </label>
-                                    <input
-                                        type="text"
-                                        name="vehicleLicensePlate"
-                                        value={newDriver.vehicleLicensePlate}
-                                        onChange={handleDriverInputChange}
-                                        className={`w-full p-2 border rounded-md focus:ring-2 focus:ring-opacity-50 focus:outline-none ${isDarkMode
-                                            ? 'bg-gray-700 border-gray-600 text-white focus:ring-blue-500 focus:border-blue-500'
-                                            : 'bg-white border-gray-300 focus:ring-blue-400 focus:border-blue-500'
-                                            }`}
-                                        required
-                                    />
-                                </div>
-                                <div>
-                                    <label className={`block text-sm font-medium ${isDarkMode ? 'text-gray-300' : 'text-gray-700'} mb-1`}>
-                                        Vehicle Capacity
-                                    </label>
-                                    <input
-                                        type="number"
-                                        name="capacity"
-                                        value={newDriver.capacity}
-                                        onChange={handleDriverInputChange}
-                                        min="1"
-                                        className={`w-full p-2 border rounded-md focus:ring-2 focus:ring-opacity-50 focus:outline-none ${isDarkMode
-                                            ? 'bg-gray-700 border-gray-600 text-white focus:ring-blue-500 focus:border-blue-500'
-                                            : 'bg-white border-gray-300 focus:ring-blue-400 focus:border-blue-500'
-                                            }`}
-                                        required
-                                    />
-                                </div>
-                                <div>
-                                    <label className={`block text-sm font-medium ${isDarkMode ? 'text-gray-300' : 'text-gray-700'} mb-1`}>
-                                        Drives Count
-                                    </label>
-                                    <input
-                                        type="number"
-                                        name="drivesCount"
-                                        value={newDriver.drivesCount}
-                                        onChange={handleDriverInputChange}
-                                        min="0"
-                                        className={`w-full p-2 border rounded-md focus:ring-2 focus:ring-opacity-50 focus:outline-none ${isDarkMode
-                                            ? 'bg-gray-700 border-gray-600 text-white focus:ring-blue-500 focus:border-blue-500'
-                                            : 'bg-white border-gray-300 focus:ring-blue-400 focus:border-blue-500'
-                                            }`}
-                                    />
-                                </div>
-                            </div>
-                            <div className="flex justify-end">
-                                {isEditMode && (
-                                    <button
-                                        onClick={() => {
-                                            setIsEditMode(false);
-                                            setEditId(null);
-                                            setNewDriver({
-                                                id: "",
-                                                name: "",
-                                                email: "",
-                                                password: "",
-                                                contact: "",
-                                                gender: "",
-                                                vehicleLicensePlate: "",
-                                                drivesCount: 0,
-                                                capacity: 4
-                                            });
-                                        }}
-                                        className={`mr-3 px-4 py-2 border rounded-md transition-colors duration-200 ${isDarkMode
-                                            ? 'bg-gray-700 border-gray-600 text-white hover:bg-gray-600'
-                                            : 'bg-white border-gray-300 text-gray-700 hover:bg-gray-100'}`}
-                                    >
-                                        Cancel
-                                    </button>
-                                )}
-                                <button
-                                    onClick={handleAddDriver}
-                                    className={`px-5 py-2 rounded-md transition-colors duration-200 ${isDarkMode
-                                        ? 'bg-blue-600 text-white hover:bg-blue-700'
-                                        : 'bg-blue-600 text-white hover:bg-blue-700'} flex items-center`}
-                                >
-                                    {isEditMode ? (
-                                        <>
-                                            <Edit size={16} className="mr-2" />
-                                            Update Driver
-                                        </>
-                                    ) : (
-                                        <>
-                                            <Car size={16} className="mr-2" />
-                                            Add Driver
-                                        </>
-                                    )}
-                                </button>
-                            </div>
-                        </div>
-
-                        <div className={`rounded-lg overflow-hidden shadow-md ${isDarkMode ? 'bg-gray-800' : 'bg-white'}`}>
-                            <table className="min-w-full divide-y divide-gray-200">
-                                <thead className={isDarkMode ? 'bg-gray-700' : 'bg-gray-50'}>
-                                    <tr>
-                                        <th scope="col" className={`px-6 py-3 text-left text-xs font-medium ${isDarkMode ? 'text-gray-200' : 'text-gray-500'} uppercase tracking-wider`}>Name</th>
-                                        <th scope="col" className={`px-6 py-3 text-left text-xs font-medium ${isDarkMode ? 'text-gray-200' : 'text-gray-500'} uppercase tracking-wider`}>Email</th>
-                                        <th scope="col" className={`px-6 py-3 text-left text-xs font-medium ${isDarkMode ? 'text-gray-200' : 'text-gray-500'} uppercase tracking-wider`}>Contact</th>
-                                        <th scope="col" className={`px-6 py-3 text-left text-xs font-medium ${isDarkMode ? 'text-gray-200' : 'text-gray-500'} uppercase tracking-wider`}>License Plate</th>
-                                        <th scope="col" className={`px-6 py-3 text-left text-xs font-medium ${isDarkMode ? 'text-gray-200' : 'text-gray-500'} uppercase tracking-wider`}>Capacity</th>
-                                        <th scope="col" className={`px-6 py-3 text-left text-xs font-medium ${isDarkMode ? 'text-gray-200' : 'text-gray-500'} uppercase tracking-wider`}>Drives</th>
-                                        <th scope="col" className={`px-6 py-3 text-left text-xs font-medium ${isDarkMode ? 'text-gray-200' : 'text-gray-500'} uppercase tracking-wider`}>Actions</th>
-                                    </tr>
-                                </thead>
-                                <tbody className={`${isDarkMode ? 'divide-gray-700' : 'divide-gray-200'} divide-y`}>
-                                    {drivers.length > 0 ? (
-                                        drivers.map((driver) => (
-                                            <tr key={driver.id}>
-                                                <td className={`px-6 py-4 whitespace-nowrap text-sm ${isDarkMode ? 'text-gray-200' : 'text-gray-900'}`}>{driver.name}</td>
-                                                <td className={`px-6 py-4 whitespace-nowrap text-sm ${isDarkMode ? 'text-gray-200' : 'text-gray-900'}`}>{driver.email}</td>
-                                                <td className={`px-6 py-4 whitespace-nowrap text-sm ${isDarkMode ? 'text-gray-200' : 'text-gray-900'}`}>{driver.contact || 'N/A'}</td>
-                                                <td className={`px-6 py-4 whitespace-nowrap text-sm ${isDarkMode ? 'text-gray-200' : 'text-gray-900'}`}>{driver.vehicleLicensePlate}</td>
-                                                <td className={`px-6 py-4 whitespace-nowrap text-sm ${isDarkMode ? 'text-gray-200' : 'text-gray-900'}`}>{driver.capacity} passengers</td>
-                                                <td className={`px-6 py-4 whitespace-nowrap text-sm ${isDarkMode ? 'text-gray-200' : 'text-gray-900'}`}>{driver.drivesCount}</td>
-                                                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                                                    <button
-                                                        onClick={() => handleEditDriver(driver)}
-                                                        className={`text-blue-500 hover:text-blue-700 mr-3`}
-                                                    >
-                                                        <Edit size={18} />
-                                                    </button>
-                                                    <button
-                                                        onClick={() => handleDeleteDriver(driver.id)}
-                                                        className={`text-red-500 hover:text-red-700`}
-                                                    >
-                                                        <Trash2 size={18} />
-                                                    </button>
-                                                </td>
-                                            </tr>
-                                        ))
-                                    ) : (
-                                        <tr>
-                                            <td colSpan={7} className={`px-6 py-4 text-center text-sm ${isDarkMode ? 'text-gray-400' : 'text-gray-500'}`}>
-                                                No drivers found. Add a driver above.
-                                            </td>
-                                        </tr>
-                                    )}
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-                )}
+                {/* Render appropriate panel based on active tab */}
+                <div className="w-full">
+                    {activeTab === 'employees' ? (
+                        <EmployeePanel
+                            isDarkMode={isDarkMode}
+                            isEditMode={isEditMode}
+                            employees={employees}
+                            newEmployee={newEmployee}
+                            handleEmployeeInputChange={handleEmployeeInputChange}
+                            handleAddEmployee={handleAddEmployee}
+                            handleEditEmployee={handleEditEmployee}
+                            handleDeleteEmployee={handleDeleteEmployee}
+                            handleCancelEdit={handleCancelEdit}
+                        />
+                    ) : (
+                        <DriverPanel
+                            isDarkMode={isDarkMode}
+                            isEditMode={isEditMode}
+                            drivers={drivers}
+                            newDriver={newDriver}
+                            handleDriverInputChange={handleDriverInputChange}
+                            handleAddDriver={handleAddDriver}
+                            handleEditDriver={handleEditDriver}
+                            handleDeleteDriver={handleDeleteDriver}
+                            handleCancelEdit={handleCancelEdit}
+                        />
+                    )}
+                </div>
             </div>
+
+            <Footer isDarkMode={isDarkMode} />
         </div>
     );
 };
