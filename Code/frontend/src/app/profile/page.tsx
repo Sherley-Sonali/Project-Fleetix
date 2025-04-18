@@ -223,7 +223,7 @@ export default function ProfilePage() {
             const userRole = getCurrentUserRole();
 
             if (!userId) {
-                throw new Error("User ID not found. Please log in again.");
+                router.push('/authentication/login');
             }
 
             // Log API URL and routes we're attempting to access
