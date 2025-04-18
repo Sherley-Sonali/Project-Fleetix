@@ -2,10 +2,11 @@ import express from 'express';
 import cors from 'cors';
 import { initializeDatabase } from './db/connection';
 import authRoutes from './routes/authRoute';
+import employeeRoutes from './routes/employeeRoutes';
 // Import any other routes you have created
 
 const app = express();
-const PORT = process.env.PORT || 3000; // Set default port to 3000
+const PORT = process.env.PORT || 3001; // Set default port to 3001 for backend
 
 // Middleware
 app.use(cors());
@@ -13,6 +14,7 @@ app.use(express.json());
 
 // Routes
 app.use('/auth', authRoutes);
+app.use('/employees', employeeRoutes);
 // Add other routes here
 // app.use('/api/other-route', otherRoutes);
 
