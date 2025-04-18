@@ -1,3 +1,4 @@
+// Driver.ts
 import { Entity, Column, CreateDateColumn, UpdateDateColumn, OneToOne, JoinColumn, PrimaryColumn } from "typeorm";
 import { User } from "./User";
 
@@ -18,6 +19,12 @@ export class Driver {
 
   @Column({ type: "int", nullable: true })
   capacity!: number;
+
+  @Column({ type: "boolean", default: true })
+  isAvailable!: boolean;
+
+  @Column({ type: "timestamp", nullable: true })
+  availableFrom!: Date | null;
 
   @CreateDateColumn({ nullable: true })
   createdAt!: Date;
