@@ -364,14 +364,6 @@ export default function ProfilePage() {
                 console.error("Error message:", err.message);
                 setError(`Failed to fetch user data: ${err.message}`);
             }
-
-            // Log available API routes if possible
-            try {
-                const routesResponse = await axios.get(`${API_URL}/api-routes`);
-                console.log("Available API routes:", routesResponse.data);
-            } catch (routesError) {
-                console.error("Could not fetch API routes:", routesError);
-            }
         } finally {
             setLoading(false);
         }
