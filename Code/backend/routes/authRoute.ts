@@ -4,6 +4,8 @@ import { AppDataSource } from "../db/connection";
 import * as jwt from "jsonwebtoken";
 import * as bcrypt from "bcrypt";
 import { Route } from "../entities/Route";
+import { DriverAssignmentService } from "../services/driverAssignment.service";
+
 const router = Router();
 const userRepository = AppDataSource.getRepository(User);
 
@@ -238,13 +240,28 @@ const saveRouteHandler: RequestHandler = async (req, res, next) => {
     route.restTime = restTime || 0;
 
     if (employeeIds) route.employeeIds = employeeIds;
-    if (assignedDriverId) route.assignedDriverId = assignedDriverId;
 
     await routeRepository.save(route);
+    // Then try to assign a driver
+    const driverAssignmentService = new DriverAssignmentService(); // Create instance here
+
+    // Then try to assign a driver using the instance
+    const assignmentResult = await driverAssignmentService.assignDriverToRoute(route.routeId);
+    
+    if (!assignmentResult.success) {
+      console.warn(`Could not assign driver: ${assignmentResult.message}`);
+      // Still return success since the route was saved, just without a driver
+      return res.status(201).json({
+        message: "Route saved successfully but no driver assigned",
+        routeId: route.routeId,
+        warning: assignmentResult.message
+      });
+    }
 
     res.status(201).json({
-      message: "Route saved successfully",
-      routeId: route.routeId
+      message: "Route saved and driver assigned successfully",
+      routeId: route.routeId,
+      driverId: assignmentResult.driverId
     });
   } catch (error: any) {
     // 👉 Enhanced error logging here
@@ -256,6 +273,31 @@ const saveRouteHandler: RequestHandler = async (req, res, next) => {
     });
   }
 };
+
+const checkDriverAvailabilityHandler: RequestHandler = async (req, res) => {
+  try {
+    const { driverId, startTime, endTime } = req.body;
+    
+    if (!driverId || !startTime || !endTime) {
+      return res.status(400).json({ message: "Missing required fields" });
+    }
+
+    const driverAssignmentService = new DriverAssignmentService();
+    const isAvailable = await driverAssignmentService.checkDriverAvailability(
+      driverId,
+      new Date(startTime),
+      new Date(endTime)
+    );
+
+    res.json({ isAvailable });
+  } catch (error) {
+    console.error("Error checking driver availability:", error);
+    res.status(500).json({ message: "Server error" });
+  }
+};
+
+// Add to your router
+router.post("/check-driver-availability", checkDriverAvailabilityHandler);
 router.post("/save-route", saveRouteHandler);
 // Register the routes with the handlers
 router.post("/register", registerHandler);

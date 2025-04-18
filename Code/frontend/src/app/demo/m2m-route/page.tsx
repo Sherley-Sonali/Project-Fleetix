@@ -2179,13 +2179,27 @@ const saveRouteToDatabase = async () => {
                     const errorData = await response.json();
                     throw new Error(errorData.message || `Failed to save route for cab ${cab.id}`);
                 }
-                return response.json();
+                const result = await response.json();
+                
+                // Check if driver was assigned
+                if (!result.driverId && result.warning) {
+                    console.warn(`Route saved but no driver assigned: ${result.warning}`);
+                }
+                
+                return result;
             }));
         });
 
         const results = await Promise.all(savePromises);
         const successfulSaves = results.flat().filter(r => r !== null).length;
-    
+    // Check if any routes didn't get drivers
+    const routesWithoutDrivers = results.flat().filter(r => r && !r.driverId).length;
+        
+    let successMessage = `Successfully saved ${successfulSaves} routes`;
+    if (routesWithoutDrivers > 0) {
+        successMessage += ` (${routesWithoutDrivers} without drivers due to availability)`;
+    }
+
         setSaveSuccess(`Successfully saved ${successfulSaves} routes with employee data!`);
     } catch (error: any) {
         console.error('Error saving routes:', error);
