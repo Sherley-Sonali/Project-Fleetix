@@ -39,15 +39,53 @@ router.put('/:id', async (req, res) => {
     const { pickupLocation, dropLocation, shiftStartTime, shiftEndTime } = req.body;
     const employee = await employeeRepo.findOneBy({ userId: req.params.id });
     if (!employee) return res.status(404).json({ message: 'Employee not found' });
+    
+    // Update basic fields
     employee.pickupLocation = pickupLocation;
     employee.dropLocation = dropLocation;
-    employee.shiftStartTime = shiftStartTime;
-    employee.shiftEndTime = shiftEndTime;
+    
+    // Handle time fields with proper validation
+    if (shiftStartTime) {
+      // Check if the time is in a valid format
+      const parsedStartTime = new Date(shiftStartTime);
+      if (!isNaN(parsedStartTime.getTime())) {
+        employee.shiftStartTime = parsedStartTime;
+      } else {
+        // If invalid time format, keep the existing value
+        console.warn('Invalid shiftStartTime format received:', shiftStartTime);
+      }
+    }
+    
+    if (shiftEndTime) {
+      // Check if the time is in a valid format
+      const parsedEndTime = new Date(shiftEndTime);
+      if (!isNaN(parsedEndTime.getTime())) {
+        employee.shiftEndTime = parsedEndTime;
+      } else {
+        // If invalid time format, keep the existing value
+        console.warn('Invalid shiftEndTime format received:', shiftEndTime);
+      }
+    }
+    
     await employeeRepo.save(employee);
     res.json(employee);
   } catch (err) {
     console.error('Error updating employee:', err as any);
     res.status(500).json({ message: 'Failed to update employee', error: (err as any).message });
+  }
+});
+
+// DELETE /employees/:id - delete employee
+router.delete('/:id', async (req, res) => {
+  try {
+    const employee = await employeeRepo.findOneBy({ userId: req.params.id });
+    if (!employee) return res.status(404).json({ message: 'Employee not found' });
+    
+    await employeeRepo.remove(employee);
+    res.json({ message: 'Employee deleted successfully' });
+  } catch (err) {
+    console.error('Error deleting employee:', err);
+    res.status(500).json({ message: 'Failed to delete employee', error: (err as any).message });
   }
 });
 

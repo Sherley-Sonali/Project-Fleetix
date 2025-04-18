@@ -92,8 +92,94 @@ const loginHandler: RequestHandler = async (req, res, next) => {
   }
 };
 
+// Update user handler
+const updateUserHandler: RequestHandler = async (req, res, next) => {
+  try {
+    const userId = req.params.id;
+    const { name, email, password, contact, gender } = req.body;
+
+    // Find the user
+    const user = await userRepository.findOneBy({ id: userId });
+    if (!user) {
+      return res.status(404).json({ message: "User not found" });
+    }
+
+    // Update user fields
+    if (name) user.name = name;
+    if (email) user.email = email;
+    if (contact) user.Contact = contact;
+    if (gender) user.gender = gender;
+    
+    // Only update password if provided
+    if (password) {
+      await user.setPassword(password);
+    }
+
+    // Save updated user
+    await userRepository.save(user);
+    
+    res.json({ 
+      message: "User updated successfully",
+      user: {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        role: user.role
+      }
+    });
+  } catch (error) {
+    console.error("Update user error:", error);
+    res.status(500).json({ message: "Server error updating user" });
+  }
+};
+
+// Delete user handler
+const deleteUserHandler: RequestHandler = async (req, res, next) => {
+  try {
+    const userId = req.params.id;
+    
+    // Find the user
+    const user = await userRepository.findOneBy({ id: userId });
+    if (!user) {
+      return res.status(404).json({ message: "User not found" });
+    }
+
+    // Remove the user
+    await userRepository.remove(user);
+    
+    res.json({ message: "User deleted successfully" });
+  } catch (error) {
+    console.error("Delete user error:", error);
+    res.status(500).json({ message: "Server error deleting user" });
+  }
+};
+
+// Get all users (for admin purposes)
+const getAllUsersHandler: RequestHandler = async (req, res, next) => {
+  try {
+    const users = await userRepository.find();
+    res.json(users.map(user => ({
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      role: user.role,
+      contact: user.Contact,
+      gender: user.gender
+    })));
+  } catch (error) {
+    console.error("Get users error:", error);
+    res.status(500).json({ message: "Server error fetching users" });
+  }
+};
+
 // Register the routes with the handlers
 router.post("/register", registerHandler);
 router.post("/login", loginHandler);
+
+// User management routes
+router.get("/users", getAllUsersHandler);
+router.post("/users", registerHandler); // Add direct access to the registration handler at /users
+router.put("/users/:id", updateUserHandler);
+router.delete("/users/:id", deleteUserHandler);
 
 export default router;

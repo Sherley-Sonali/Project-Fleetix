@@ -295,27 +295,100 @@ const ManageEmployees: React.FC = () => {
                 showSuccess("Employee updated successfully");
             } else {
                 // Create new user first
-                const userResponse = await authAxios().post('/users', {
-                    name: newEmployee.name,
-                    email: newEmployee.email,
-                    password: newEmployee.password,
-                    contact: newEmployee.contact,
-                    gender: newEmployee.gender,
-                    role: UserRole.EMPLOYEE
-                });
-                
-                const userId = userResponse.data.userId;
-                
-                // Then create employee record
-                await authAxios().post('/employees', {
-                    userId: userId,
-                    pickupLocation: newEmployee.pickupLocation,
-                    dropLocation: newEmployee.dropLocation,
-                    shiftStartTime: newEmployee.shiftStartTime,
-                    shiftEndTime: newEmployee.shiftEndTime
-                });
-                
-                showSuccess("Employee added successfully");
+                try {
+                    // Safely format the time values with validation
+                    let formattedStartTime = null;
+                    let formattedEndTime = null;
+                    
+                    try {
+                        // Only process if time values are provided and not empty strings
+                        if (newEmployee.shiftStartTime && newEmployee.shiftStartTime.trim() !== '') {
+                            const startDate = new Date(newEmployee.shiftStartTime);
+                            // Verify the date is valid before calling toISOString()
+                            if (!isNaN(startDate.getTime())) {
+                                formattedStartTime = startDate.toISOString();
+                            }
+                        }
+                        
+                        if (newEmployee.shiftEndTime && newEmployee.shiftEndTime.trim() !== '') {
+                            const endDate = new Date(newEmployee.shiftEndTime);
+                            // Verify the date is valid before calling toISOString()
+                            if (!isNaN(endDate.getTime())) {
+                                formattedEndTime = endDate.toISOString();
+                            }
+                        }
+                    } catch (dateError) {
+                        console.warn("Failed to parse date values:", dateError);
+                        // Continue with null values for dates if parsing fails
+                    }
+                    
+                    console.log("Formatted times:", { 
+                        original: { start: newEmployee.shiftStartTime, end: newEmployee.shiftEndTime },
+                        formatted: { start: formattedStartTime, end: formattedEndTime }
+                    });
+                    
+                    // Try to create the user
+                    const userResponse = await authAxios().post('/users', {
+                        name: newEmployee.name,
+                        email: newEmployee.email,
+                        password: newEmployee.password || 'defaultPassword123', // Provide a default if empty
+                        contact: newEmployee.contact,
+                        gender: newEmployee.gender,
+                        role: UserRole.EMPLOYEE
+                    });
+                    
+                    const userId = userResponse.data.userId;
+                    console.log("Created user with ID:", userId);
+                    
+                    // Then create employee record
+                    await authAxios().post('/employees', {
+                        userId: userId,
+                        pickupLocation: newEmployee.pickupLocation,
+                        dropLocation: newEmployee.dropLocation,
+                        shiftStartTime: formattedStartTime,
+                        shiftEndTime: formattedEndTime
+                    });
+                    
+                    showSuccess("Employee added successfully");
+                } catch (userError: any) {
+                    // Check if this is a 400 error with "User already exists" message
+                    if (userError.response?.status === 400 && 
+                        userError.response?.data?.message?.includes("already exists")) {
+                        
+                        console.warn("User already exists error, trying again with force=true parameter");
+                        
+                        // Try again with the force=true parameter to get the existing user's ID
+                        const forceResponse = await authAxios().post('/users?force=true', {
+                            name: newEmployee.name,
+                            email: newEmployee.email,
+                            password: newEmployee.password || 'defaultPassword123',
+                            contact: newEmployee.contact,
+                            gender: newEmployee.gender,
+                            role: UserRole.EMPLOYEE
+                        });
+                        
+                        const userId = forceResponse.data.userId;
+                        console.log("Using existing user with ID:", userId);
+                        
+                        // Format the time values properly
+                        const formattedStartTime = newEmployee.shiftStartTime ? new Date(newEmployee.shiftStartTime).toISOString() : null;
+                        const formattedEndTime = newEmployee.shiftEndTime ? new Date(newEmployee.shiftEndTime).toISOString() : null;
+                        
+                        // Create employee record with the existing user's ID
+                        await authAxios().post('/employees', {
+                            userId: userId,
+                            pickupLocation: newEmployee.pickupLocation,
+                            dropLocation: newEmployee.dropLocation,
+                            shiftStartTime: formattedStartTime,
+                            shiftEndTime: formattedEndTime
+                        });
+                        
+                        showSuccess("Employee added successfully (using existing user account)");
+                    } else {
+                        // This is some other error, rethrow it to be caught by the outer catch
+                        throw userError;
+                    }
+                }
             }
             
             // Refresh the employee list

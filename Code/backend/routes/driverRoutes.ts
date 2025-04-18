@@ -1,8 +1,11 @@
 import { Router } from 'express';
-import { driverRepo } from '../repositories/driverRepo';
-import { userRepo } from '../repositories/userRepo';
+import { AppDataSource } from '../db/connection';
+import { Driver } from '../entities/Driver';
+import { User } from '../entities/User';
 
 const router = Router();
+const driverRepo = AppDataSource.getRepository(Driver);
+const userRepo = AppDataSource.getRepository(User);
 
 // GET /drivers - list all drivers with user info
 router.get('/', async (req, res) => {

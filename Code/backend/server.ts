@@ -3,6 +3,8 @@ import cors from 'cors';
 import { initializeDatabase } from './db/connection';
 import authRoutes from './routes/authRoute';
 import employeeRoutes from './routes/employeeRoutes';
+import driverRoutes from './routes/driverRoutes';
+import userRoutes from './routes/userRoutes';
 // Import any other routes you have created
 
 const app = express();
@@ -15,6 +17,8 @@ app.use(express.json());
 // Routes
 app.use('/auth', authRoutes);
 app.use('/employees', employeeRoutes);
+app.use('/drivers', driverRoutes);
+app.use('/users', userRoutes); // Use the dedicated user routes instead of reusing authRoutes
 // Add other routes here
 // app.use('/api/other-route', otherRoutes);
 
