@@ -78,6 +78,31 @@ const getAllUsersHandler = (async (req, res) => {
   }
 }) as RequestHandler;
 
+// Get user by ID
+const getUserByIdHandler = (async (req, res) => {
+  try {
+    const userId = req.params.id;
+    const user = await userRepository.findOneBy({ id: userId });
+
+    if (!user) {
+      return res.status(404).json({ message: "User not found" });
+    }
+
+    res.json({
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      role: user.role,
+      contact: user.Contact,
+      gender: user.gender,
+      createdAt: user.createdAt
+    });
+  } catch (error) {
+    console.error("Get user by ID error:", error);
+    res.status(500).json({ message: "Server error fetching user" });
+  }
+}) as RequestHandler;
+
 // Update user
 const updateUserHandler = (async (req, res) => {
   try {
@@ -143,6 +168,7 @@ const deleteUserHandler = (async (req, res) => {
 // Register the CRUD routes
 router.post("/", createUserHandler);
 router.get("/", getAllUsersHandler);
+router.get("/:id", getUserByIdHandler); // Add GET route for a single user
 router.put("/:id", updateUserHandler);
 router.delete("/:id", deleteUserHandler);
 

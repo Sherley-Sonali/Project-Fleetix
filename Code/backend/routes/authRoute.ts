@@ -174,12 +174,38 @@ const getAllUsersHandler: RequestHandler = async (req, res, next) => {
   }
 };
 
+// Get user by ID
+const getUserByIdHandler = (async (req, res, next) => {
+  try {
+    const userId = req.params.id;
+    const user = await userRepository.findOneBy({ id: userId });
+
+    if (!user) {
+      return res.status(404).json({ message: "User not found" });
+    }
+
+    res.json({
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      role: user.role,
+      contact: user.Contact,
+      gender: user.gender,
+      createdAt: user.createdAt
+    });
+  } catch (error) {
+    console.error("Get user by ID error:", error);
+    res.status(500).json({ message: "Server error fetching user" });
+  }
+}) as RequestHandler;
+
 // Register the routes with the handlers
 router.post("/register", registerHandler);
 router.post("/login", loginHandler);
 
 // User management routes
 router.get("/users", getAllUsersHandler);
+router.get("/users/:id", getUserByIdHandler); // Add route to get a specific user by ID
 router.post("/users", registerHandler); // Add direct access to the registration handler at /users
 router.put("/users/:id", updateUserHandler);
 router.delete("/users/:id", deleteUserHandler);

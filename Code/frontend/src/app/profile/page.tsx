@@ -6,12 +6,17 @@ import Link from 'next/link';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import { useRouter } from 'next/navigation';
+import axios from 'axios';
 
 // Define types
 type UserType = 'admin' | 'employee' | 'driver';
 
-// Set fixed user type - in production this would come from authentication
-const FIXED_USER_TYPE: UserType = 'employee'; // Change this to 'admin' or 'driver' to see different views
+// Define backend user role enum to match backend
+enum UserRole {
+    ADMIN = "admin",
+    EMPLOYEE = "employee",
+    DRIVER = "driver"
+}
 
 // Location suggestion interface
 interface LocationSuggestion {
@@ -23,15 +28,15 @@ interface LocationSuggestion {
 
 // User data interfaces
 interface CommonUserFields {
-    id: number;
+    id: string;
     name: string;
     email: string;
     password: string;
-    gender: 'M' | 'F';
-    dob: string;
-    contact: string;
-    profileImage: string;
-    joinDate: string;
+    gender?: 'M' | 'F';
+    contact?: string;
+    profileImage?: string;
+    joinDate?: string;
+    role?: UserRole;
 }
 
 interface AdminData extends CommonUserFields {
@@ -41,89 +46,30 @@ interface AdminData extends CommonUserFields {
 
 interface EmployeeData extends CommonUserFields {
     userType: 'employee';
-    pickupLocPref: string;
-    dropoffLocPref: string;
+    pickupLocation: string;
+    dropLocation: string;
     shiftStartTime: string;
     shiftEndTime: string;
 }
 
 interface DriverData extends CommonUserFields {
     userType: 'driver';
-    DLid: string;
     vehicleLicensePlate: string;
-    capacity: number;
     drivesCount: number;
+    capacity: number;
 }
 
 type UserData = AdminData | EmployeeData | DriverData;
-
-// Sample profile data for each user type
-const adminData: AdminData = {
-    id: 100,
-    userType: 'admin',
-    name: 'Jane Smith',
-    email: 'jane.smith@example.com',
-    password: '********',
-    gender: 'F',
-    dob: '1985-05-15',
-    contact: '+1 (555) 123-4567',
-    profileImage: 'https://randomuser.me/api/portraits/women/12.jpg',
-    joinDate: 'January 2023',
-    adminRank: 'System Administrator'
-};
-
-const employeeData: EmployeeData = {
-    id: 200,
-    userType: 'employee',
-    name: 'John Doe',
-    email: 'john.doe@example.com',
-    password: '********',
-    gender: 'M',
-    dob: '1990-03-21',
-    contact: '+1 (555) 987-6543',
-    profileImage: 'https://randomuser.me/api/portraits/men/32.jpg',
-    joinDate: 'March 2023',
-    pickupLocPref: '(40.7128, -74.0060)', // New York
-    dropoffLocPref: '(40.7831, -73.9712)', // Central Park
-    shiftStartTime: '09:00',
-    shiftEndTime: '17:00'
-};
-
-const driverData: DriverData = {
-    id: 300,
-    userType: 'driver',
-    name: 'Alex Johnson',
-    email: 'alex.johnson@example.com',
-    password: '********',
-    gender: 'M',
-    dob: '1988-11-03',
-    contact: '+1 (555) 456-7890',
-    profileImage: 'https://randomuser.me/api/portraits/lego/5.jpg',
-    joinDate: 'June 2023',
-    DLid: 'DL-12345678',
-    vehicleLicensePlate: 'ABC-1234',
-    capacity: 4,
-    drivesCount: 152
-};
 
 export default function ProfilePage() {
     const router = useRouter();
     const [isDarkMode, setIsDarkMode] = useState<boolean>(false);
     const [editMode, setEditMode] = useState<boolean>(false);
-    const [userData, setUserData] = useState<UserData>(() => {
-        // Initialize data based on fixed user type
-        if (FIXED_USER_TYPE === 'admin') {
-            return adminData;
-        } else if (FIXED_USER_TYPE === 'driver') {
-            return driverData;
-        } else {
-            return employeeData;
-        }
-    });
-    const [formData, setFormData] = useState<UserData>(userData);
-
-    // Remove showPasswordFields state since we'll show them automatically in edit mode
-    // const [showPasswordFields, setShowPasswordFields] = useState<boolean>(false);
+    const [userData, setUserData] = useState<UserData | null>(null);
+    const [formData, setFormData] = useState<UserData | null>(null);
+    const [loading, setLoading] = useState<boolean>(true);
+    const [error, setError] = useState<string | null>(null);
+    const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
     // Location modal states
     const [showLocationModal, setShowLocationModal] = useState<boolean>(false);
@@ -136,6 +82,70 @@ export default function ProfilePage() {
     const suggestionsRef = useRef<HTMLDivElement>(null);
     const inputRef = useRef<HTMLInputElement>(null);
     const debounceTimerRef = useRef<NodeJS.Timeout | null>(null);
+
+    // API base URL from environment variable
+    const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+
+    // Get token from local storage
+    const getToken = () => {
+        if (typeof window !== 'undefined') {
+            return localStorage.getItem('token');
+        }
+        return null;
+    };
+
+    // Get the current user ID from token or localStorage
+    const getCurrentUserId = (): string | null => {
+        if (typeof window !== 'undefined') {
+            const user = localStorage.getItem('user');
+            if (user) {
+                try {
+                    const userData = JSON.parse(user);
+                    return userData.id;
+                } catch (e) {
+                    console.error('Error parsing user data from localStorage', e);
+                }
+            }
+        }
+        return null;
+    };
+
+    // Get the current user role from localStorage
+    const getCurrentUserRole = (): UserRole | null => {
+        if (typeof window !== 'undefined') {
+            const user = localStorage.getItem('user');
+            if (user) {
+                try {
+                    const userData = JSON.parse(user);
+                    return userData.role;
+                } catch (e) {
+                    console.error('Error parsing user data from localStorage', e);
+                }
+            }
+        }
+        return null;
+    };
+
+    // Configure axios with auth header
+    const authAxios = () => {
+        const token = getToken();
+        console.log("Current API URL:", API_URL);
+
+        // For debugging connection issues
+        if (!token) {
+            console.warn("No authentication token found. Requests may fail if authentication is required.");
+        }
+
+        return axios.create({
+            baseURL: API_URL,
+            headers: {
+                Authorization: token ? `Bearer ${token}` : '',
+                'Content-Type': 'application/json',
+            },
+            // Add timeout to prevent infinite waiting on connection issues
+            timeout: 10000
+        });
+    };
 
     useEffect(() => {
         // Check for saved theme preference in localStorage
@@ -153,7 +163,28 @@ export default function ProfilePage() {
             localStorage.setItem('theme', prefersDarkMode ? 'dark' : 'light');
             if (prefersDarkMode) document.documentElement.classList.add('dark');
         }
+
+        // Test server connectivity first
+        testServerConnectivity().then(() => {
+            // Only fetch user data if server is responsive
+            fetchUserData();
+        });
     }, []);
+
+    // Test the server connectivity
+    const testServerConnectivity = async () => {
+        try {
+            console.log("Testing server connectivity at:", API_URL);
+            // Try simple endpoints to check if server is responding
+            await axios.get(`${API_URL}/`, { timeout: 3000 });
+            console.log("Server is responding to basic requests");
+            return true;
+        } catch (err) {
+            console.error("Server connectivity test failed:", err);
+            setError("Cannot connect to server. Please check your network and server status.");
+            return false;
+        }
+    };
 
     useEffect(() => {
         // Close suggestions when clicking outside
@@ -174,6 +205,178 @@ export default function ProfilePage() {
         };
     }, []);
 
+    // Show success message with auto-dismiss
+    const showSuccess = (message: string) => {
+        setSuccessMessage(message);
+        setTimeout(() => {
+            setSuccessMessage(null);
+        }, 5000); // Hide after 5 seconds
+    };
+
+    // Fetch user data from backend
+    const fetchUserData = async () => {
+        setLoading(true);
+        setError(null);
+
+        try {
+            const userId = getCurrentUserId();
+            const userRole = getCurrentUserRole();
+
+            if (!userId) {
+                throw new Error("User ID not found. Please log in again.");
+            }
+
+            // Log API URL and routes we're attempting to access
+            console.log("API URL:", API_URL);
+            console.log("Attempting to fetch user data for ID:", userId);
+            console.log("User role:", userRole);
+
+            // Try different endpoint patterns
+            let userInfo;
+            try {
+                // First attempt with /users/:id
+                console.log("Attempting to fetch from /users/:id");
+                const userResponse = await authAxios().get(`/users/${userId}`);
+                userInfo = userResponse.data;
+                console.log("Success with /users/:id");
+            } catch (primaryError) {
+                console.error("Error with /users/:id:", primaryError);
+
+                // Fallback to /auth/users/:id
+                console.log("Falling back to /auth/users/:id");
+                try {
+                    const authUserResponse = await authAxios().get(`/auth/users/${userId}`);
+                    userInfo = authUserResponse.data;
+                    console.log("Success with /auth/users/:id");
+                } catch (fallbackError) {
+                    console.error("Error with /auth/users/:id:", fallbackError);
+                    // If both fail, throw the primary error
+                    throw primaryError;
+                }
+            }
+
+            console.log("User data fetched:", userInfo);
+
+            // Format data based on user role
+            let profileData: UserData;
+
+            if (userRole === UserRole.ADMIN) {
+                // Fetch admin-specific data if needed
+                profileData = {
+                    id: userInfo.id,
+                    name: userInfo.name,
+                    email: userInfo.email,
+                    gender: userInfo.gender,
+                    contact: userInfo.contact,
+                    password: "",
+                    role: userInfo.role,
+                    userType: 'admin',
+                    adminRank: "System Administrator", // Default value
+                    profileImage: "https://randomuser.me/api/portraits/men/32.jpg", // Default avatar
+                    joinDate: new Date(userInfo.createdAt || Date.now()).toLocaleDateString('en-US', { year: 'numeric', month: 'long' })
+                } as AdminData;
+            }
+            else if (userRole === UserRole.EMPLOYEE) {
+                // Fetch employee-specific data
+                let employeeInfo;
+                try {
+                    const employeeResponse = await authAxios().get(`/employees/${userId}`);
+                    employeeInfo = employeeResponse.data;
+                    console.log("Employee data fetched:", employeeInfo);
+                } catch (empError) {
+                    console.error("Error fetching employee data:", empError);
+                    employeeInfo = {}; // Default to empty object if fetch fails
+                }
+
+                profileData = {
+                    id: userInfo.id,
+                    name: userInfo.name,
+                    email: userInfo.email,
+                    gender: userInfo.gender,
+                    contact: userInfo.contact,
+                    password: "",
+                    role: userInfo.role,
+                    userType: 'employee',
+                    profileImage: "https://randomuser.me/api/portraits/men/32.jpg", // Default avatar
+                    joinDate: new Date(userInfo.createdAt || Date.now()).toLocaleDateString('en-US', { year: 'numeric', month: 'long' }),
+                    // Employee specific fields
+                    pickupLocation: employeeInfo?.pickupLocation || "",
+                    dropLocation: employeeInfo?.dropLocation || "",
+                    shiftStartTime: employeeInfo?.shiftStartTime ?
+                        new Date(employeeInfo.shiftStartTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false }) :
+                        "",
+                    shiftEndTime: employeeInfo?.shiftEndTime ?
+                        new Date(employeeInfo.shiftEndTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false }) :
+                        ""
+                } as EmployeeData;
+            }
+            else if (userRole === UserRole.DRIVER) {
+                // Fetch driver-specific data
+                let driverInfo;
+                try {
+                    const driverResponse = await authAxios().get(`/drivers/${userId}`);
+                    driverInfo = driverResponse.data;
+                    console.log("Driver data fetched:", driverInfo);
+                } catch (driverError) {
+                    console.error("Error fetching driver data:", driverError);
+                    driverInfo = {}; // Default to empty object if fetch fails
+                }
+
+                profileData = {
+                    id: userInfo.id,
+                    name: userInfo.name,
+                    email: userInfo.email,
+                    gender: userInfo.gender,
+                    contact: userInfo.contact,
+                    password: "",
+                    role: userInfo.role,
+                    userType: 'driver',
+                    profileImage: "https://randomuser.me/api/portraits/lego/5.jpg", // Default avatar
+                    joinDate: new Date(userInfo.createdAt || Date.now()).toLocaleDateString('en-US', { year: 'numeric', month: 'long' }),
+                    // Driver specific fields
+                    vehicleLicensePlate: driverInfo?.vehicleLicensePlate || "",
+                    drivesCount: driverInfo?.drivesCount || 0,
+                    capacity: driverInfo?.capacity || 4
+                } as DriverData;
+            }
+            else {
+                throw new Error("Unknown user role");
+            }
+
+            setUserData(profileData);
+            setFormData(profileData);
+
+        } catch (err: any) {
+            console.error('Error fetching user data:', err);
+            // Detailed error logging
+            if (err.response) {
+                // The request was made and the server responded with a status code
+                console.error("Error response data:", err.response.data);
+                console.error("Error response status:", err.response.status);
+                console.error("Error response headers:", err.response.headers);
+                setError(`Failed to fetch user data: ${err.response.status} ${err.response?.data?.message || ''}`);
+            } else if (err.request) {
+                // The request was made but no response was received
+                console.error("Error request:", err.request);
+                setError("Failed to fetch user data: No response received from server. Check network connection or server status.");
+            } else {
+                // Something happened in setting up the request
+                console.error("Error message:", err.message);
+                setError(`Failed to fetch user data: ${err.message}`);
+            }
+
+            // Log available API routes if possible
+            try {
+                const routesResponse = await axios.get(`${API_URL}/api-routes`);
+                console.log("Available API routes:", routesResponse.data);
+            } catch (routesError) {
+                console.error("Could not fetch API routes:", routesError);
+            }
+        } finally {
+            setLoading(false);
+        }
+    };
+
     const toggleTheme = () => {
         const newDarkModeValue = !isDarkMode;
         setIsDarkMode(newDarkModeValue);
@@ -190,7 +393,7 @@ export default function ProfilePage() {
     const handleEditToggle = () => {
         if (editMode) {
             // If saving, update the user data
-            setUserData({ ...formData });
+            handleSaveChanges();
         } else {
             // If entering edit mode, initialize form data with current user data
             setFormData({ ...userData });
@@ -198,31 +401,163 @@ export default function ProfilePage() {
         setEditMode(!editMode);
     };
 
+    const handleSaveChanges = async () => {
+        if (!formData || !userData) return;
+
+        setLoading(true);
+        setError(null);
+
+        try {
+            const userId = formData.id;
+
+            // Update basic user info
+            const userUpdateData = {
+                name: formData.name,
+                email: formData.email,
+                contact: formData.contact,
+                gender: formData.gender
+            };
+
+            await authAxios().put(`/users/${userId}`, userUpdateData);
+
+            // Update role-specific data
+            if (formData.userType === 'employee' && userData.userType === 'employee') {
+                // Format the time values properly for the database
+                const shiftStartTime = (formData as EmployeeData).shiftStartTime || null;
+                const shiftEndTime = (formData as EmployeeData).shiftEndTime || null;
+
+                // Convert time string to ISO format date if exists
+                let formattedStartTime = null;
+                let formattedEndTime = null;
+
+                if (shiftStartTime && shiftStartTime.trim() !== '') {
+                    // Create a date object and set the time
+                    const [hours, minutes] = shiftStartTime.split(':').map(Number);
+                    const date = new Date();
+                    date.setHours(hours, minutes, 0, 0);
+                    formattedStartTime = date.toISOString();
+                }
+
+                if (shiftEndTime && shiftEndTime.trim() !== '') {
+                    // Create a date object and set the time
+                    const [hours, minutes] = shiftEndTime.split(':').map(Number);
+                    const date = new Date();
+                    date.setHours(hours, minutes, 0, 0);
+                    formattedEndTime = date.toISOString();
+                }
+
+                const employeeData = {
+                    userId: userId,
+                    pickupLocation: (formData as EmployeeData).pickupLocation,
+                    dropLocation: (formData as EmployeeData).dropLocation,
+                    shiftStartTime: formattedStartTime,
+                    shiftEndTime: formattedEndTime
+                };
+
+                console.log("Employee data to send:", employeeData);
+
+                try {
+                    const response = await authAxios().put(`/employees/${userId}`, employeeData);
+                    console.log("Successfully updated employee record");
+                } catch (updateError: any) {
+                    if (updateError.response?.status === 404) {
+                        console.log("Employee doesn't exist, creating new record");
+                        await authAxios().post('/employees', employeeData);
+                    } else {
+                        console.error("Error updating employee:", updateError);
+                        throw new Error(`Failed to update employee: ${updateError.response?.data?.message || updateError.message}`);
+                    }
+                }
+            }
+            else if (formData.userType === 'driver' && userData.userType === 'driver') {
+                const driverData = {
+                    vehicleLicensePlate: (formData as DriverData).vehicleLicensePlate,
+                    capacity: (formData as DriverData).capacity
+                };
+
+                try {
+                    // First check if driver record exists
+                    const checkResponse = await authAxios().get(`/drivers/${userId}`);
+
+                    if (checkResponse.data) {
+                        // If driver exists, update it
+                        await authAxios().put(`/drivers/${userId}`, driverData);
+                    } else {
+                        throw new Error("Driver record not found");
+                    }
+                } catch (driverError: any) {
+                    // If 404, driver doesn't exist yet, so create it
+                    if (driverError.response && driverError.response.status === 404) {
+                        console.log("Creating new driver record");
+                        try {
+                            await authAxios().post('/drivers', {
+                                ...driverData,
+                                userId: userId
+                            });
+                        } catch (createError: any) {
+                            console.error("Error creating driver:", createError);
+                            throw new Error(`Failed to create driver record: ${createError.response?.data?.message || createError.message}`);
+                        }
+                    } else {
+                        // Some other error occurred
+                        console.error("Error updating driver:", driverError);
+                        throw new Error(`Failed to update driver record: ${driverError.response?.data?.message || driverError.message}`);
+                    }
+                }
+            }
+
+            // Update local state
+            setUserData({ ...formData });
+            showSuccess("Profile updated successfully");
+            setEditMode(false);
+
+        } catch (err: any) {
+            console.error('Error updating profile:', err);
+            if (err.response) {
+                setError(`Failed to update profile: ${err.response.status} ${err.response?.data?.message || ''}`);
+            } else if (err.request) {
+                setError("Failed to update profile: No response received from server");
+            } else {
+                setError(`Failed to update profile: ${err.message}`);
+            }
+        } finally {
+            setLoading(false);
+        }
+    };
+
     const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+        if (!formData) return;
+
         const { name, value, type } = e.target as HTMLInputElement;
 
         if (name.includes('.')) {
             // Handle nested objects
             const [parent, child] = name.split('.');
-            setFormData(prev => ({
-                ...prev,
-                [parent]: {
-                    ...(prev as any)[parent],
-                    [child]: value
-                }
-            }));
+            setFormData(prev => {
+                if (!prev) return prev;
+                return {
+                    ...prev,
+                    [parent]: {
+                        ...(prev as any)[parent],
+                        [child]: value
+                    }
+                };
+            });
         } else {
             // Handle top-level fields
-            setFormData(prev => ({
-                ...prev,
-                [name]: type === 'number' ? Number(value) : value
-            }));
+            setFormData(prev => {
+                if (!prev) return prev;
+                return {
+                    ...prev,
+                    [name]: type === 'number' ? Number(value) : value
+                };
+            });
         }
     };
 
     const cancelEdit = () => {
         setEditMode(false);
-        setFormData({ ...userData });
+        setFormData(userData);
     };
 
     // Geocoding functionality
@@ -291,21 +626,29 @@ export default function ProfilePage() {
     };
 
     const applySelectedLocation = () => {
+        if (!formData) return;
+
         if (selectedLocation && formData.userType === 'employee') {
             const lat = parseFloat(selectedLocation.lat);
             const lon = parseFloat(selectedLocation.lon);
             const coordString = `(${lat.toFixed(4)}, ${lon.toFixed(4)})`; // Format: (40.7128, -74.0060)
 
             if (locationType === 'pickup') {
-                setFormData(prev => ({
-                    ...prev,
-                    pickupLocPref: coordString
-                }) as EmployeeData);
+                setFormData(prev => {
+                    if (!prev) return prev;
+                    return {
+                        ...prev,
+                        pickupLocation: coordString
+                    } as EmployeeData;
+                });
             } else {
-                setFormData(prev => ({
-                    ...prev,
-                    dropoffLocPref: coordString
-                }) as EmployeeData);
+                setFormData(prev => {
+                    if (!prev) return prev;
+                    return {
+                        ...prev,
+                        dropLocation: coordString
+                    } as EmployeeData;
+                });
             }
         }
         setShowLocationModal(false);
@@ -326,6 +669,52 @@ export default function ProfilePage() {
         // Redirect to home page
         router.push('/');
     };
+
+    if (loading) {
+        return (
+            <div className={`min-h-screen flex items-center justify-center ${isDarkMode ? 'bg-gray-900 text-white' : 'bg-gray-50 text-gray-900'}`}>
+                <div className="text-center">
+                    <div className="animate-spin rounded-full h-16 w-16 border-b-2 border-green-500 mx-auto mb-4"></div>
+                    <p className="text-xl">Loading profile...</p>
+                </div>
+            </div>
+        );
+    }
+
+    if (error) {
+        return (
+            <div className={`min-h-screen flex items-center justify-center ${isDarkMode ? 'bg-gray-900 text-white' : 'bg-gray-50 text-gray-900'}`}>
+                <div className="text-center max-w-md p-6 rounded-lg shadow-lg bg-red-50 dark:bg-red-900">
+                    <div className="text-red-600 dark:text-red-200 text-5xl mb-4">⚠️</div>
+                    <h2 className="text-2xl font-bold text-red-700 dark:text-red-300 mb-2">Error Loading Profile</h2>
+                    <p className="text-red-600 dark:text-red-200 mb-4">{error}</p>
+                    <button
+                        onClick={() => router.push('/')}
+                        className="px-4 py-2 bg-red-600 text-white rounded-md hover:bg-red-700 transition-colors"
+                    >
+                        Return to Home
+                    </button>
+                </div>
+            </div>
+        );
+    }
+
+    if (!userData) {
+        return (
+            <div className={`min-h-screen flex items-center justify-center ${isDarkMode ? 'bg-gray-900 text-white' : 'bg-gray-50 text-gray-900'}`}>
+                <div className="text-center max-w-md p-6 rounded-lg shadow-lg">
+                    <h2 className="text-2xl font-bold mb-2">No Profile Data</h2>
+                    <p className="mb-4">We couldn't find your profile information. Please log in again.</p>
+                    <button
+                        onClick={() => router.push('/login')}
+                        className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors"
+                    >
+                        Login
+                    </button>
+                </div>
+            </div>
+        );
+    }
 
     // Render user type specific fields
     const renderSpecificFields = () => {
@@ -353,7 +742,7 @@ export default function ProfilePage() {
                                     <input
                                         type="text"
                                         name="adminRank"
-                                        value={formData.adminRank}
+                                        value={(formData as AdminData)?.adminRank || ''}
                                         onChange={handleInputChange}
                                         className={`w-full p-2 text-sm rounded border ${isDarkMode
                                             ? 'bg-gray-700 border-gray-600 text-white'
@@ -362,7 +751,7 @@ export default function ProfilePage() {
                                     />
                                 ) : (
                                     <p className={`${isDarkMode ? 'text-white' : 'text-gray-900'} transition-colors duration-300`}>
-                                        {userData.adminRank}
+                                        {(userData as AdminData).adminRank}
                                     </p>
                                 )}
                             </div>
@@ -398,11 +787,11 @@ export default function ProfilePage() {
 
                             <div>
                                 <p className={`text-sm font-medium ${isDarkMode ? 'text-gray-400' : 'text-gray-500'} transition-colors duration-300`}>Preferred Pickup Location</p>
-                                {editMode ? (
+                                {editMode && formData ? (
                                     <div className="flex gap-2">
                                         <input
                                             type="text"
-                                            value={(formData as EmployeeData).pickupLocPref}
+                                            value={(formData as EmployeeData).pickupLocation || ''}
                                             readOnly
                                             className={`w-full p-2 text-sm rounded border ${isDarkMode
                                                 ? 'bg-gray-700 border-gray-600 text-white'
@@ -417,18 +806,18 @@ export default function ProfilePage() {
                                     </div>
                                 ) : (
                                     <p className={`${isDarkMode ? 'text-white' : 'text-gray-900'} transition-colors duration-300`}>
-                                        {userData.pickupLocPref}
+                                        {(userData as EmployeeData).pickupLocation || 'Not set'}
                                     </p>
                                 )}
                             </div>
 
                             <div>
                                 <p className={`text-sm font-medium ${isDarkMode ? 'text-gray-400' : 'text-gray-500'} transition-colors duration-300`}>Preferred Dropoff Location</p>
-                                {editMode ? (
+                                {editMode && formData ? (
                                     <div className="flex gap-2">
                                         <input
                                             type="text"
-                                            value={(formData as EmployeeData).dropoffLocPref}
+                                            value={(formData as EmployeeData).dropLocation || ''}
                                             readOnly
                                             className={`w-full p-2 text-sm rounded border ${isDarkMode
                                                 ? 'bg-gray-700 border-gray-600 text-white'
@@ -443,7 +832,7 @@ export default function ProfilePage() {
                                     </div>
                                 ) : (
                                     <p className={`${isDarkMode ? 'text-white' : 'text-gray-900'} transition-colors duration-300`}>
-                                        {userData.dropoffLocPref}
+                                        {(userData as EmployeeData).dropLocation || 'Not set'}
                                     </p>
                                 )}
                             </div>
@@ -451,11 +840,11 @@ export default function ProfilePage() {
                             <div className="grid grid-cols-2 gap-4">
                                 <div>
                                     <p className={`text-sm font-medium ${isDarkMode ? 'text-gray-400' : 'text-gray-500'} transition-colors duration-300`}>Shift Start</p>
-                                    {editMode ? (
+                                    {editMode && formData ? (
                                         <input
                                             type="time"
                                             name="shiftStartTime"
-                                            value={(formData as EmployeeData).shiftStartTime}
+                                            value={(formData as EmployeeData).shiftStartTime || ''}
                                             onChange={handleInputChange}
                                             className={`w-full p-2 text-sm rounded border ${isDarkMode
                                                 ? 'bg-gray-700 border-gray-600 text-white'
@@ -464,18 +853,18 @@ export default function ProfilePage() {
                                         />
                                     ) : (
                                         <p className={`${isDarkMode ? 'text-white' : 'text-gray-900'} transition-colors duration-300`}>
-                                            {userData.shiftStartTime}
+                                            {(userData as EmployeeData).shiftStartTime || 'Not set'}
                                         </p>
                                     )}
                                 </div>
 
                                 <div>
                                     <p className={`text-sm font-medium ${isDarkMode ? 'text-gray-400' : 'text-gray-500'} transition-colors duration-300`}>Shift End</p>
-                                    {editMode ? (
+                                    {editMode && formData ? (
                                         <input
                                             type="time"
                                             name="shiftEndTime"
-                                            value={(formData as EmployeeData).shiftEndTime}
+                                            value={(formData as EmployeeData).shiftEndTime || ''}
                                             onChange={handleInputChange}
                                             className={`w-full p-2 text-sm rounded border ${isDarkMode
                                                 ? 'bg-gray-700 border-gray-600 text-white'
@@ -484,7 +873,7 @@ export default function ProfilePage() {
                                         />
                                     ) : (
                                         <p className={`${isDarkMode ? 'text-white' : 'text-gray-900'} transition-colors duration-300`}>
-                                            {userData.shiftEndTime}
+                                            {(userData as EmployeeData).shiftEndTime || 'Not set'}
                                         </p>
                                     )}
                                 </div>
@@ -556,32 +945,12 @@ export default function ProfilePage() {
                             </div>
 
                             <div>
-                                <p className={`text-sm font-medium ${isDarkMode ? 'text-gray-400' : 'text-gray-500'} transition-colors duration-300`}>Driver's License ID</p>
-                                {editMode ? (
-                                    <input
-                                        type="text"
-                                        name="DLid"
-                                        value={formData.DLid}
-                                        onChange={handleInputChange}
-                                        className={`w-full p-2 text-sm rounded border ${isDarkMode
-                                            ? 'bg-gray-700 border-gray-600 text-white'
-                                            : 'bg-white border-gray-300 text-gray-900'
-                                            } transition-colors duration-300`}
-                                    />
-                                ) : (
-                                    <p className={`${isDarkMode ? 'text-white' : 'text-gray-900'} transition-colors duration-300`}>
-                                        {userData.DLid}
-                                    </p>
-                                )}
-                            </div>
-
-                            <div>
                                 <p className={`text-sm font-medium ${isDarkMode ? 'text-gray-400' : 'text-gray-500'} transition-colors duration-300`}>Vehicle License Plate</p>
-                                {editMode ? (
+                                {editMode && formData ? (
                                     <input
                                         type="text"
                                         name="vehicleLicensePlate"
-                                        value={formData.vehicleLicensePlate}
+                                        value={(formData as DriverData).vehicleLicensePlate || ''}
                                         onChange={handleInputChange}
                                         className={`w-full p-2 text-sm rounded border ${isDarkMode
                                             ? 'bg-gray-700 border-gray-600 text-white'
@@ -590,7 +959,7 @@ export default function ProfilePage() {
                                     />
                                 ) : (
                                     <p className={`${isDarkMode ? 'text-white' : 'text-gray-900'} transition-colors duration-300`}>
-                                        {userData.vehicleLicensePlate}
+                                        {(userData as DriverData).vehicleLicensePlate || 'Not set'}
                                     </p>
                                 )}
                             </div>
@@ -598,11 +967,11 @@ export default function ProfilePage() {
                             <div className="grid grid-cols-2 gap-4">
                                 <div>
                                     <p className={`text-sm font-medium ${isDarkMode ? 'text-gray-400' : 'text-gray-500'} transition-colors duration-300`}>Vehicle Capacity</p>
-                                    {editMode ? (
+                                    {editMode && formData ? (
                                         <input
                                             type="number"
                                             name="capacity"
-                                            value={formData.capacity}
+                                            value={(formData as DriverData).capacity || 0}
                                             onChange={handleInputChange}
                                             min="1"
                                             max="10"
@@ -613,7 +982,7 @@ export default function ProfilePage() {
                                         />
                                     ) : (
                                         <p className={`${isDarkMode ? 'text-white' : 'text-gray-900'} transition-colors duration-300`}>
-                                            {userData.capacity} passengers
+                                            {(userData as DriverData).capacity || 0} passengers
                                         </p>
                                     )}
                                 </div>
@@ -621,7 +990,7 @@ export default function ProfilePage() {
                                 <div>
                                     <p className={`text-sm font-medium ${isDarkMode ? 'text-gray-400' : 'text-gray-500'} transition-colors duration-300`}>Completed Drives</p>
                                     <p className={`${isDarkMode ? 'text-white' : 'text-gray-900'} transition-colors duration-300`}>
-                                        {userData.drivesCount}
+                                        {(userData as DriverData).drivesCount || 0}
                                     </p>
                                 </div>
                             </div>
@@ -640,11 +1009,42 @@ export default function ProfilePage() {
 
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 pt-28 min-h-screen">
 
+                {/* Status messages */}
+                {loading && (
+                    <div className="mb-4 p-4 bg-blue-100 text-blue-700 rounded-lg shadow flex items-center">
+                        <div className="animate-spin mr-3">
+                            <svg className="w-5 h-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                            </svg>
+                        </div>
+                        <span className="font-medium">Processing your request...</span>
+                    </div>
+                )}
+
+                {error && (
+                    <div className="mb-4 p-4 bg-red-100 text-red-700 rounded-lg shadow flex items-center">
+                        <svg className="w-5 h-5 mr-3" fill="currentColor" viewBox="0 0 20 20">
+                            <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd"></path>
+                        </svg>
+                        <span className="font-medium">{error}</span>
+                    </div>
+                )}
+
+                {successMessage && (
+                    <div className="mb-4 p-4 bg-green-100 text-green-700 rounded-lg shadow flex items-center">
+                        <svg className="w-5 h-5 mr-3" fill="currentColor" viewBox="0 0 20 20">
+                            <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd"></path>
+                        </svg>
+                        <span className="font-medium">{successMessage}</span>
+                    </div>
+                )}
+
                 {/* Hero section */}
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-12">
                     <div className="text-center">
                         <h1 className={`mt-8 text-6xl font-extrabold tracking-tight ${isDarkMode ? 'text-white' : 'text-gray-900'} sm:text-5xl lg:text-7xl transition-colors duration-300`}>
-                            Hey! <span className="text-green-500">John</span>
+                            Hey! <span className="text-green-500">{userData.name.split(' ')[0]}</span>
                         </h1>
                         <p className={`mt-6 text-xl max-w-3xl mx-auto ${isDarkMode ? 'text-gray-300' : 'text-gray-500'} transition-colors duration-300`}>
                             Manage your personal information and preferences
@@ -658,7 +1058,7 @@ export default function ProfilePage() {
                         <div className="flex flex-col items-center text-center">
                             <div className="relative mb-4">
                                 <img
-                                    src={userData.profileImage}
+                                    src={userData.profileImage || `https://ui-avatars.com/api/?name=${encodeURIComponent(userData.name)}&background=0D8ABC&color=fff`}
                                     alt={userData.name}
                                     className="w-32 h-32 rounded-full object-cover border-4 border-green-500"
                                 />
@@ -679,7 +1079,7 @@ export default function ProfilePage() {
                             </div>
 
                             <p className={`text-sm ${isDarkMode ? 'text-gray-400' : 'text-gray-500'} mb-4 transition-colors duration-300`}>
-                                Member since {userData.joinDate}
+                                Member since {userData.joinDate || 'N/A'}
                             </p>
 
                             <button
@@ -731,7 +1131,7 @@ export default function ProfilePage() {
                                 <User className={`flex-shrink-0 mr-3 ${isDarkMode ? 'text-gray-400' : 'text-gray-500'} transition-colors duration-300`} />
                                 <div className="flex-1">
                                     <p className={`text-sm font-medium ${isDarkMode ? 'text-gray-400' : 'text-gray-500'} transition-colors duration-300`}>Full Name</p>
-                                    {editMode ? (
+                                    {editMode && formData ? (
                                         <input
                                             type="text"
                                             name="name"
@@ -754,7 +1154,7 @@ export default function ProfilePage() {
                                 <Mail className={`flex-shrink-0 mr-3 ${isDarkMode ? 'text-gray-400' : 'text-gray-500'} transition-colors duration-300`} />
                                 <div className="flex-1">
                                     <p className={`text-sm font-medium ${isDarkMode ? 'text-gray-400' : 'text-gray-500'} transition-colors duration-300`}>Email</p>
-                                    {editMode ? (
+                                    {editMode && formData ? (
                                         <input
                                             type="email"
                                             name="email"
@@ -777,11 +1177,11 @@ export default function ProfilePage() {
                                 <Phone className={`flex-shrink-0 mr-3 ${isDarkMode ? 'text-gray-400' : 'text-gray-500'} transition-colors duration-300`} />
                                 <div className="flex-1">
                                     <p className={`text-sm font-medium ${isDarkMode ? 'text-gray-400' : 'text-gray-500'} transition-colors duration-300`}>Contact</p>
-                                    {editMode ? (
+                                    {editMode && formData ? (
                                         <input
                                             type="tel"
                                             name="contact"
-                                            value={formData.contact}
+                                            value={formData.contact || ''}
                                             onChange={handleInputChange}
                                             className={`w-full p-2 mt-1 text-sm rounded border ${isDarkMode
                                                 ? 'bg-gray-700 border-gray-600 text-white'
@@ -790,34 +1190,7 @@ export default function ProfilePage() {
                                         />
                                     ) : (
                                         <p className={`${isDarkMode ? 'text-white' : 'text-gray-900'} transition-colors duration-300`}>
-                                            {userData.contact}
-                                        </p>
-                                    )}
-                                </div>
-                            </div>
-
-                            <div className="flex items-start">
-                                <Calendar className={`flex-shrink-0 mr-3 ${isDarkMode ? 'text-gray-400' : 'text-gray-500'} transition-colors duration-300`} />
-                                <div className="flex-1">
-                                    <p className={`text-sm font-medium ${isDarkMode ? 'text-gray-400' : 'text-gray-500'} transition-colors duration-300`}>Date of Birth</p>
-                                    {editMode ? (
-                                        <input
-                                            type="date"
-                                            name="dob"
-                                            value={formData.dob}
-                                            onChange={handleInputChange}
-                                            className={`w-full p-2 mt-1 text-sm rounded border ${isDarkMode
-                                                ? 'bg-gray-700 border-gray-600 text-white'
-                                                : 'bg-white border-gray-300 text-gray-900'
-                                                } transition-colors duration-300`}
-                                        />
-                                    ) : (
-                                        <p className={`${isDarkMode ? 'text-white' : 'text-gray-900'} transition-colors duration-300`}>
-                                            {new Date(userData.dob).toLocaleDateString('en-US', {
-                                                year: 'numeric',
-                                                month: 'long',
-                                                day: 'numeric'
-                                            })}
+                                            {userData.contact || 'Not set'}
                                         </p>
                                     )}
                                 </div>
@@ -827,22 +1200,23 @@ export default function ProfilePage() {
                                 <User className={`flex-shrink-0 mr-3 ${isDarkMode ? 'text-gray-400' : 'text-gray-500'} transition-colors duration-300`} />
                                 <div className="flex-1">
                                     <p className={`text-sm font-medium ${isDarkMode ? 'text-gray-400' : 'text-gray-500'} transition-colors duration-300`}>Gender</p>
-                                    {editMode ? (
+                                    {editMode && formData ? (
                                         <select
                                             name="gender"
-                                            value={formData.gender}
+                                            value={formData.gender || ''}
                                             onChange={handleInputChange}
                                             className={`w-full p-2 mt-1 text-sm rounded border ${isDarkMode
                                                 ? 'bg-gray-700 border-gray-600 text-white'
                                                 : 'bg-white border-gray-300 text-gray-900'
                                                 } transition-colors duration-300`}
                                         >
+                                            <option value="">Select Gender</option>
                                             <option value="M">Male</option>
                                             <option value="F">Female</option>
                                         </select>
                                     ) : (
                                         <p className={`${isDarkMode ? 'text-white' : 'text-gray-900'} transition-colors duration-300`}>
-                                            {userData.gender === 'M' ? 'Male' : userData.gender === 'F' ? 'Female' : 'Other'}
+                                            {userData.gender === 'M' ? 'Male' : userData.gender === 'F' ? 'Female' : 'Not set'}
                                         </p>
                                     )}
                                 </div>

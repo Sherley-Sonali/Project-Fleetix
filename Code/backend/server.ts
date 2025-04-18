@@ -1,46 +1,91 @@
 import express from 'express';
 import cors from 'cors';
-import { initializeDatabase } from './db/connection';
-import authRoutes from './routes/authRoute';
+import authRoute from './routes/authRoute';
 import employeeRoutes from './routes/employeeRoutes';
 import driverRoutes from './routes/driverRoutes';
 import userRoutes from './routes/userRoutes';
-// Import any other routes you have created
+import { AppDataSource } from './db/connection';
+import "reflect-metadata";
+import dotenv from 'dotenv';
 
+// Initialize environment variables
+dotenv.config();
+
+// Create Express server
 const app = express();
-const PORT = process.env.PORT || 3001; // Set default port to 3001 for backend
+const port = process.env.PORT || 3001;
 
-// Middleware
-app.use(cors());
-app.use(express.json());
+// Define interface for route info
+interface RouteInfo {
+  path: string;
+  method: string;
+}
 
-// Routes
-app.use('/auth', authRoutes);
-app.use('/employees', employeeRoutes);
-app.use('/drivers', driverRoutes);
-app.use('/users', userRoutes); // Use the dedicated user routes instead of reusing authRoutes
-// Add other routes here
-// app.use('/api/other-route', otherRoutes);
-
-// Health check endpoint
-app.get('/health', (req, res) => {
-  res.status(200).json({ status: 'ok', message: 'Server is running' });
+// Add detailed request logging middleware
+app.use((req, res, next) => {
+  console.log(`[${new Date().toISOString()}] ${req.method} ${req.url}`);
+  console.log(`Headers: ${JSON.stringify(req.headers)}`);
+  next();
 });
 
-// Start server
-const startServer = async () => {
-  try {
-    // Initialize database connection
-    await initializeDatabase();
-    
-    // Start the Express server
-    app.listen(PORT, () => {
-      console.log(`Server running on http://localhost:${PORT}`);
-    });
-  } catch (error) {
-    console.error('Failed to start server:', error);
-    process.exit(1);
-  }
-};
+// Enable Cross-Origin Resource Sharing with detailed options
+app.use(cors({
+  origin: '*', // Allow all origins for debugging
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
+  credentials: true
+}));
 
-startServer();
+// Parse JSON request body with larger size limit
+app.use(express.json({ limit: '5mb' }));
+
+// Add response logging middleware
+app.use((req, res, next) => {
+  const originalSend = res.send;
+  res.send = function(body) {
+    console.log(`[${new Date().toISOString()}] Response for ${req.method} ${req.url}: Status ${res.statusCode}`);
+    return originalSend.call(this, body);
+  };
+  next();
+});
+
+// Register auth routes
+app.use('/auth', authRoute);
+
+// Register primary user routes
+app.use('/users', userRoutes);
+
+// Register specialized routes for employees and drivers
+app.use('/employees', employeeRoutes);
+app.use('/drivers', driverRoutes);
+
+// Root route
+app.get('/', (req, res) => {
+  res.send('Carpooling API is running');
+});
+
+// Catch-all handler for requests to non-existent routes
+app.use((req, res) => {
+  console.log(`[404] Route not found: ${req.method} ${req.url}`);
+  res.status(404).json({ 
+    error: "Route not found", 
+    method: req.method,
+    url: req.url,
+    timestamp: new Date().toISOString()
+  });
+});
+
+// Start server after database connection is established
+AppDataSource.initialize()
+  .then(() => {
+    console.log("Database connection established");
+    app.listen(port, () => {
+      console.log(`Server running on port ${port}`);
+      console.log(`Available at http://localhost:${port}`);
+    });
+  })
+  .catch((error) => {
+    console.error("Error connecting to database:", error);
+  });
+
+export default app;
