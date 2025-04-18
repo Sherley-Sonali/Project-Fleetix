@@ -2,11 +2,13 @@ import { Router, Request, Response, NextFunction, RequestHandler } from 'express
 import { AppDataSource } from '../db/connection';
 import { Employee } from '../entities/Employee';
 import { User } from '../entities/User';
-import { Equal } from 'typeorm';
+import { Route } from '../entities/Route';
+import { Equal, In } from 'typeorm';
 
 const router = Router();
 const employeeRepository = AppDataSource.getRepository(Employee);
 const userRepository = AppDataSource.getRepository(User);
+const routeRepository = AppDataSource.getRepository(Route);
 
 // Get all employees
 router.get('/', (async (req, res) => {
@@ -124,6 +126,54 @@ router.delete('/:userId', (async (req, res) => {
   } catch (error) {
     console.error('Error deleting employee:', error);
     res.status(500).json({ message: 'Server error deleting employee' });
+  }
+}) as RequestHandler);
+
+// Get routes for a specific employee
+router.get('/:userId/routes', (async (req, res) => {
+  try {
+    const userId = req.params.userId;
+    
+    // First check if the employee exists
+    const employee = await employeeRepository.findOne({
+      where: { userId: Equal(userId) },
+      relations: ['user']
+    });
+
+    if (!employee) {
+      res.status(404).json({ message: 'Employee not found' });
+      return;
+    }
+
+    // Query the routes table to find all routes that include this employee's userId
+    // Using the 'simple-array' type for employeeIds, we need a raw query to check if the ID is in the array
+    const routes = await routeRepository.createQueryBuilder('route')
+      .where('route.employeeIds LIKE :userId', { userId: `%${userId}%` })
+      .getMany();
+
+    // If no routes are found, return an empty array
+    if (!routes || routes.length === 0) {
+      res.json([]);
+      return;
+    }
+
+    // Format the routes for the response
+    const formattedRoutes = routes.map(route => ({
+      routeId: route.routeId,
+      source: route.source,
+      destination: route.destination,
+      startTime: route.startTime,
+      endTime: route.endTime,
+      date: route.date,
+      totalDistance: route.totalDistance,
+      estimatedTime: route.estimatedTime,
+      // Include any other fields needed for visualization
+    }));
+
+    res.json(formattedRoutes);
+  } catch (error) {
+    console.error('Error fetching employee routes:', error);
+    res.status(500).json({ message: 'Server error fetching employee routes' });
   }
 }) as RequestHandler);
 
