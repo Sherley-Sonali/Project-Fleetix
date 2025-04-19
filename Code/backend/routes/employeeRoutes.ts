@@ -1,9 +1,10 @@
-import { Router, Request, Response, NextFunction, RequestHandler } from 'express';
+import { Router, Request as ExpressRequest, Response, NextFunction, RequestHandler } from 'express';
 import { AppDataSource } from '../db/connection';
 import { Employee } from '../entities/Employee';
 import { User } from '../entities/User';
 import { Route } from '../entities/Route';
 import { Equal, In } from 'typeorm';
+import { Request as UndiciRequest } from 'undici-types';
 
 const router = Router();
 const employeeRepository = AppDataSource.getRepository(Employee);
@@ -11,7 +12,7 @@ const userRepository = AppDataSource.getRepository(User);
 const routeRepository = AppDataSource.getRepository(Route);
 
 // Get all employees
-router.get('/', (async (req, res) => {
+router.get('/', (async (req: ExpressRequest, res: Response) => {
   try {
     const employees = await employeeRepository.find({
       relations: ['user']
@@ -24,7 +25,7 @@ router.get('/', (async (req, res) => {
 }) as RequestHandler);
 
 // Create a new employee
-router.post('/', (async (req, res) => {
+router.post('/', (async (req: ExpressRequest, res: Response) => {
   try {
     const { userId, pickupLocation, dropLocation, shiftStartTime, shiftEndTime } = req.body;
 
@@ -58,7 +59,7 @@ router.post('/', (async (req, res) => {
 }) as RequestHandler);
 
 // Update an employee
-router.put('/:userId', (async (req, res) => {
+router.put('/:userId', (async (req: ExpressRequest, res: Response) => {
   try {
     const userId = req.params.userId;
     const { pickupLocation, dropLocation, shiftStartTime, shiftEndTime } = req.body;
@@ -90,7 +91,7 @@ router.put('/:userId', (async (req, res) => {
 }) as RequestHandler);
 
 // Get employee by userId
-router.get('/:userId', (async (req, res) => {
+router.get('/:userId', (async (req: ExpressRequest, res: Response) => {
   try {
     const userId = req.params.userId;
     const employee = await employeeRepository.findOne({ 
@@ -111,7 +112,7 @@ router.get('/:userId', (async (req, res) => {
 }) as RequestHandler);
 
 // Delete an employee
-router.delete('/:userId', (async (req, res) => {
+router.delete('/:userId', (async (req: ExpressRequest, res: Response) => {
   try {
     const userId = req.params.userId;
     const employee = await employeeRepository.findOneBy({ userId: Equal(userId) });
@@ -129,9 +130,8 @@ router.delete('/:userId', (async (req, res) => {
   }
 }) as RequestHandler);
 
-<<<<<<< HEAD
 // Get routes for a specific employee
-router.get('/:userId/routes', (async (req, res) => {
+router.get('/:userId/routes', (async (req: ExpressRequest, res: Response) => {
   try {
     const userId = req.params.userId;
     
@@ -147,7 +147,6 @@ router.get('/:userId/routes', (async (req, res) => {
     }
 
     // Query the routes table to find all routes that include this employee's userId
-    // Using the 'simple-array' type for employeeIds, we need a raw query to check if the ID is in the array
     const routes = await routeRepository.createQueryBuilder('route')
       .where('route.employeeIds LIKE :userId', { userId: `%${userId}%` })
       .getMany();
@@ -168,19 +167,17 @@ router.get('/:userId/routes', (async (req, res) => {
       date: route.date,
       totalDistance: route.totalDistance,
       estimatedTime: route.estimatedTime,
-      // Include any other fields needed for visualization
     }));
 
     res.json(formattedRoutes);
   } catch (error) {
     console.error('Error fetching employee routes:', error);
     res.status(500).json({ message: 'Server error fetching employee routes' });
-=======
+  }
+}) as RequestHandler);
 
-
-// Add this route to your existing employee router
-// Update this route in your employee router
-router.get('/auth/employees/:id', (async (req, res) => {
+// Authenticated employee route
+router.get('/auth/employees/:id', (async (req: ExpressRequest, res: Response) => {
   try {
     const id = req.params.id;
     
@@ -194,7 +191,7 @@ router.get('/auth/employees/:id', (async (req, res) => {
     // Add your token verification logic here if needed
     
     const employee = await employeeRepository.findOne({ 
-      where: { userId: id }, // Simplified from Equal(id)
+      where: { userId: id },
       relations: ['user'],
       select: {
         userId: true,
@@ -230,7 +227,6 @@ router.get('/auth/employees/:id', (async (req, res) => {
   } catch (error) {
     console.error('Error fetching employee:', error);
     res.status(500).json({ message: 'Server error fetching employee details' });
->>>>>>> 6bc4c1f391323bc020a876169389523a0c1a2d42
   }
 }) as RequestHandler);
 

@@ -2,11 +2,12 @@ import { Router, RequestHandler } from 'express';
 import { AppDataSource } from '../db/connection';
 import { Driver } from '../entities/Driver';
 import { User } from '../entities/User';
+import { Route } from '../entities/Route'; // Add this import
 import { Equal } from 'typeorm';
-
 const router = Router();
 const driverRepository = AppDataSource.getRepository(Driver);
 const userRepository = AppDataSource.getRepository(User);
+const routeRepository = AppDataSource.getRepository(Route); // Add this line
 
 // Get all drivers
 router.get('/', (async (req, res) => {
@@ -141,5 +142,39 @@ router.delete('/:userId', (async (req, res) => {
     res.status(500).json({ message: 'Server error deleting driver' });
   }
 }) as RequestHandler);
+router.get('/:driverId/routes', (async (req, res) => {
+  try {
+    const driverId = req.params.driverId;
+    
+    // First verify the driver exists
+    const driver = await driverRepository.findOneBy({ userId: driverId });
+    if (!driver) {
+      return res.status(404).json({ message: 'Driver not found' });
+    }
+
+    // Get all routes assigned to this driver
+    const routes = await routeRepository.find({
+      where: { assignedDriverId: driverId },
+      order: { date: 'DESC' }
+    });
+
+    res.json(routes.map((route: Route) => ({
+      routeId: route.routeId,
+      source: route.source,
+      destination: route.destination,
+      startTime: route.startTime,
+      endTime: route.endTime,
+      date: route.date,
+      totalDistance: route.totalDistance,
+      estimatedTime: route.estimatedTime,
+      employeeIds: route.employeeIds
+    })));
+  } catch (error) {
+    console.error('Error fetching driver routes:', error);
+    res.status(500).json({ message: 'Server error fetching driver routes' });
+  }
+}) as RequestHandler);
+
+
 
 export default router;
