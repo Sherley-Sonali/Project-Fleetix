@@ -1,9 +1,10 @@
-import { Router, Request, Response, NextFunction, RequestHandler } from 'express';
+import { Router, Request as ExpressRequest, Response, NextFunction, RequestHandler } from 'express';
 import { AppDataSource } from '../db/connection';
 import { Employee } from '../entities/Employee';
 import { User } from '../entities/User';
 import { Route } from '../entities/Route';
 import { Equal, In } from 'typeorm';
+import { Request as UndiciRequest } from 'undici-types';
 
 const router = Router();
 const employeeRepository = AppDataSource.getRepository(Employee);
@@ -11,7 +12,7 @@ const userRepository = AppDataSource.getRepository(User);
 const routeRepository = AppDataSource.getRepository(Route);
 
 // Get all employees
-router.get('/', (async (req, res) => {
+router.get('/', (async (req: ExpressRequest, res: Response) => {
   try {
     // No authentication check for this admin endpoint since the frontend is already calling it directly
     const employees = await employeeRepository.find({
@@ -25,7 +26,7 @@ router.get('/', (async (req, res) => {
 }) as RequestHandler);
 
 // Create a new employee
-router.post('/', (async (req, res) => {
+router.post('/', (async (req: ExpressRequest, res: Response) => {
   try {
     const { userId, pickupLocation, dropLocation, shiftStartTime, shiftEndTime } = req.body;
 
@@ -55,61 +56,6 @@ router.post('/', (async (req, res) => {
   } catch (error) {
     console.error('Error creating employee:', error);
     res.status(500).json({ message: 'Server error creating employee' });
-  }
-}) as RequestHandler);
-
-// Authentication route for a specific employee by ID
-// Moving this before the /:userId routes to prevent conflicts
-router.get('/auth/employees/:id', (async (req, res) => {
-  try {
-    const id = req.params.id;
-    
-    // Verify authorization header
-    const authHeader = req.headers.authorization;
-    if (!authHeader || !authHeader.startsWith('Bearer ')) {
-      return res.status(401).json({ message: 'Unauthorized - Bearer token required' });
-    }
-
-    const token = authHeader.split(' ')[1];
-    // Add your token verification logic here if needed
-    
-    const employee = await employeeRepository.findOne({ 
-      where: { userId: id }, // Simplified from Equal(id)
-      relations: ['user'],
-      select: {
-        userId: true,
-        pickupLocation: true,
-        dropLocation: true,
-        shiftStartTime: true,
-        shiftEndTime: true,
-        user: {
-          id: true,
-          name: true,
-          email: true
-        }
-      }
-    });
-
-    if (!employee) {
-      return res.status(404).json({ message: 'Employee not found' });
-    }
-
-    res.json({
-      userId: employee.userId,
-      pickupLocation: employee.pickupLocation,
-      dropLocation: employee.dropLocation,
-      shiftStartTime: employee.shiftStartTime?.toISOString(),
-      shiftEndTime: employee.shiftEndTime?.toISOString(),
-      user: {
-        id: employee.user.id,
-        name: employee.user.name,
-        email: employee.user.email
-      }
-    });
-
-  } catch (error) {
-    console.error('Error fetching employee:', error);
-    res.status(500).json({ message: 'Server error fetching employee details' });
   }
 }) as RequestHandler);
 
@@ -232,5 +178,61 @@ router.get('/:userId/routes', (async (req, res) => {
     res.status(500).json({ message: 'Server error fetching employee routes' });
   }
 }) as RequestHandler);
+// Add this route to your existing employee router
+// Update this route in your employee router
+router.get('/auth/employees/:id', (async (req, res) => {
+  try {
+    const id = req.params.id;
+    
+    // Verify authorization header
+    const authHeader = req.headers.authorization;
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      return res.status(401).json({ message: 'Unauthorized - Bearer token required' });
+    }
+
+    const token = authHeader.split(' ')[1];
+    // Add your token verification logic here if needed
+    
+    const employee = await employeeRepository.findOne({ 
+      where: { userId: id }, // Simplified from Equal(id)
+      relations: ['user'],
+      select: {
+        userId: true,
+        pickupLocation: true,
+        dropLocation: true,
+        shiftStartTime: true,
+        shiftEndTime: true,
+        user: {
+          id: true,
+          name: true,
+          email: true
+        }
+      }
+    });
+
+    if (!employee) {
+      return res.status(404).json({ message: 'Employee not found' });
+    }
+
+    res.json({
+      userId: employee.userId,
+      pickupLocation: employee.pickupLocation,
+      dropLocation: employee.dropLocation,
+      shiftStartTime: employee.shiftStartTime?.toISOString(),
+      shiftEndTime: employee.shiftEndTime?.toISOString(),
+      user: {
+        id: employee.user.id,
+        name: employee.user.name,
+        email: employee.user.email
+      }
+    });
+
+  } catch (error) {
+    console.error('Error fetching employee:', error);
+    res.status(500).json({ message: 'Server error fetching employee details' });
+  }
+}) as RequestHandler);
+
+
 
 export default router;

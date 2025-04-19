@@ -85,7 +85,11 @@ const EmployeeRoutes: React.FC = () => {
   const [routeGeometry, setRouteGeometry] = useState<RouteGeometry | null>(null);
 
   const routeColor = '#10B981'; // Green color for route
-
+  
+  // Map references - add these two lines
+  const mapRef = useRef<any>(null);
+  const markersLayerRef = useRef<any>(null);
+  
   // Initialize theme
   useEffect(() => {
     // Theme handling
@@ -209,11 +213,10 @@ const EmployeeRoutes: React.FC = () => {
     }
   };
 
-  // Fetch routes assigned to a specific employee
-  const fetchAssignedRoutes = async (employeeId: string) => {
+const fetchAssignedRoutes = async (employeeId: string) => {
     try {
       setIsLoading(true);
-      setAssignedRoutes([]);
+      setError('');
       const token = localStorage.getItem('token');
 
       if (!token) {
@@ -228,11 +231,28 @@ const EmployeeRoutes: React.FC = () => {
           }
         }
       );
-
-      setAssignedRoutes(response.data);
+  
+      // Transform routes with proper date handling
+      const routesWithDates = response.data.map((route: any) => ({
+        ...route,
+        startTime: route.startTime ? new Date(route.startTime) : new Date(),
+        endTime: route.endTime ? new Date(route.endTime) : new Date(),
+        date: route.date ? new Date(route.date) : new Date(),
+        totalDistance: route.totalDistance || 0,
+        estimatedTime: route.estimatedTime || 0,
+        // Parse route details if available
+        parsedDetails: route.routeDetails ? JSON.parse(route.routeDetails) : null,
+        // Split multi-point pickup and destinations if they exist
+        pickupLocations: route.source ? route.source.split(';') : [],
+        dropLocations: route.destination ? route.destination.split(';') : []
+      }));
+  
+      console.log('Processed assigned routes:', routesWithDates);
+      setAssignedRoutes(routesWithDates);
+      
     } catch (err: any) {
       console.error('Error fetching assigned routes:', err);
-      setError(err.message || 'Failed to fetch assigned routes');
+      setError(err.response?.data?.message || err.message || 'Failed to fetch assigned routes');
       setAssignedRoutes([]);
     } finally {
       setIsLoading(false);
@@ -276,80 +296,376 @@ const EmployeeRoutes: React.FC = () => {
   };
 
   // Calculate route for selected employee and route
-  const calculateRoute = async () => {
-    if (!selectedRoute || !selectedEmployee) {
-      setError('Please select an employee and a route');
-      return;
+const calculateRoute = async () => {
+  if (!selectedRoute || !selectedEmployee) {
+    setError('Please select an employee and a route');
+    return;
+  }
+
+  setIsLoading(true);
+  setError('');
+  setRouteInfo(null);
+
+  try {
+    // Clear previous map data
+    setPickupPoint(null);
+    setDropoffPoint(null);
+    setRouteGeometry(null);
+
+    // Find the selected route
+    const route = assignedRoutes.find(route => route.routeId === selectedRoute);
+    
+    if (!route) {
+      throw new Error('Selected route not found');
     }
 
-    setIsLoading(true);
-    setError('');
-    setRouteInfo(null);
+    // Parse the semicolon-separated source and destination addresses
+    const pickupLocations = route.source ? route.source.split(';').map(p => p.trim()).filter(p => p) : [selectedEmployee.pickupLocation];
+    const dropLocations = route.destination ? route.destination.split(';').map(d => d.trim()).filter(d => d) : [route.destination];
+    
+    console.log("Pickup locations:", pickupLocations);
+    console.log("Drop locations:", dropLocations);
 
-    try {
-      // Clear previous map data
-      setPickupPoint(null);
-      setDropoffPoint(null);
-      setRouteGeometry(null);
+    // Step 1: Geocode all locations
+    const pickupGeocodes = await Promise.all(pickupLocations.map(address => geocodeAddress(address)));
+    const dropGeocodes = await Promise.all(dropLocations.map(address => geocodeAddress(address)));
+    
+    console.log("Geocoded pickups:", pickupGeocodes);
+    console.log("Geocoded dropoffs:", dropGeocodes);
 
-      // Find the selected route
-      const route = assignedRoutes.find(route => route.routeId === selectedRoute);
-
-      if (!route) {
-        throw new Error('Selected route not found');
-      }
-
-      // Geocode pickup (employee location) and dropoff (destination) locations
-      const pickupGeocode = await geocodeAddress(selectedEmployee.pickupLocation);
-      const dropoffGeocode = await geocodeAddress(route.destination);
-
-      // Get route from OSRM
-      const profile = 'driving';
-      const coordinates = `${pickupGeocode.lon},${pickupGeocode.lat};${dropoffGeocode.lon},${dropoffGeocode.lat}`;
-      const osrmRouteUrl = `https://router.project-osrm.org/route/v1/${profile}/${coordinates}?overview=full&geometries=geojson`;
-
-      const routeResponse = await fetch(osrmRouteUrl);
-      const routeData = await routeResponse.json();
-
-      if (routeData.code !== 'Ok' || !routeData.routes || routeData.routes.length === 0) {
-        throw new Error('Could not calculate route');
-      }
-
-      const routeDetails = routeData.routes[0];
-      const duration = routeDetails.duration / 60; // Convert to minutes
-      const distance = routeDetails.distance / 1000; // Convert to kilometers
-
-      // Set map data for the component to render
-      setPickupPoint(pickupGeocode);
-      setDropoffPoint(dropoffGeocode);
-      setRouteGeometry(routeDetails.geometry);
-
-      // Set route info
-      setRouteInfo({
-        totalDuration: parseFloat(duration.toFixed(1)),
-        totalDistance: parseFloat(distance.toFixed(2)),
-        route: {
-          pickup: pickupGeocode.display_name,
-          dropoff: dropoffGeocode.display_name,
-          duration: parseFloat(duration.toFixed(1)),
-          distance: parseFloat(distance.toFixed(2)),
-          coordinates: {
-            pickup: pickupGeocode,
-            dropoff: dropoffGeocode
-          },
-          startTime: formatTime(route.startTime),
-          endTime: formatTime(route.endTime)
+    // Step 2: Optimize pickup order if there are multiple pickups
+    let orderedPickups = [...pickupGeocodes];
+    let optimizedPickupIndices: number[] = [];
+    
+    if (pickupGeocodes.length > 1) {
+      try {
+        const profile = 'driving';
+        const pickupCoordinates = pickupGeocodes.map(point => `${point.lon},${point.lat}`).join(';');
+        const pickupMatrixUrl = `https://router.project-osrm.org/table/v1/${profile}/${pickupCoordinates}?annotations=duration,distance`;
+        
+        const pickupMatrixResponse = await fetch(pickupMatrixUrl);
+        const pickupMatrixData = await pickupMatrixResponse.json();
+        
+        if (pickupMatrixData.code === 'Ok' && pickupMatrixData.durations) {
+          // Create a flat array from the matrix for easier access
+          const durations = pickupMatrixData.durations;
+          const numPickups = pickupGeocodes.length;
+          
+          // Get the optimal route order for pickups using our improved TSP solver
+          optimizedPickupIndices = findOptimalTSPRoute(durations, numPickups);
+          console.log("Optimized pickup order:", optimizedPickupIndices);
+          
+          // Reorder the pickup geocodes based on the optimized order
+          orderedPickups = optimizedPickupIndices.map(idx => ({
+            ...pickupGeocodes[idx],
+            originalIndex: idx
+          }));
         }
-      });
-    } catch (error: any) {
-      console.error('Error calculating route:', error);
-      setError(error.message || 'Error calculating route. Please try again.');
-    } finally {
-      setIsLoading(false);
+      } catch (error) {
+        console.error("Error optimizing pickup order:", error);
+      }
+    } else {
+      // If there's only one pickup, add the originalIndex property
+      orderedPickups = pickupGeocodes.map((geo, idx) => ({
+        ...geo,
+        originalIndex: idx
+      }));
     }
-  };
 
-  // Filter employees based on search query
+    // Step 3: Optimize dropoff order if there are multiple dropoffs
+    let orderedDropoffs = [...dropGeocodes];
+    let optimizedDropoffIndices: number[] = [];
+    
+    if (dropGeocodes.length > 1) {
+      try {
+        const profile = 'driving';
+        const dropCoordinates = dropGeocodes.map(point => `${point.lon},${point.lat}`).join(';');
+        const dropMatrixUrl = `https://router.project-osrm.org/table/v1/${profile}/${dropCoordinates}?annotations=duration,distance`;
+        
+        const dropMatrixResponse = await fetch(dropMatrixUrl);
+        const dropMatrixData = await dropMatrixResponse.json();
+        
+        if (dropMatrixData.code === 'Ok' && dropMatrixData.durations) {
+          // Create a flat array from the matrix
+          const durations = dropMatrixData.durations;
+          const numDrops = dropGeocodes.length;
+          
+          // Get the optimal route order for dropoffs
+          optimizedDropoffIndices = findOptimalTSPRoute(durations, numDrops);
+          console.log("Optimized dropoff order:", optimizedDropoffIndices);
+          
+          // Reorder the dropoff geocodes based on the optimized order
+          orderedDropoffs = optimizedDropoffIndices.map(idx => ({
+            ...dropGeocodes[idx],
+            originalIndex: idx
+          }));
+        }
+      } catch (error) {
+        console.error("Error optimizing dropoff order:", error);
+      }
+    } else {
+      // If there's only one dropoff, add the originalIndex property
+      orderedDropoffs = dropGeocodes.map((geo, idx) => ({
+        ...geo,
+        originalIndex: idx
+      }));
+    }
+    
+    // Step 4: Generate a complete route that goes through all optimized pickups, then all optimized dropoffs
+    // First, calculate a route among all pickups
+    let pickupRoute = null;
+    if (orderedPickups.length > 1) {
+      try {
+        const profile = 'driving';
+        const pickupCoordinates = orderedPickups.map(point => `${point.lon},${point.lat}`).join(';');
+        const pickupRouteUrl = `https://router.project-osrm.org/route/v1/${profile}/${pickupCoordinates}?overview=full&geometries=geojson`;
+        
+        const response = await fetch(pickupRouteUrl);
+        const data = await response.json();
+        if (data.code === 'Ok' && data.routes && data.routes.length > 0) {
+          pickupRoute = data.routes[0];
+        }
+      } catch (error) {
+        console.error("Error calculating pickup route:", error);
+      }
+    }
+    
+    // Then calculate a route among all dropoffs
+    let dropoffRoute = null;
+    if (orderedDropoffs.length > 1) {
+      try {
+        const profile = 'driving';
+        const dropoffCoordinates = orderedDropoffs.map(point => `${point.lon},${point.lat}`).join(';');
+        const dropoffRouteUrl = `https://router.project-osrm.org/route/v1/${profile}/${dropoffCoordinates}?overview=full&geometries=geojson`;
+        
+        const response = await fetch(dropoffRouteUrl);
+        const data = await response.json();
+        if (data.code === 'Ok' && data.routes && data.routes.length > 0) {
+          dropoffRoute = data.routes[0];
+        }
+      } catch (error) {
+        console.error("Error calculating dropoff route:", error);
+      }
+    }
+    
+    // Finally, calculate the connecting route between the last pickup and first dropoff
+    let connectingRoute = null;
+    if (orderedPickups.length > 0 && orderedDropoffs.length > 0) {
+      try {
+        const profile = 'driving';
+        const lastPickup = orderedPickups[orderedPickups.length - 1];
+        const firstDropoff = orderedDropoffs[0];
+        const connectingCoordinates = `${lastPickup.lon},${lastPickup.lat};${firstDropoff.lon},${firstDropoff.lat}`;
+        const connectingRouteUrl = `https://router.project-osrm.org/route/v1/${profile}/${connectingCoordinates}?overview=full&geometries=geojson`;
+        
+        const response = await fetch(connectingRouteUrl);
+        const data = await response.json();
+        if (data.code === 'Ok' && data.routes && data.routes.length > 0) {
+          connectingRoute = data.routes[0];
+        }
+      } catch (error) {
+        console.error("Error calculating connecting route:", error);
+      }
+    }
+    
+    // Step 5: Calculate the total duration and distance
+    let totalDuration = 0;
+    let totalDistance = 0;
+    
+    if (pickupRoute) {
+      totalDuration += pickupRoute.duration / 60; // Convert to minutes
+      totalDistance += pickupRoute.distance / 1000; // Convert to kilometers
+    }
+    
+    if (connectingRoute) {
+      totalDuration += connectingRoute.duration / 60;
+      totalDistance += connectingRoute.distance / 1000;
+    }
+    
+    if (dropoffRoute) {
+      totalDuration += dropoffRoute.duration / 60;
+      totalDistance += dropoffRoute.distance / 1000;
+    }
+    
+    // If we only have one pickup and one dropoff, calculate a direct route
+    if (!pickupRoute && !dropoffRoute && orderedPickups.length === 1 && orderedDropoffs.length === 1) {
+      if (connectingRoute) {
+        totalDuration = connectingRoute.duration / 60;
+        totalDistance = connectingRoute.distance / 1000;
+      }
+    }
+    
+    // For visualization purposes, use the first pickup and last dropoff as primary points
+    const primaryPickup = orderedPickups[0];
+    const primaryDropoff = orderedDropoffs[orderedDropoffs.length - 1];
+    
+    // Step 6: Combine all route geometries for display
+    let completeRouteGeometry = {
+      type: "LineString",
+      coordinates: []
+    };
+    
+    if (pickupRoute) {
+      completeRouteGeometry.coordinates = [
+        ...completeRouteGeometry.coordinates,
+        ...pickupRoute.geometry.coordinates
+      ];
+    }
+    
+    if (connectingRoute) {
+      // Skip the first point if we already have points to avoid duplicates
+      const connectingCoords = connectingRoute.geometry.coordinates;
+      if (completeRouteGeometry.coordinates.length > 0 && connectingCoords.length > 0) {
+        completeRouteGeometry.coordinates = [
+          ...completeRouteGeometry.coordinates,
+          ...connectingCoords.slice(1)
+        ];
+      } else {
+        completeRouteGeometry.coordinates = [
+          ...completeRouteGeometry.coordinates,
+          ...connectingCoords
+        ];
+      }
+    }
+    
+    if (dropoffRoute) {
+      // Skip the first point if we already have points
+      const dropoffCoords = dropoffRoute.geometry.coordinates;
+      if (completeRouteGeometry.coordinates.length > 0 && dropoffCoords.length > 0) {
+        completeRouteGeometry.coordinates = [
+          ...completeRouteGeometry.coordinates,
+          ...dropoffCoords.slice(1)
+        ];
+      } else {
+        completeRouteGeometry.coordinates = [
+          ...completeRouteGeometry.coordinates,
+          ...dropoffCoords
+        ];
+      }
+    }
+    
+    // Step 7: Set the primary pickup/dropoff for the map component
+    setPickupPoint(primaryPickup);
+    setDropoffPoint(primaryDropoff);
+    setRouteGeometry(completeRouteGeometry as any);
+
+    // Step 8: Set route info with all waypoints
+    setRouteInfo({
+      totalDuration: parseFloat(totalDuration.toFixed(1)),
+      totalDistance: parseFloat(totalDistance.toFixed(2)),
+      route: {
+        pickup: primaryPickup.display_name,
+        dropoff: primaryDropoff.display_name,
+        duration: parseFloat(totalDuration.toFixed(1)),
+        distance: parseFloat(totalDistance.toFixed(2)),
+        coordinates: {
+          pickup: primaryPickup,
+          dropoff: primaryDropoff,
+          allWaypoints: {
+            pickups: orderedPickups.map((geo, idx) => ({
+              ...geo,
+              type: 'pickup',
+              order: idx + 1,
+              isOptimized: pickupGeocodes.length > 1 && optimizedPickupIndices.length > 0
+            })),
+            dropoffs: orderedDropoffs.map((geo, idx) => ({
+              ...geo,
+              type: 'dropoff',
+              order: idx + 1,
+              isOptimized: dropGeocodes.length > 1 && optimizedDropoffIndices.length > 0
+            }))
+          }
+        },
+        startTime: formatTime(route.startTime),
+        endTime: formatTime(route.endTime),
+        isOptimized: (pickupGeocodes.length > 1 && optimizedPickupIndices.length > 0) || 
+                     (dropGeocodes.length > 1 && optimizedDropoffIndices.length > 0)
+      }
+    });
+  } catch (error: any) {
+    console.error('Error calculating route:', error);
+    setError(error.message || 'Error calculating route. Please try again.');
+  } finally {
+    setIsLoading(false);
+  }
+};
+
+// Improved TSP solver using Nearest Neighbor with 2-opt improvement
+const findOptimalTSPRoute = (distanceMatrix: number[][], numLocations: number): number[] => {
+  // Nearest Neighbor algorithm to generate initial solution
+  const initialRoute = [];
+  const visited = new Array(numLocations).fill(false);
+  let currentVertex = 0; // Start from the first vertex
+  
+  initialRoute.push(currentVertex);
+  visited[currentVertex] = true;
+  
+  // Find the nearest unvisited vertex
+  for (let i = 1; i < numLocations; i++) {
+    let minDistance = Infinity;
+    let nearestVertex = -1;
+    
+    for (let j = 0; j < numLocations; j++) {
+      if (!visited[j] && distanceMatrix[currentVertex][j] < minDistance) {
+        minDistance = distanceMatrix[currentVertex][j];
+        nearestVertex = j;
+      }
+    }
+    
+    if (nearestVertex !== -1) {
+      currentVertex = nearestVertex;
+      initialRoute.push(currentVertex);
+      visited[currentVertex] = true;
+    }
+  }
+  
+  // Apply 2-opt improvement
+  let improved = true;
+  let currentRoute = [...initialRoute];
+  const MAX_ITERATIONS = 100;
+  let iterations = 0;
+  
+  while (improved && iterations < MAX_ITERATIONS) {
+    improved = false;
+    iterations++;
+    
+    for (let i = 0; i < numLocations - 2; i++) {
+      for (let j = i + 2; j < numLocations; j++) {
+        // Calculate current cost
+        const currentCost = 
+          (i > 0 ? distanceMatrix[currentRoute[i-1]][currentRoute[i]] : 0) +
+          distanceMatrix[currentRoute[j-1]][currentRoute[j]];
+        
+        // Calculate cost after 2-opt swap
+        const newCost = 
+          (i > 0 ? distanceMatrix[currentRoute[i-1]][currentRoute[j-1]] : 0) +
+          distanceMatrix[currentRoute[i]][currentRoute[j]];
+        
+        // If swap improves the solution
+        if (newCost < currentCost) {
+          // Reverse the segment between i and j-1
+          const newRoute = [...currentRoute];
+          let left = i;
+          let right = j - 1;
+          while (left < right) {
+            [newRoute[left], newRoute[right]] = [newRoute[right], newRoute[left]];
+            left++;
+            right--;
+          }
+          
+          currentRoute = newRoute;
+          improved = true;
+          break;
+        }
+      }
+      if (improved) break;
+    }
+  }
+  
+  return currentRoute;
+};
+
+// Filter employees based on search query
   const filteredEmployees = employees.filter(employee => {
     if (!searchQuery) return true;
 
@@ -639,21 +955,47 @@ const EmployeeRoutes: React.FC = () => {
                     </div>
 
                     <div className={`p-3 rounded-lg shadow-sm ${isDarkMode ? 'bg-gray-600' : 'bg-white'}`}>
-                      <h4 className={`font-semibold mb-2 ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>Route Endpoints</h4>
-                      <div className="space-y-2">
-                        <div className="flex items-center gap-2">
-                          <div className="bg-blue-500 text-white w-5 h-5 flex items-center justify-center rounded-full text-xs flex-shrink-0">P</div>
-                          <span className={`text-sm ${isDarkMode ? 'text-gray-300' : 'text-gray-600'} line-clamp-1`}
-                            title={routeInfo.route.pickup}>
-                            {routeInfo.route.pickup}
-                          </span>
+                      <h4 className={`font-semibold mb-2 ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>
+                        Route Details
+                      </h4>
+                      
+                      {/* Pickup points */}
+                      <div className="mb-4">
+                        <h5 className={`text-sm font-medium mb-2 ${isDarkMode ? 'text-gray-300' : 'text-gray-600'}`}>
+                          Pickup Points
+                        </h5>
+                        <div className="space-y-2">
+                          {routeInfo.route.coordinates.allWaypoints?.pickups.map((point: any, idx: number) => (
+                            <div key={`pickup-${idx}`} className="flex items-center gap-2">
+                              <div className="bg-blue-500 text-white w-5 h-5 flex items-center justify-center rounded-full text-xs flex-shrink-0">
+                                P{point.order}
+                              </div>
+                              <span className={`text-sm ${isDarkMode ? 'text-gray-300' : 'text-gray-600'} line-clamp-1`} 
+                                    title={point.display_name}>
+                                {point.display_name}
+                              </span>
+                            </div>
+                          ))}
                         </div>
-                        <div className="flex items-center gap-2">
-                          <div className="bg-green-500 text-white w-5 h-5 flex items-center justify-center rounded-full text-xs flex-shrink-0">D</div>
-                          <span className={`text-sm ${isDarkMode ? 'text-gray-300' : 'text-gray-600'} line-clamp-1`}
-                            title={routeInfo.route.dropoff}>
-                            {routeInfo.route.dropoff}
-                          </span>
+                      </div>
+                      
+                      {/* Dropoff points */}
+                      <div>
+                        <h5 className={`text-sm font-medium mb-2 ${isDarkMode ? 'text-gray-300' : 'text-gray-600'}`}>
+                          Dropoff Points
+                        </h5>
+                        <div className="space-y-2">
+                          {routeInfo.route.coordinates.allWaypoints?.dropoffs.map((point: any, idx: number) => (
+                            <div key={`dropoff-${idx}`} className="flex items-center gap-2">
+                              <div className="bg-green-500 text-white w-5 h-5 flex items-center justify-center rounded-full text-xs flex-shrink-0">
+                                D{point.order}
+                              </div>
+                              <span className={`text-sm ${isDarkMode ? 'text-gray-300' : 'text-gray-600'} line-clamp-1`}
+                                    title={point.display_name}>
+                                {point.display_name}
+                              </span>
+                            </div>
+                          ))}
                         </div>
                       </div>
                     </div>

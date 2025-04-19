@@ -7,9 +7,41 @@ import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import { useRouter } from 'next/navigation';
 import axios from 'axios';
+// Add these imports at the top
+import { Truck, AlertCircle } from 'lucide-react';
+import dynamic from 'next/dynamic';
+
+// Dynamically import LeafletMap to avoid SSR issues
+const LeafletMap = dynamic(
+  () => import('@/components/LeafletMap'), 
+  { ssr: false }
+);
 
 // Define types
 type UserType = 'admin' | 'employee' | 'driver';
+
+// Add these types near your other type definitions
+type EmployeeRoute = {
+    routeId: string;
+    source: string;
+    destination: string;
+    startTime: Date;
+    endTime: Date;
+    date: Date;
+    totalDistance: number;
+    estimatedTime: number;
+  };
+  
+  type MapPoint = {
+    lat: number;
+    lon: number;
+    display_name: string;
+  };
+  
+  type RouteGeometry = {
+    type: string;
+    coordinates: [number, number][];
+  };
 
 // Define backend user role enum to match backend
 enum UserRole {
@@ -59,6 +91,8 @@ interface DriverData extends CommonUserFields {
     capacity: number;
 }
 
+
+
 type UserData = AdminData | EmployeeData | DriverData;
 
 export default function ProfilePage() {
@@ -83,8 +117,289 @@ export default function ProfilePage() {
     const inputRef = useRef<HTMLInputElement>(null);
     const debounceTimerRef = useRef<NodeJS.Timeout | null>(null);
 
+// Add these state variables near your other state declarations
+const [showRoutes, setShowRoutes] = useState<boolean>(false);
+const [employeeRoutes, setEmployeeRoutes] = useState<EmployeeRoute[]>([]);
+const [selectedRoute, setSelectedRoute] = useState<string>('');
+const [routeLoading, setRouteLoading] = useState<boolean>(false);
+const [routeError, setRouteError] = useState<string>('');
+const [pickupPoint, setPickupPoint] = useState<MapPoint | null>(null);
+const [dropoffPoint, setDropoffPoint] = useState<MapPoint | null>(null);
+const [routeGeometry, setRouteGeometry] = useState<RouteGeometry | null>(null);
+const routeColor = '#10B981'; // Green color for route
+const [driverRoutes, setDriverRoutes] = useState<EmployeeRoute[]>([]);
+
     // API base URL from environment variable
     const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+
+    // const fetchDriverRoutes = async (driverId: string) => {
+    //     try {
+    //       setRouteLoading(true);
+    //       setRouteError('');
+    //       const response = await authAxios().get(`/drivers/${driverId}/routes`);
+    //       setDriverRoutes(response.data);
+    //     } catch (error: any) {
+    //       console.error('Error fetching driver routes:', error);
+    //       setRouteError(error.message || 'Failed to fetch driver routes');
+    //     } finally {
+    //       setRouteLoading(false);
+    //     }
+    //   };
+      const fetchDriverRoutes = async (driverId: string) => {
+        try {
+            setRouteLoading(true);
+            setRouteError('');
+            const response = await authAxios().get(`/drivers/${driverId}/routes`);
+            
+            // Transform the routes with proper date handling
+            const routesWithDates = response.data.map(route => ({
+                ...route,
+                // Convert string dates to Date objects with fallbacks
+                startTime: route.startTime ? new Date(route.startTime) : new Date(),
+                endTime: route.endTime ? new Date(route.endTime) : new Date(),
+                date: route.date ? new Date(route.date) : new Date(),
+                // Add fallback values if needed
+                totalDistance: route.totalDistance || 0,
+                estimatedTime: route.estimatedTime || 0
+            }));
+            
+            console.log('Processed routes:', routesWithDates);
+            setDriverRoutes(routesWithDates);
+        } catch (error: any) {
+            console.error('Error fetching driver routes:', error);
+            setRouteError(error.message || 'Failed to fetch driver routes');
+        } finally {
+            setRouteLoading(false);
+        }
+    };
+
+// Add these functions inside your ProfilePage component
+// const fetchEmployeeRoutes = async (userId: string) => {
+//     try {
+//       setRouteLoading(true);
+//       setRouteError('');
+//       const response = await authAxios().get(`/employees/${userId}/routes`);
+//       setEmployeeRoutes(response.data);
+//     } catch (error: any) {
+//       console.error('Error fetching employee routes:', error);
+//       setRouteError(error.message || 'Failed to fetch routes');
+//     } finally {
+//       setRouteLoading(false);
+//     }
+//   };
+  const fetchEmployeeRoutes = async (userId: string) => {
+    try {
+        setRouteLoading(true);
+        setRouteError('');
+        const response = await authAxios().get(`/employees/${userId}/routes`);
+        
+        // Transform the routes with proper date handling
+        const routesWithDates = response.data.map(route => ({
+            ...route,
+            // Convert string dates to Date objects with fallbacks
+            startTime: route.startTime ? new Date(route.startTime) : new Date(),
+            endTime: route.endTime ? new Date(route.endTime) : new Date(),
+            date: route.date ? new Date(route.date) : new Date(),
+            // Add fallback values if needed
+            totalDistance: route.totalDistance || 0,
+            estimatedTime: route.estimatedTime || 0
+        }));
+        
+        console.log('Processed employee routes:', routesWithDates);
+        setEmployeeRoutes(routesWithDates);
+    } catch (error: any) {
+        console.error('Error fetching employee routes:', error);
+        setRouteError(error.message || 'Failed to fetch routes');
+    } finally {
+        setRouteLoading(false);
+    }
+};
+  const geocodeAddress = async (address: string) => {
+    const encodedAddress = encodeURIComponent(address);
+    const url = `https://nominatim.openstreetmap.org/search?format=json&q=${encodedAddress}&limit=1`;
+  
+    const response = await fetch(url, {
+      headers: {
+        'User-Agent': 'RoutingDemo/1.0',
+        'Accept-Language': 'en',
+      },
+    });
+  
+    const data = await response.json();
+    if (!data || data.length === 0) {
+      throw new Error(`Could not geocode address: ${address}`);
+    }
+  
+    return {
+      lat: parseFloat(data[0].lat),
+      lon: parseFloat(data[0].lon),
+      display_name: data[0].display_name,
+    };
+  };
+  
+  const calculateRoute = async () => {
+    if (!selectedRoute || !userData) {
+      setRouteError('Please select a route');
+      return;
+    }
+  
+    try {
+      setRouteLoading(true);
+      setRouteError('');
+      
+      // Clear previous map data
+      setPickupPoint(null);
+      setDropoffPoint(null);
+      setRouteGeometry(null);
+  
+      // Find the selected route
+      // Find the selected route in the appropriate array based on user type
+      const routes = userData.userType === 'employee' ? employeeRoutes : driverRoutes;
+      const route = routes.find(r => r.routeId === selectedRoute);
+      
+      if (!route) {
+        throw new Error('Selected route not found');
+      }
+  
+      // Geocode pickup and dropoff locations
+      const pickupGeocode = await geocodeAddress(route.source);
+      const dropoffGeocode = await geocodeAddress(route.destination);
+  
+      // Get route from OSRM
+      const profile = 'driving';
+      const coordinates = `${pickupGeocode.lon},${pickupGeocode.lat};${dropoffGeocode.lon},${dropoffGeocode.lat}`;
+      const osrmRouteUrl = `https://router.project-osrm.org/route/v1/${profile}/${coordinates}?overview=full&geometries=geojson`;
+      
+      const routeResponse = await fetch(osrmRouteUrl);
+      const routeData = await routeResponse.json();
+  
+      if (routeData.code !== 'Ok' || !routeData.routes || routeData.routes.length === 0) {
+        throw new Error('Could not calculate route');
+      }
+  
+      // Set map data
+      setPickupPoint(pickupGeocode);
+      setDropoffPoint(dropoffGeocode);
+      setRouteGeometry(routeData.routes[0].geometry);
+  
+    } catch (error: any) {
+      console.error('Error calculating route:', error);
+      setRouteError(error.message || 'Error calculating route');
+    } finally {
+      setRouteLoading(false);
+    }
+  };
+  
+  const toggleRoutesView = () => {
+    setShowRoutes(!showRoutes);
+    if (!showRoutes && userData) {
+        if (userData.userType === 'employee' && employeeRoutes.length === 0) {
+            fetchEmployeeRoutes(userData.id);
+        } else if (userData.userType === 'driver' && driverRoutes.length === 0) {
+            fetchDriverRoutes(userData.id);
+        }
+    }
+};
+
+// Add this component inside your ProfilePage component
+const renderRouteVisualization = () => {
+    if (!showRoutes || (userData?.userType !== 'employee' && userData?.userType !== 'driver')) return null;
+    const routes = userData.userType === 'employee' ? employeeRoutes : driverRoutes;
+    return (
+        <div className={`${isDarkMode ? 'bg-gray-800' : 'bg-white'} p-6 rounded-xl shadow-md transition-colors duration-300`}>
+          <div className="flex items-center justify-between mb-6">
+            <h3 className={`text-xl font-semibold ${isDarkMode ? 'text-white' : 'text-gray-900'} transition-colors duration-300`}>
+              <Navigation className="inline-block mr-2 text-green-500" />
+              {userData.userType === 'employee' ? 'My Routes' : 'Assigned Routes'}
+            </h3>
+            <button
+              onClick={toggleRoutesView}
+              className={`p-2 rounded-full ${isDarkMode ? 'hover:bg-gray-700' : 'hover:bg-gray-100'}`}
+            >
+              <X size={20} />
+            </button>
+          </div>
+    
+          {routeLoading && !routes.length ? (
+            <div className="flex justify-center py-4">
+              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-green-500"></div>
+            </div>
+          ) : routes.length === 0 ? (
+            <p className={`text-center py-4 ${isDarkMode ? 'text-gray-400' : 'text-gray-500'}`}>
+              No routes found
+            </p>
+          ) : (
+            <>
+              <div className="mb-6">
+                <label className={`block font-medium mb-2 ${isDarkMode ? 'text-white' : 'text-gray-700'}`}>
+                  Select Route to Visualize
+                </label>
+                <select
+                  value={selectedRoute}
+                  onChange={(e) => setSelectedRoute(e.target.value)}
+                  className={`w-full p-3 border ${isDarkMode ? 'border-gray-700 bg-gray-700 text-white' : 'border-gray-300 bg-white text-gray-900'} rounded-md focus:ring-2 focus:ring-green-500 focus:border-transparent transition-colors duration-300`}
+                >
+                  <option value="">-- Select a route --</option>
+                  {routes.map((route) => (
+                    <option key={route.routeId} value={route.routeId}>
+                      {new Date(route.date).toLocaleDateString()} - {route.source} to {route.destination}
+                    </option>
+                  ))}
+                </select>
+    
+                <button
+                  onClick={calculateRoute}
+                  disabled={routeLoading || !selectedRoute}
+                  className={`mt-4 w-full px-4 py-2 ${isDarkMode ? 'bg-green-600 hover:bg-green-500' : 'bg-green-500 hover:bg-green-600'} text-white rounded-md transition-all duration-300 ${(!selectedRoute || routeLoading) ? 'opacity-50 cursor-not-allowed' : ''}`}
+                >
+                  {routeLoading ? 'Calculating...' : 'Visualize Route'}
+                </button>
+              </div>
+  
+            {routeError && (
+              <div className="mb-6 p-3 bg-red-100 border border-red-200 text-red-700 rounded-md flex items-start gap-2">
+                <AlertCircle size={20} className="flex-shrink-0 mt-0.5" />
+                <span>{routeError}</span>
+              </div>
+            )}
+  
+            {/* Map visualization */}
+<div className="w-full rounded-xl overflow-hidden border dark:border-gray-700" style={{ height: '400px' }}>
+  <LeafletMap
+    pickup={pickupPoint}
+    dropoff={dropoffPoint}
+    routeGeometry={routeGeometry}
+    routeColor={routeColor}
+  />
+</div>
+  
+            {/* Route details */}
+            {pickupPoint && dropoffPoint && (
+              <div className={`p-4 rounded-lg ${isDarkMode ? 'bg-gray-700' : 'bg-gray-50'}`}>
+                <h4 className={`font-semibold mb-3 ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>
+                  Route Details
+                </h4>
+                <div className="space-y-2">
+                  <div className="flex items-center gap-2">
+                    <div className="bg-blue-500 text-white w-5 h-5 flex items-center justify-center rounded-full text-xs">P</div>
+                    <span className={`text-sm ${isDarkMode ? 'text-gray-300' : 'text-gray-600'}`}>
+                      {pickupPoint.display_name}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <div className="bg-green-500 text-white w-5 h-5 flex items-center justify-center rounded-full text-xs">D</div>
+                    <span className={`text-sm ${isDarkMode ? 'text-gray-300' : 'text-gray-600'}`}>
+                      {dropoffPoint.display_name}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            )}
+          </>
+        )}
+      </div>
+    );
+  };
 
     // Get token from local storage
     const getToken = () => {
@@ -1229,42 +1544,54 @@ export default function ProfilePage() {
                         {/* Role-specific info section */}
                         {renderSpecificFields()}
 
-                        {/* Preferences section */}
-                        <div className={`${isDarkMode ? 'bg-gray-800' : 'bg-white'} p-6 rounded-xl shadow-md transition-colors duration-300`}>
-                            <div className="flex items-center mb-4">
-                                <Settings className="text-green-500 mr-2" />
-                                <h3 className={`text-xl font-semibold ${isDarkMode ? 'text-white' : 'text-gray-900'} transition-colors duration-300`}>
-                                    Account Preferences
-                                </h3>
-                            </div>
+                      {/* Preferences section */}
+<div className={`${isDarkMode ? 'bg-gray-800' : 'bg-white'} p-6 rounded-xl shadow-md transition-colors duration-300`}>
+    <div className="flex items-center mb-4">
+        <Settings className="text-green-500 mr-2" />
+        <h3 className={`text-xl font-semibold ${isDarkMode ? 'text-white' : 'text-gray-900'} transition-colors duration-300`}>
+            Account Preferences
+        </h3>
+    </div>
+    
+    {(userData?.userType === 'employee' || userData?.userType === 'driver') && (
+        <button
+            onClick={toggleRoutesView}
+            className={`px-4 py-2 flex items-center ${isDarkMode ? 'bg-blue-600 hover:bg-blue-500' : 'bg-blue-500 hover:bg-blue-600'} text-white rounded-md transition-colors duration-300`}
+        >
+            <Navigation size={16} className="mr-2" />
+            {showRoutes ? 'Hide Routes' : 'My Routes'}
+        </button>
+    )}
+    
+    <div className="space-y-4">
+        <div className="flex items-center justify-between">
+            <div>
+                <h4 className={`font-medium ${isDarkMode ? 'text-white' : 'text-gray-900'} transition-colors duration-300`}>
+                    Dark Mode
+                </h4>
+                <p className={`text-sm ${isDarkMode ? 'text-gray-400' : 'text-gray-500'} transition-colors duration-300`}>
+                    Enable dark theme for the application
+                </p>
+            </div>
+            <label className="relative inline-flex items-center cursor-pointer">
+                <input
+                    type="checkbox"
+                    className="sr-only peer"
+                    checked={isDarkMode}
+                    onChange={toggleTheme}
+                />
+                <div className={`w-11 h-6 bg-gray-300 peer-focus:outline-none rounded-full peer 
+                    ${isDarkMode ? 'peer-checked:bg-green-500' : 'peer-checked:bg-green-500'} 
+                    after:content-[''] after:absolute after:top-[2px] after:left-[2px] 
+                    after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all 
+                    after:duration-300 peer-checked:after:translate-x-5`}
+                ></div>
+            </label>
+        </div>
+    </div>
+</div>
 
-                            <div className="space-y-4">
-                                <div className="flex items-center justify-between">
-                                    <div>
-                                        <h4 className={`font-medium ${isDarkMode ? 'text-white' : 'text-gray-900'} transition-colors duration-300`}>
-                                            Dark Mode
-                                        </h4>
-                                        <p className={`text-sm ${isDarkMode ? 'text-gray-400' : 'text-gray-500'} transition-colors duration-300`}>
-                                            Enable dark theme for the application
-                                        </p>
-                                    </div>
-                                    <label className="relative inline-flex items-center cursor-pointer">
-                                        <input
-                                            type="checkbox"
-                                            className="sr-only peer"
-                                            checked={isDarkMode}
-                                            onChange={toggleTheme}
-                                        />
-                                        <div className={`w-11 h-6 bg-gray-300 peer-focus:outline-none rounded-full peer 
-                                            ${isDarkMode ? 'peer-checked:bg-green-500' : 'peer-checked:bg-green-500'} 
-                                            after:content-[''] after:absolute after:top-[2px] after:left-[2px] 
-                                            after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all 
-                                            after:duration-300 peer-checked:after:translate-x-5`}
-                                        ></div>
-                                    </label>
-                                </div>
-                            </div>
-                        </div>
+{renderRouteVisualization()}
                     </div>
                 </div>
             </div>
