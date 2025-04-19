@@ -625,7 +625,7 @@ const ManageEmployees: React.FC = () => {
 
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 pt-28 min-h-screen">
                 {/* Hero section */}
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-8">
+                <div className="max-w-7xl mx-auto mb-8">
                     <div className="flex flex-col md:flex-row md:items-center md:justify-between">
                         <div>
                             <div className="flex items-center mb-4">

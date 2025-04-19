@@ -3,7 +3,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import 'leaflet/dist/leaflet.css';
-import { Car, Clock, MapPin, Calendar, Navigation, AlertCircle, Truck, Search, User } from 'lucide-react';
+import { Clock, MapPin, Navigation, AlertCircle, Truck, Search, User, ChevronLeft } from 'lucide-react';
 import Link from 'next/link';
 import Footer from '@/components/Footer';
 import Navbar from '@/components/Navbar';
@@ -12,7 +12,7 @@ import { useRouter } from 'next/navigation';
 
 // Dynamically import Leaflet with ssr: false to avoid window is not defined error
 const LeafletMap = dynamic(
-  () => import('@/components/LeafletMap'), 
+  () => import('@/components/LeafletMap'),
   { ssr: false }
 );
 
@@ -78,14 +78,14 @@ const EmployeeRoutes: React.FC = () => {
   const [error, setError] = useState<string>('');
   const [routeInfo, setRouteInfo] = useState<RouteInfo | null>(null);
   const [searchQuery, setSearchQuery] = useState<string>('');
-  
+
   // Map state properties
   const [pickupPoint, setPickupPoint] = useState<MapPoint | null>(null);
   const [dropoffPoint, setDropoffPoint] = useState<MapPoint | null>(null);
   const [routeGeometry, setRouteGeometry] = useState<RouteGeometry | null>(null);
-  
+
   const routeColor = '#10B981'; // Green color for route
-  
+
   // Initialize theme
   useEffect(() => {
     // Theme handling
@@ -108,7 +108,7 @@ const EmployeeRoutes: React.FC = () => {
     // Check if user is logged in
     const token = localStorage.getItem('token');
     const userStr = localStorage.getItem('user');
-    
+
     if (!token || !userStr) {
       // Redirect to login if not authenticated
       router.push('/authentication/login');
@@ -118,7 +118,7 @@ const EmployeeRoutes: React.FC = () => {
     try {
       const user = JSON.parse(userStr);
       setCurrentUser(user);
-      
+
       // Check if user role is admin
       if (user.role !== 'ADMIN' && user.role !== 'admin') {
         setError('Access denied. Only admins can access this page.');
@@ -141,7 +141,7 @@ const EmployeeRoutes: React.FC = () => {
       setAssignedRoutes([]);
       setSelectedRoute('');
       setRouteInfo(null);
-      
+
       // Clear map data
       setPickupPoint(null);
       setDropoffPoint(null);
@@ -186,20 +186,20 @@ const EmployeeRoutes: React.FC = () => {
     try {
       setIsLoading(true);
       const token = localStorage.getItem('token');
-      
+
       if (!token) {
         throw new Error('Authentication required');
       }
-      
+
       const response = await axios.get(
-        `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001'}/employees`, 
+        `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001'}/employees`,
         {
           headers: {
             Authorization: `Bearer ${token}`
           }
         }
       );
-      
+
       setEmployees(response.data);
     } catch (err: any) {
       console.error('Error fetching employees:', err);
@@ -215,20 +215,20 @@ const EmployeeRoutes: React.FC = () => {
       setIsLoading(true);
       setAssignedRoutes([]);
       const token = localStorage.getItem('token');
-      
+
       if (!token) {
         throw new Error('Authentication required');
       }
-      
+
       const response = await axios.get(
-        `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001'}/employees/${employeeId}/routes`, 
+        `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001'}/employees/${employeeId}/routes`,
         {
           headers: {
             Authorization: `Bearer ${token}`
           }
         }
       );
-      
+
       setAssignedRoutes(response.data);
     } catch (err: any) {
       console.error('Error fetching assigned routes:', err);
@@ -268,7 +268,7 @@ const EmployeeRoutes: React.FC = () => {
     setSelectedEmployee(employee);
     setSelectedRoute('');
     setRouteInfo(null);
-    
+
     // Clear map data
     setPickupPoint(null);
     setDropoffPoint(null);
@@ -294,7 +294,7 @@ const EmployeeRoutes: React.FC = () => {
 
       // Find the selected route
       const route = assignedRoutes.find(route => route.routeId === selectedRoute);
-      
+
       if (!route) {
         throw new Error('Selected route not found');
       }
@@ -307,7 +307,7 @@ const EmployeeRoutes: React.FC = () => {
       const profile = 'driving';
       const coordinates = `${pickupGeocode.lon},${pickupGeocode.lat};${dropoffGeocode.lon},${dropoffGeocode.lat}`;
       const osrmRouteUrl = `https://router.project-osrm.org/route/v1/${profile}/${coordinates}?overview=full&geometries=geojson`;
-      
+
       const routeResponse = await fetch(osrmRouteUrl);
       const routeData = await routeResponse.json();
 
@@ -352,7 +352,7 @@ const EmployeeRoutes: React.FC = () => {
   // Filter employees based on search query
   const filteredEmployees = employees.filter(employee => {
     if (!searchQuery) return true;
-    
+
     const searchLower = searchQuery.toLowerCase();
     return (
       employee.user.name.toLowerCase().includes(searchLower) ||
@@ -363,23 +363,42 @@ const EmployeeRoutes: React.FC = () => {
   });
 
   return (
-    <div className={`min-h-screen ${isDarkMode ? 'bg-gray-900' : 'bg-gray-50'} transition-colors duration-300`}>
+    <div className={`flex flex-col min-h-screen ${isDarkMode ? 'bg-gray-900 text-white' : 'bg-gray-50 text-gray-900'} transition-colors duration-300`}>
       {/* Navbar */}
       <Navbar isDarkMode={isDarkMode} toggleTheme={toggleTheme} />
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 pt-32">
-        <div className="text-center mb-12">
-          <h1 className={`text-4xl sm:text-5xl font-bold ${isDarkMode ? 'text-white' : 'text-gray-900'} mb-6 transition-colors duration-300`}>
-            Employee <span className="text-green-500">Route Reports</span>
-          </h1>
-          <p className={`text-lg ${isDarkMode ? 'text-gray-300' : 'text-gray-600'} max-w-2xl mx-auto mb-8 transition-colors duration-300`}>
-            View and visualize employee travel routes and logistics data
-          </p>
+      <div className="mx-auto px-2 sm:px-4 py-12 pt-28 min-h-screen">
+        {/* Header section*/}
+        <div className="w-full mx-auto mb-8">
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between">
+            <div>
+              <div className="flex items-center mb-4">
+                <Link href="/admin" className={`inline-flex items-center mr-3 ${isDarkMode ? 'text-gray-300 hover:text-white' : 'text-gray-600 hover:text-gray-900'} transition-colors duration-200`}>
+                  <ChevronLeft size={20} className="mr-1" />
+                  <span>Back to Dashboard</span>
+                </Link>
+              </div>
+              <h1 className={`text-4xl font-extrabold tracking-tight ${isDarkMode ? 'text-white' : 'text-gray-900'} transition-colors duration-300`}>
+                <span className="text-green-500">Route</span> Reports
+              </h1>
+              <p className={`mt-2 text-xl ${isDarkMode ? 'text-gray-300' : 'text-gray-500'} transition-colors duration-300`}>
+                View and visualize employee travel routes and logistics data
+              </p>
+            </div>
+          </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        {/* Error display */}
+        {error && (
+          <div className={`mb-6 p-4 ${isDarkMode ? 'bg-red-900 text-red-200' : 'bg-red-100 text-red-700'} rounded-lg shadow-md flex items-center transition-colors duration-300`}>
+            <AlertCircle className="mr-3" />
+            <span className="font-medium">{error}</span>
+          </div>
+        )}
+
+        <div className="grid grid-cols-1 lg:grid-cols-7 gap-4">
           {/* Employee List Column */}
-          <div className={`${isDarkMode ? 'bg-gray-800' : 'bg-white'} rounded-xl p-6 shadow-lg transition-colors duration-300`}>
+          <div className={`${isDarkMode ? 'bg-gray-800' : 'bg-white'} rounded-xl p-6 shadow-lg transition-colors duration-300 col-span-2`}>
             <h2 className={`text-xl font-bold mb-4 ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>
               <User className="inline-block mr-2 text-green-500" />
               Employee List
@@ -402,51 +421,59 @@ const EmployeeRoutes: React.FC = () => {
             {/* Employee Table */}
             {isLoading && !employees.length ? (
               <div className={`flex justify-center py-10 ${isDarkMode ? 'text-gray-300' : 'text-gray-600'}`}>
-                Loading employees...
+                <div className="animate-spin mr-3">
+                  <svg className="w-5 h-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                  </svg>
+                </div>
+                <span>Loading employees...</span>
               </div>
             ) : filteredEmployees.length === 0 ? (
               <div className={`text-center py-10 ${isDarkMode ? 'text-gray-300' : 'text-gray-600'}`}>
                 {searchQuery ? 'No employees match your search' : 'No employees found'}
               </div>
             ) : (
-              <div className={`overflow-y-auto ${isDarkMode ? 'scrollbar-dark' : 'scrollbar-light'}`} style={{ maxHeight: '500px' }}>
-                <table className="w-full">
-                  <thead className={`text-left ${isDarkMode ? 'text-gray-300 border-b border-gray-700' : 'text-gray-600 border-b border-gray-200'}`}>
-                    <tr>
-                      <th className="pb-2">Name</th>
-                      <th className="pb-2">Location</th>
+              <div className="overflow-y-auto custom-scrollbar max-h-[500px]"
+                style={{
+                  scrollbarWidth: 'thin',
+                  scrollbarColor: isDarkMode ? '#4B5563 #1F2937' : '#D1D5DB #F3F4F6'
+                }}>
+                <table className="w-full border-separate border-spacing-y-1">
+                  <thead className="sticky top-0 z-10">
+                    <tr className={`${isDarkMode ? 'bg-gray-800' : 'bg-white'}`}>
+                      <th className={`pb-2 text-left font-medium ${isDarkMode ? 'text-gray-300' : 'text-gray-600'}`}>Name</th>
+                      <th className={`pb-2 text-left font-medium ${isDarkMode ? 'text-gray-300' : 'text-gray-600'}`}>Location</th>
                       <th className="pb-2"></th>
                     </tr>
                   </thead>
                   <tbody>
                     {filteredEmployees.map((employee) => (
-                      <tr 
-                        key={employee.userId} 
+                      <tr
+                        key={employee.userId}
                         onClick={() => handleEmployeeSelect(employee)}
-                        className={`cursor-pointer hover:${isDarkMode ? 'bg-gray-700' : 'bg-gray-100'} ${
-                          selectedEmployee?.userId === employee.userId 
-                            ? isDarkMode ? 'bg-gray-700' : 'bg-green-50' 
-                            : ''
-                        } transition-colors duration-200`}
+                        className={`cursor-pointer rounded-lg transition-all duration-200 ${selectedEmployee?.userId === employee.userId
+                            ? isDarkMode ? 'bg-gray-700 ring-1 ring-green-500' : 'bg-green-50 ring-1 ring-green-500'
+                            : isDarkMode ? 'hover:bg-gray-700' : 'hover:bg-gray-50'
+                          }`}
                       >
-                        <td className={`py-3 ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>
-                          <div>{employee.user.name}</div>
+                        <td className={`py-3 px-3 rounded-l-lg ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>
+                          <div className="font-medium">{employee.user.name}</div>
                           <div className={`text-sm ${isDarkMode ? 'text-gray-400' : 'text-gray-500'}`}>
                             {employee.user.email}
                           </div>
                         </td>
-                        <td className={`py-3 ${isDarkMode ? 'text-gray-300' : 'text-gray-600'}`}>
+                        <td className={`py-3 px-2 ${isDarkMode ? 'text-gray-300' : 'text-gray-600'}`}>
                           <div className="text-sm line-clamp-1" title={employee.pickupLocation}>
                             {employee.pickupLocation}
                           </div>
                         </td>
-                        <td className="py-3 text-right">
-                          <button 
-                            className={`p-1 rounded-full ${
-                              selectedEmployee?.userId === employee.userId
-                                ? 'bg-green-500 text-white' 
-                                : isDarkMode ? 'bg-gray-600 text-gray-300' : 'bg-gray-200 text-gray-600'
-                            }`}
+                        <td className="py-3 pr-3 text-right rounded-r-lg">
+                          <button
+                            className={`p-1.5 rounded-full transition-colors ${selectedEmployee?.userId === employee.userId
+                                ? 'bg-green-500 text-white'
+                                : isDarkMode ? 'bg-gray-600 text-gray-300 hover:bg-gray-500' : 'bg-gray-200 text-gray-600 hover:bg-gray-300'
+                              }`}
                           >
                             <Navigation size={14} />
                           </button>
@@ -460,7 +487,7 @@ const EmployeeRoutes: React.FC = () => {
           </div>
 
           {/* Route Details Column */}
-          <div className={`${isDarkMode ? 'bg-gray-800' : 'bg-white'} rounded-xl p-6 shadow-lg transition-colors duration-300 col-span-2`}>
+          <div className={`${isDarkMode ? 'bg-gray-800' : 'bg-white'} rounded-xl p-6 shadow-lg transition-colors duration-300 col-span-5`}>
             {!selectedEmployee ? (
               <div className={`text-center py-16 ${isDarkMode ? 'text-gray-300' : 'text-gray-600'}`}>
                 <Truck size={48} className="mx-auto mb-4 opacity-50" />
@@ -524,10 +551,18 @@ const EmployeeRoutes: React.FC = () => {
                     <Truck className="inline-block mr-2 text-blue-500" size={20} />
                     Select Route to Visualize
                   </label>
-                  
+
                   {isLoading ? (
                     <div className={`p-4 rounded-lg ${isDarkMode ? 'bg-gray-700' : 'bg-gray-100'} text-center`}>
-                      <p className={`${isDarkMode ? 'text-gray-300' : 'text-gray-600'}`}>Loading routes...</p>
+                      <div className="flex justify-center items-center">
+                        <div className="animate-spin mr-3">
+                          <svg className="w-5 h-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                          </svg>
+                        </div>
+                        <p className={`${isDarkMode ? 'text-gray-300' : 'text-gray-600'}`}>Loading routes...</p>
+                      </div>
                     </div>
                   ) : assignedRoutes.length === 0 ? (
                     <div className={`p-4 rounded-lg ${isDarkMode ? 'bg-gray-700' : 'bg-gray-100'} text-center`}>
@@ -581,7 +616,7 @@ const EmployeeRoutes: React.FC = () => {
                       <Navigation className="inline-block mr-2 text-green-500" />
                       Route Summary
                     </h3>
-                    
+
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
                       <div className={`p-3 rounded-lg shadow-sm ${isDarkMode ? 'bg-gray-600' : 'bg-white'}`}>
                         <div className="flex items-center">
@@ -608,15 +643,15 @@ const EmployeeRoutes: React.FC = () => {
                       <div className="space-y-2">
                         <div className="flex items-center gap-2">
                           <div className="bg-blue-500 text-white w-5 h-5 flex items-center justify-center rounded-full text-xs flex-shrink-0">P</div>
-                          <span className={`text-sm ${isDarkMode ? 'text-gray-300' : 'text-gray-600'} line-clamp-1`} 
-                                title={routeInfo.route.pickup}>
+                          <span className={`text-sm ${isDarkMode ? 'text-gray-300' : 'text-gray-600'} line-clamp-1`}
+                            title={routeInfo.route.pickup}>
                             {routeInfo.route.pickup}
                           </span>
                         </div>
                         <div className="flex items-center gap-2">
                           <div className="bg-green-500 text-white w-5 h-5 flex items-center justify-center rounded-full text-xs flex-shrink-0">D</div>
                           <span className={`text-sm ${isDarkMode ? 'text-gray-300' : 'text-gray-600'} line-clamp-1`}
-                                title={routeInfo.route.dropoff}>
+                            title={routeInfo.route.dropoff}>
                             {routeInfo.route.dropoff}
                           </span>
                         </div>
@@ -654,18 +689,8 @@ const EmployeeRoutes: React.FC = () => {
             )}
           </div>
         </div>
-
-        {/* Navigation Buttons */}
-        <div className="mt-20 flex flex-col sm:flex-row justify-center items-center gap-8">
-          <Link
-            href="/admin/dashboard"
-            className={`px-8 py-3 text-center border border-transparent text-base font-medium rounded-md ${isDarkMode ? 'bg-green-500 text-white hover:bg-green-400' : 'bg-green-500 text-white hover:bg-green-600'} md:py-4 md:text-lg md:px-10 transform hover:scale-105 transition-all duration-300`}
-          >
-            Back to Dashboard
-          </Link>
-        </div>
       </div>
-      
+
       <Footer isDarkMode={isDarkMode} />
     </div>
   );
