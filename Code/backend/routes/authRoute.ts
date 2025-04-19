@@ -203,74 +203,74 @@ const getUserByIdHandler = (async (req, res, next) => {
 
 const saveRouteHandler: RequestHandler = async (req, res, next) => {
   try {
-    const {
-      routeId,
-      // routeGroupId,
-      startTime,
-      endTime,
-      date,
-      source,
-      destination,
-      estimatedTime,
-      employeeIds,
-      restTime,
-      assignedDriverId
-    } = req.body;
+      const {
+          routeId,
+          routeGroupId,
+          startTime,
+          endTime,
+          date,
+          source,
+          destination,
+          totalDistance,
+          estimatedTime,
+          employeeIds = [],
+          restTime = 0,
+          assignedDriverId = null,
+          routeDetails
+      } = req.body;
 
-    // Validate required fields
-    if (!startTime || !endTime || !source || !destination || !estimatedTime) {
-      res.status(400).json({ message: "Missing required fields" });
-      return;
-    }
+      // Validate required fields
+      const requiredFields = ['routeId', 'startTime', 'endTime', 'date', 'source', 'destination', 'totalDistance', 'estimatedTime'];
+      const missingFields = requiredFields.filter(field => !req.body[field]);
+      
+      if (missingFields.length > 0) {
+          return res.status(400).json({
+              message: 'Missing required fields',
+              missingFields
+          });
+      }
 
-    const routeRepository = AppDataSource.getRepository(Route);
-    console.log('Received route data:', req.body);
+      // Validate employeeIds is an array of strings
+      if (!Array.isArray(employeeIds) || employeeIds.some(id => typeof id !== 'string')) {
+          return res.status(400).json({
+              message: 'employeeIds must be an array of strings'
+          });
+      }
 
-    const route = new Route();
+      const routeRepository = AppDataSource.getRepository(Route);
+      
+      const route = new Route();
+      route.routeId = routeId;
+      route.routeGroupId = routeGroupId;
+      route.startTime = new Date(startTime);
+      route.endTime = new Date(endTime);
+      route.date = new Date(date);
+      route.source = source;
+      route.destination = destination;
+      route.totalDistance = parseFloat(totalDistance);
+      route.estimatedTime = parseFloat(estimatedTime);
+      route.employeeIds = employeeIds;
+      route.restTime = parseFloat(restTime) || 0;
+      route.assignedDriverId = assignedDriverId;
+      route.routeDetails = routeDetails;
 
-    // Assign values (convert strings to Date objects)
-    route.routeId = routeId;
-    // route.routeGroupId = routeGroupId;
-    route.startTime = new Date(startTime);
-    route.endTime = new Date(endTime);
-    route.date = new Date(date);
-    route.source = source;
-    route.destination = destination;
-    route.estimatedTime = estimatedTime;
-    route.restTime = restTime || 0;
+      await routeRepository.save(route);
 
-    if (employeeIds) route.employeeIds = employeeIds;
-
-    await routeRepository.save(route);
-    // Then try to assign a driver
-    const driverAssignmentService = new DriverAssignmentService(); // Create instance here
-
-    // Then try to assign a driver using the instance
-    const assignmentResult = await driverAssignmentService.assignDriverToRoute(route.routeId);
-    
-    if (!assignmentResult.success) {
-      console.warn(`Could not assign driver: ${assignmentResult.message}`);
-      // Still return success since the route was saved, just without a driver
-      return res.status(201).json({
-        message: "Route saved successfully but no driver assigned",
-        routeId: route.routeId,
-        warning: assignmentResult.message
+      res.status(201).json({
+          success: true,
+          routeId: route.routeId,
+          employeeCount: route.employeeIds.length,
+          distance: route.totalDistance,
+          duration: route.estimatedTime
       });
-    }
 
-    res.status(201).json({
-      message: "Route saved and driver assigned successfully",
-      routeId: route.routeId,
-      driverId: assignmentResult.driverId
-    });
   } catch (error: any) {
-    // 👉 Enhanced error logging here
-    console.error("Error saving route:", error);
-    res.status(500).json({
-      message: "Server error",
-      error: error.message,
-      stack: error.stack,
-    });
+      console.error("Error saving route:", error);
+      res.status(500).json({
+          success: false,
+          message: "Failed to save route",
+          error: process.env.NODE_ENV === 'development' ? error.message : undefined
+      });
   }
 };
 
