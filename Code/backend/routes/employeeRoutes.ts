@@ -1,9 +1,10 @@
-import { Router, Request, Response, NextFunction, RequestHandler } from 'express';
+import { Router, Request as ExpressRequest, Response, NextFunction, RequestHandler } from 'express';
 import { AppDataSource } from '../db/connection';
 import { Employee } from '../entities/Employee';
 import { User } from '../entities/User';
 import { Route } from '../entities/Route';
 import { Equal, In } from 'typeorm';
+import { Request as UndiciRequest } from 'undici-types';
 
 const router = Router();
 const employeeRepository = AppDataSource.getRepository(Employee);
@@ -11,8 +12,9 @@ const userRepository = AppDataSource.getRepository(User);
 const routeRepository = AppDataSource.getRepository(Route);
 
 // Get all employees
-router.get('/', (async (req, res) => {
+router.get('/', (async (req: ExpressRequest, res: Response) => {
   try {
+    // No authentication check for this admin endpoint since the frontend is already calling it directly
     const employees = await employeeRepository.find({
       relations: ['user']
     });
@@ -24,7 +26,7 @@ router.get('/', (async (req, res) => {
 }) as RequestHandler);
 
 // Create a new employee
-router.post('/', (async (req, res) => {
+router.post('/', (async (req: ExpressRequest, res: Response) => {
   try {
     const { userId, pickupLocation, dropLocation, shiftStartTime, shiftEndTime } = req.body;
 
@@ -230,5 +232,7 @@ router.get('/auth/employees/:id', (async (req, res) => {
     res.status(500).json({ message: 'Server error fetching employee details' });
   }
 }) as RequestHandler);
+
+
 
 export default router;

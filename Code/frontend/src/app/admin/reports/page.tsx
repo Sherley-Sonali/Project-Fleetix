@@ -209,11 +209,10 @@ const EmployeeRoutes: React.FC = () => {
     }
   };
 
-  // Fetch routes assigned to a specific employee
-  const fetchAssignedRoutes = async (employeeId: string) => {
+const fetchAssignedRoutes = async (employeeId: string) => {
     try {
       setIsLoading(true);
-      setAssignedRoutes([]);
+      setError('');
       const token = localStorage.getItem('token');
       
       if (!token) {
@@ -228,11 +227,23 @@ const EmployeeRoutes: React.FC = () => {
           }
         }
       );
+  
+      // Transform routes with proper date handling
+      const routesWithDates = response.data.map((route: any) => ({
+        ...route,
+        startTime: route.startTime ? new Date(route.startTime) : new Date(),
+        endTime: route.endTime ? new Date(route.endTime) : new Date(),
+        date: route.date ? new Date(route.date) : new Date(),
+        totalDistance: route.totalDistance || 0,
+        estimatedTime: route.estimatedTime || 0
+      }));
+  
+      console.log('Processed assigned routes:', routesWithDates);
+      setAssignedRoutes(routesWithDates);
       
-      setAssignedRoutes(response.data);
     } catch (err: any) {
       console.error('Error fetching assigned routes:', err);
-      setError(err.message || 'Failed to fetch assigned routes');
+      setError(err.response?.data?.message || err.message || 'Failed to fetch assigned routes');
       setAssignedRoutes([]);
     } finally {
       setIsLoading(false);
