@@ -129,7 +129,6 @@ router.delete('/:userId', (async (req, res) => {
   }
 }) as RequestHandler);
 
-<<<<<<< HEAD
 // Get routes for a specific employee
 router.get('/:userId/routes', (async (req, res) => {
   try {
@@ -175,9 +174,8 @@ router.get('/:userId/routes', (async (req, res) => {
   } catch (error) {
     console.error('Error fetching employee routes:', error);
     res.status(500).json({ message: 'Server error fetching employee routes' });
-=======
-
-
+  }
+}) as RequestHandler);
 // Add this route to your existing employee router
 // Update this route in your employee router
 router.get('/auth/employees/:id', (async (req, res) => {
@@ -230,7 +228,6 @@ router.get('/auth/employees/:id', (async (req, res) => {
   } catch (error) {
     console.error('Error fetching employee:', error);
     res.status(500).json({ message: 'Server error fetching employee details' });
->>>>>>> 6bc4c1f391323bc020a876169389523a0c1a2d42
   }
 }) as RequestHandler);
 
