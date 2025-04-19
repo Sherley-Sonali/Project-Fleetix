@@ -6,6 +6,12 @@ export class Route {
   @PrimaryGeneratedColumn("uuid")
   routeId!: string;
 
+  @Column({ type: "uuid", nullable: true })
+  routeGroupId!: string;
+
+  @Column("text", { nullable: true })
+  routeDetails!: string;
+
   @Column({ type: "timestamp", nullable: true })
   startTime!: Date;
 
