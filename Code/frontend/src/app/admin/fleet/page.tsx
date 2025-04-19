@@ -1,11 +1,1397 @@
-import React from 'react';
+'use client';
+import React, { useEffect, useRef, useState } from 'react';
+import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
+import { Car, Clock, MapPin, Globe, AlertCircle, Sun, Moon, Users, Navigation, CheckCircle } from 'lucide-react';
+import Link from 'next/link';
+import Footer from '@/components/Footer';
+import Navbar from '@/components/Navbar';
+import { v4 as uuidv4 } from 'uuid';
+
 
 const ManageRoutes: React.FC = () => {
+    const mapRef = useRef<L.Map | null>(null);
+    const mapContainerRef = useRef<HTMLDivElement>(null);
+    const routeLayerRef = useRef<L.LayerGroup | null>(null);
+    const markersLayerRef = useRef<L.LayerGroup | null>(null);
+    const [totalDistance, setTotalDistance] = useState<number>(0);
+    const [employeeIds, setEmployeeIds] = useState<string[]>([]);
+    const [isSaving, setIsSaving] = useState<boolean>(false);
+    const [saveError, setSaveError] = useState<string>('');
+    const [saveSuccess, setSaveSuccess] = useState<string>('');
+    const [employeeIdsInput, setEmployeeIdsInput] = useState<string>("");
+    const [employeeDetails, setEmployeeDetails] = useState<any[]>([]);
+
+    const [isDarkMode, setIsDarkMode] = useState<boolean>(false);
+    const [destinations, setDestinations] = useState<{ address: string; pickups: string[] }[]>([
+        { address: '', pickups: [''] },
+    ]);
+    const [numCabs, setNumCabs] = useState<number>(1);
+    const [isLoading, setIsLoading] = useState<boolean>(false);
+    const [routeInfo, setRouteInfo] = useState<any>(null);
+    const [error, setError] = useState<string>('');
+    const [autoCalculateCabs, setAutoCalculateCabs] = useState<boolean>(false);
+    const [endTime, setEndTime] = useState<string>('18:00'); // Default end time
+    const routeColors = [
+        '#10B981', // Emerald (primary green)
+        '#059669', // Slightly darker green
+        '#34D399', // Lighter mint green
+        '#065F46', // Deep forest green
+        '#6EE7B7', // Pale teal
+        '#047857', // Rich green
+        '#A7F3D0', // Very light mint
+        '#064E3B', // Dark pine
+        '#D1FAE5'  // Off-white green
+    ];
+    <style jsx>{`
+        .dot {
+          transition: all 0.3s ease-in-out;
+        }
+      `}</style>
+
+    // Initialize map and theme
+    useEffect(() => {
+        const savedTheme = localStorage.getItem('theme');
+        if (savedTheme === 'dark') {
+            setIsDarkMode(true);
+            document.documentElement.classList.add('dark');
+        } else if (savedTheme === 'light') {
+            setIsDarkMode(false);
+            document.documentElement.classList.remove('dark');
+        } else {
+            const prefersDarkMode = window.matchMedia('(prefers-color-scheme: dark)').matches;
+            setIsDarkMode(prefersDarkMode);
+            localStorage.setItem('theme', prefersDarkMode ? 'dark' : 'light');
+            if (prefersDarkMode) {
+                document.documentElement.classList.add('dark');
+            }
+        }
+    }, []);
+
+    useEffect(() => {
+        if (mapContainerRef.current && !mapRef.current) {
+            mapRef.current = L.map(mapContainerRef.current).setView([51.505, -0.09], 13);
+
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenStreetMap contributors',
+            }).addTo(mapRef.current);
+
+            // Initialize layers
+            routeLayerRef.current = L.layerGroup().addTo(mapRef.current);
+            markersLayerRef.current = L.layerGroup().addTo(mapRef.current);
+
+            setTimeout(() => {
+                mapRef.current?.invalidateSize();
+            }, 200);
+        }
+
+        return () => {
+            if (mapRef.current) {
+                mapRef.current.remove();
+                mapRef.current = null;
+            }
+        };
+    }, []);
+
+    const toggleTheme = () => {
+        const newDarkModeValue = !isDarkMode;
+        setIsDarkMode(newDarkModeValue);
+        localStorage.setItem('theme', newDarkModeValue ? 'dark' : 'light');
+        if (newDarkModeValue) {
+            document.documentElement.classList.add('dark');
+        } else {
+            document.documentElement.classList.remove('dark');
+        }
+    };
+
+    const addDestination = () => {
+        setDestinations([...destinations, { address: '', pickups: [''] }]);
+    };
+
+    const removeDestination = (index: number) => {
+        if (destinations.length > 1) {
+            const updatedDestinations = [...destinations];
+            updatedDestinations.splice(index, 1);
+            setDestinations(updatedDestinations);
+        }
+    };
+
+    const updateDestination = (index: number, value: string) => {
+        const updatedDestinations = [...destinations];
+        updatedDestinations[index].address = value;
+        setDestinations(updatedDestinations);
+    };
+
+    const addPickupLocation = (destinationIndex: number) => {
+        const updatedDestinations = [...destinations];
+        updatedDestinations[destinationIndex].pickups.push('');
+        setDestinations(updatedDestinations);
+    };
+
+    const removePickupLocation = (destinationIndex: number, pickupIndex: number) => {
+        const updatedDestinations = [...destinations];
+        if (updatedDestinations[destinationIndex].pickups.length > 1) {
+            updatedDestinations[destinationIndex].pickups.splice(pickupIndex, 1);
+            setDestinations(updatedDestinations);
+        }
+    };
+
+    const updatePickupLocation = (destinationIndex: number, pickupIndex: number, value: string) => {
+        const updatedDestinations = [...destinations];
+        updatedDestinations[destinationIndex].pickups[pickupIndex] = value;
+        setDestinations(updatedDestinations);
+    };
+
+    // Geocode an address using Nominatim
+    const geocodeAddress = async (address: string) => {
+        const encodedAddress = encodeURIComponent(address);
+        const url = `https://nominatim.openstreetmap.org/search?format=json&q=${encodedAddress}&limit=1`;
+
+        const response = await fetch(url, {
+            headers: {
+                'User-Agent': 'RoutingDemo/1.0',
+                'Accept-Language': 'en',
+            },
+        });
+
+        const data = await response.json();
+        if (!data || data.length === 0) {
+            throw new Error(`Could not geocode address: ${address}`);
+        }
+
+        return {
+            lat: parseFloat(data[0].lat),
+            lon: parseFloat(data[0].lon),
+            display_name: data[0].display_name,
+        };
+    };
+
+    // K-means clustering algorithm
+    const kMeansCluster = (points: { lat: number, lon: number }[], k: number, maxIterations = 100) => {
+        if (points.length <= k) {
+            return points.map(point => [point]);
+        }
+
+        // Initialize centroids randomly
+        let centroids = [...points].sort(() => 0.5 - Math.random()).slice(0, k);
+
+        let clusters: { lat: number, lon: number }[][] = [];
+        let iterations = 0;
+        let changed = true;
+
+        while (changed && iterations < maxIterations) {
+            // Assign each point to nearest centroid
+            clusters = Array(k).fill(null).map(() => []);
+
+            points.forEach(point => {
+                let minDist = Infinity;
+                let clusterIndex = 0;
+
+                centroids.forEach((centroid, idx) => {
+                    const dist = Math.sqrt(
+                        Math.pow(point.lat - centroid.lat, 2) +
+                        Math.pow(point.lon - centroid.lon, 2)
+                    );
+                    if (dist < minDist) {
+                        minDist = dist;
+                        clusterIndex = idx;
+                    }
+                });
+
+                clusters[clusterIndex].push(point);
+            });
+
+
+            // Enforce capacity: Redistribute excess pickups to other clusters
+            clusters.forEach((cluster, clusterIdx) => {
+                while (cluster.length > 4) { // Cap at 4 pickups per cab
+                    const excessPoint = cluster.pop()!;
+                    let nextBestClusterIdx = -1;
+                    let nextMinDist = Infinity;
+
+                    // Find the nearest cluster with space
+                    centroids.forEach((centroid, idx) => {
+                        if (idx !== clusterIdx && clusters[idx].length < 4) {
+                            const dist = Math.sqrt(
+                                Math.pow(excessPoint.lat - centroid.lat, 2) +
+                                Math.pow(excessPoint.lon - centroid.lon, 2)
+                            );
+                            if (dist < nextMinDist) {
+                                nextMinDist = dist;
+                                nextBestClusterIdx = idx;
+                            }
+                        }
+                    });
+
+                    if (nextBestClusterIdx >= 0) {
+                        clusters[nextBestClusterIdx].push(excessPoint);
+                    } else {
+                        // If no cluster has space, force-create a new cluster (edge case)
+                        clusters.push([excessPoint]);
+                        centroids.push(excessPoint); // Add centroid for the new cluster
+                    }
+                }
+            });
+
+            // Recalculate centroids
+            changed = false;
+            centroids = clusters.map(cluster => {
+                if (cluster.length === 0) {
+                    // If cluster is empty, keep previous centroid
+                    return centroids[clusters.indexOf(cluster)];
+                }
+
+                const avgLat = cluster.reduce((sum, p) => sum + p.lat, 0) / cluster.length;
+                const avgLon = cluster.reduce((sum, p) => sum + p.lon, 0) / cluster.length;
+
+                const newCentroid = { lat: avgLat, lon: avgLon };
+                const oldCentroid = centroids[clusters.indexOf(cluster)];
+
+                if (Math.abs(newCentroid.lat - oldCentroid.lat) > 0.0001 ||
+                    Math.abs(newCentroid.lon - oldCentroid.lon) > 0.0001) {
+                    changed = true;
+                }
+
+                return newCentroid;
+            });
+
+            iterations++;
+        }
+
+        return clusters;
+    };
+
+    // Find the optimal route using either exhaustive search or heuristic approach
+    const findOptimalRoute = (durations: number[], numLocations: number): number[] => {
+        // If there are 8 or fewer locations, use exhaustive search for the optimal solution
+        if (numLocations <= 8) {
+            return findOptimalRouteExhaustive(durations, numLocations);
+        }
+
+        // For larger datasets, use nearest neighbor with 2-opt improvement
+        return findOptimalRouteNearestNeighbor2Opt(durations, numLocations);
+    };
+
+    // Exhaustive search for optimal TSP solution (only for small datasets)
+    const findOptimalRouteExhaustive = (durations: number[], numLocations: number): number[] => {
+        const pickupCount = numLocations - 1; // Exclude destination
+        const destinationIdx = pickupCount; // Last index is destination
+
+        // Generate all permutations of pickup locations (0 to pickupCount-1)
+        const allPermutations = generatePermutations([...Array(pickupCount).keys()]);
+
+        let bestRoute: number[] = [];
+        let bestDistance = Infinity;
+
+        // Evaluate each permutation
+        for (const perm of allPermutations) {
+            let curr_totalDistance = 0;
+
+            // Calculate distance from first pickup to subsequent pickups
+            for (let i = 0; i < perm.length - 1; i++) {
+                const fromIdx = perm[i];
+                const toIdx = perm[i + 1];
+                curr_totalDistance += durations[fromIdx * numLocations + toIdx];
+            }
+
+            // Add distance from last pickup to destination
+            const lastPickup = perm[perm.length - 1];
+            curr_totalDistance += durations[lastPickup * numLocations + destinationIdx];
+
+            if (curr_totalDistance < bestDistance) {
+                bestDistance = curr_totalDistance;
+                bestRoute = [...perm];
+            }
+        }
+
+        // Add destination to the end of the route
+        bestRoute.push(destinationIdx);
+        setTotalDistance(bestDistance);
+
+        return bestRoute;
+    };
+
+    // Generate all permutations of an array
+    const generatePermutations = (arr: number[]): number[][] => {
+        if (arr.length <= 1) return [arr];
+
+        const result: number[][] = [];
+
+        for (let i = 0; i < arr.length; i++) {
+            const current = arr[i];
+            const remaining = [...arr.slice(0, i), ...arr.slice(i + 1)];
+            const permsOfRemaining = generatePermutations(remaining);
+
+            for (const perm of permsOfRemaining) {
+                result.push([current, ...perm]);
+            }
+        }
+
+        return result;
+    };
+
+    // Nearest Neighbor with 2-opt improvement for larger datasets
+    const findOptimalRouteNearestNeighbor2Opt = (durations: number[], numLocations: number): number[] => {
+        // First get initial route using Nearest Neighbor
+        const route = nearestNeighborTSP(durations, numLocations);
+
+        // Then improve it with 2-opt
+        return twoOptImprovement(route, durations, numLocations);
+    };
+
+    // Nearest Neighbor algorithm
+    const nearestNeighborTSP = (durations: number[], numLocations: number): number[] => {
+        const pickupCount = numLocations - 1;
+        const visited: boolean[] = new Array(numLocations).fill(false);
+        const route: number[] = [0]; // Start with the first pickup location (index 0)
+        visited[0] = true;
+
+        // Visit all pickup locations
+        for (let i = 1; i < pickupCount; i++) {
+            const lastVisited = route[route.length - 1];
+            let nearest = -1;
+            let minDistance = Infinity;
+
+            // Find nearest unvisited location
+            for (let j = 0; j < pickupCount; j++) {
+                if (!visited[j]) {
+                    const dist = durations[lastVisited * numLocations + j];
+                    if (dist < minDistance) {
+                        nearest = j;
+                        minDistance = dist;
+                    }
+                }
+            }
+
+            if (nearest !== -1) {
+                route.push(nearest);
+                visited[nearest] = true;
+            }
+        }
+
+        // Add destination as the final location
+        route.push(pickupCount);
+
+        return route;
+    };
+
+    // Calculate total distance of a route
+    const calculateRouteDistance = (route: number[], durations: number[], numLocations: number): number => {
+        let distance = 0;
+        for (let i = 0; i < route.length - 1; i++) {
+            const from = route[i];
+            const to = route[i + 1];
+            distance += durations[from * numLocations + to];
+        }
+        return distance;
+    };
+
+    // 2-opt improvement algorithm
+    const twoOptImprovement = (route: number[], durations: number[], numLocations: number): number[] => {
+        let improved = true;
+        let bestDistance = calculateRouteDistance(route, durations, numLocations);
+        let bestRoute = [...route];
+
+        while (improved) {
+            improved = false;
+
+            // Try all possible 2-opt swaps (excluding the destination)
+            for (let i = 0; i < route.length - 2; i++) {
+                for (let j = i + 1; j < route.length - 1; j++) {
+                    // Skip if they're adjacent
+                    if (j - i === 1) continue;
+
+                    // Create new route with 2-opt swap
+                    const newRoute = twoOptSwap(bestRoute, i, j);
+                    const newDistance = calculateRouteDistance(newRoute, durations, numLocations);
+
+                    if (newDistance < bestDistance) {
+                        bestDistance = newDistance;
+                        bestRoute = [...newRoute];
+                        improved = true;
+                        break;
+                    }
+                }
+                if (improved) break;
+            }
+        }
+
+        return bestRoute;
+    };
+
+    // Perform 2-opt swap: reverse the order of routes between i and j
+    const twoOptSwap = (route: number[], i: number, j: number): number[] => {
+        const newRoute = [...route];
+        // Reverse the segment between positions i and j
+        while (i < j) {
+            const temp = newRoute[i];
+            newRoute[i] = newRoute[j];
+            newRoute[j] = temp;
+            i++;
+            j--;
+        }
+        return newRoute;
+    };
+
+
+    // for auto-cab count
+    // Function to calculate optimal number of cabs based on distance clustering
+
+    const calculateOptimalCabCount = (points: { lat: number, lon: number }[]) => {
+        console.log('hiii - opt');
+        if (points.length <= 1) {
+            console.log('[Cab Calculation] Single point or empty, returning 1 cab');
+            return 1;
+        }
+
+        // Calculate distances between all points
+        const distances: number[] = [];
+        for (let i = 0; i < points.length; i++) {
+            for (let j = i + 1; j < points.length; j++) {
+                const dist = Math.sqrt(
+                    Math.pow(points[i].lat - points[j].lat, 2) +
+                    Math.pow(points[i].lon - points[j].lon, 2)
+                );
+                distances.push(dist);
+            }
+        }
+
+        // Sort distances to find median
+        distances.sort((a, b) => a - b);
+        const medianDistance = distances[Math.floor(distances.length / 2)];
+
+        let cabCount: number;
+        if (medianDistance < 0.01) { // ~1km
+            cabCount = Math.max(1, Math.floor(points.length) / 4);
+            console.log('[Cab Calculation] Close points (<1km median), cabs:', cabCount);
+        } else if (medianDistance < 0.03) { // ~3km
+            cabCount = Math.max(1, Math.floor(points.length) / 4);
+            console.log('[Cab Calculation] Medium distance (<3km median), cabs:', cabCount);
+        } else {
+            cabCount = Math.min(points.length, Math.ceil(points.length));
+            console.log('[Cab Calculation] Far points (≥3km median), cabs:', cabCount);
+        }
+
+        console.log('[Cab Calculation] Sample point coordinates:', {
+            firstPoint: points[0],
+            lastPoint: points[points.length - 1],
+            distanceBetweenFirstLast: Math.sqrt(
+                Math.pow(points[0].lat - points[points.length - 1].lat, 2) +
+                Math.pow(points[0].lon - points[points.length - 1].lon, 2)
+            )
+        });
+
+        return cabCount;
+    };
+
+    const calculateRoute = async () => {
+        if (employeeDetails.length === 0) {
+            setError('Please load employee details first');
+            return;
+        }
+        if (destinations.some((dest) => !dest.address.trim())) {
+            setError('Please enter all destination addresses');
+            return;
+        }
+
+        if (destinations.some((dest) => dest.pickups.some((pickup) => !pickup.trim()))) {
+            setError('Please fill in all pickup locations');
+            return;
+        }
+
+        setIsLoading(true);
+        setError('');
+        setRouteInfo(null);
+
+        try {
+            // Clear previous routes and markers
+            if (routeLayerRef.current) routeLayerRef.current.clearLayers();
+            if (markersLayerRef.current) markersLayerRef.current.clearLayers();
+
+            // Geocode destinations and their pickups
+            const destCoords = await Promise.all(
+                destinations.map(async (dest) => ({
+                    ...(await geocodeAddress(dest.address)), // Geocode the destination address
+                    pickups: await Promise.all(dest.pickups.map((pickup) => geocodeAddress(pickup))), // Geocode all pickups for this destination
+                }))
+            );
+
+            // Combine all pickups from all destinations for clustering
+            const allPickups = destCoords.flatMap(dest =>
+                dest.pickups.map(p => ({
+                    lat: p.lat,
+                    lon: p.lon,
+                    data: p
+                }))
+            );
+
+            // Calculate optimal number of cabs if auto-calculate is enabled
+            let actualCabCount = numCabs;
+            // if (autoCalculateCabs) {
+            actualCabCount = calculateOptimalCabCount(allPickups);
+            setNumCabs(actualCabCount); // Update the UI with the calculated value
+            // }
+            actualCabCount = Math.max(actualCabCount, Math.ceil(allPickups.length / 4));
+
+            // Update the helper function to return only HH:MM format with whole minutes
+            const addMinutesToTime = (time: string, minutesToAdd: number): string => {
+                const [hours, mins] = time.split(':').map(Number);
+                const totalMinutes = hours * 60 + Math.floor(mins) - Math.floor(minutesToAdd);
+                const newHours = Math.floor(totalMinutes / 60) % 24;
+                const newMins = totalMinutes % 60;
+                return `${String(newHours).padStart(2, '0')}:${String(newMins).padStart(2, '0')}`;
+            };
+
+            // Cluster pickups based on number of cabs
+            const clusters = kMeansCluster(allPickups, actualCabCount);
+
+            // Calculate routes for each cluster (cab)
+            const cabRoutes = await Promise.all(
+                clusters.map(async (cluster, cabIndex) => {
+                    // For each cab, calculate routes to all destinations
+                    const cabRouteResults = await Promise.all(
+                        destCoords.map(async (dest, destIndex) => {
+                            // Get pickups assigned to this cab for current destination
+                            const cabDestPickups = cluster
+                                .filter(p => dest.pickups.some(dp =>
+                                    dp.lat === p.lat && dp.lon === p.lon))
+                                .map(p => p.data);
+
+                            if (cabDestPickups.length === 0) return null;
+
+                            const coordinates = [
+                                ...cabDestPickups.map(p => ({ lat: p.lat, lon: p.lon })),
+                                { lat: dest.lat, lon: dest.lon }
+                            ].map(coord => `${coord.lon},${coord.lat}`).join(';');
+
+                            const profile = 'driving';
+
+                            // Get distance/duration matrix from OSRM
+                            const osrmTableUrl = `https://router.project-osrm.org/table/v1/${profile}/${coordinates}?annotations=duration,distance`; const tableResponse = await fetch(osrmTableUrl);
+                            const tableData = await tableResponse.json();
+
+                            if (tableData.code !== 'Ok' || !tableData.durations || !tableData.distances) {
+                                throw new Error('Could not calculate distance matrix');
+                            }
+
+                            // Find optimal route for this cab's pickups to destination
+                            const durations = tableData.durations.flat();
+                            const numLocations = cabDestPickups.length + 1; // Pickups + destination
+                            const optimizedRoute = findOptimalRoute(durations, numLocations);
+
+                            // Calculate total duration for this cab (convert seconds to minutes)
+                            let totalDuration = 0;
+                            for (let i = 0; i < optimizedRoute.length - 1; i++) {
+                                const from = optimizedRoute[i];
+                                const to = optimizedRoute[i + 1];
+                                totalDuration += durations[from * numLocations + to] / 60; // Convert to minutes
+                            }
+                            // Calculate total distance for this route (convert meters to km)
+                            let totalDistance = 0;
+                            for (let i = 0; i < optimizedRoute.length - 1; i++) {
+                                const from = optimizedRoute[i];
+                                const to = optimizedRoute[i + 1];
+                                // Make sure distances exists and has the expected structure
+                                if (tableData.distances && tableData.distances[from] && tableData.distances[from][to]) {
+                                    totalDistance += tableData.distances[from][to] / 1000; // Convert to km
+                                }
+                            }
+                            // Get ordered pickups based on the optimized route (excluding destination)
+                            const orderedPickups = optimizedRoute
+                                .filter((idx) => idx < cabDestPickups.length) // Exclude the destination
+                                .map((routeIdx, orderIdx) => ({
+                                    order: orderIdx + 1, // 1-based order
+                                    address: cabDestPickups[routeIdx].display_name,
+                                    coordinates: cabDestPickups[routeIdx],
+                                }));
+
+                            // Draw the route on the map
+                            if (mapRef.current && routeLayerRef.current) {
+                                const optimalCoordinates = optimizedRoute.map((idx) => {
+                                    if (idx < cabDestPickups.length) {
+                                        return cabDestPickups[idx];
+                                    } else {
+                                        return dest;
+                                    }
+                                });
+
+                                const osrmRouteUrl = `https://router.project-osrm.org/route/v1/${profile}/${optimalCoordinates
+                                    .map((coord) => `${coord.lon},${coord.lat}`)
+                                    .join(';')}?overview=full&geometries=geojson`;
+                                const routeResponse = await fetch(osrmRouteUrl);
+                                const routeData = await routeResponse.json();
+
+                                if (routeData.code !== 'Ok' || !routeData.routes || routeData.routes.length === 0) {
+                                    throw new Error('Could not calculate route');
+                                }
+
+                                // Draw the route with a unique color
+                                const routeGeoJSON = routeData.routes[0].geometry;
+                                L.geoJSON(routeGeoJSON, {
+                                    style: {
+                                        color: routeColors[cabIndex % routeColors.length], // Assign a unique color
+                                        weight: 6,
+                                        opacity: 0.7,
+                                    },
+                                }).addTo(routeLayerRef.current);
+                            }
+
+                            const pickupTimes = [];
+                            let cumulativeDuration = 0;
+
+                            // Work backwards from destination time
+                            for (let i = optimizedRoute.length - 2; i >= 0; i--) {
+                                const from = optimizedRoute[i];
+                                const to = optimizedRoute[i + 1];
+                                const segmentDuration = durations[from * numLocations + to] / 60;
+                                cumulativeDuration += segmentDuration;
+
+                                // Calculate when passenger should be ready (5 minutes before pickup)
+                                const pickupTime = addMinutesToTime(endTime, cumulativeDuration);
+                                const readyTime = addMinutesToTime(pickupTime, 5);
+
+                                pickupTimes.unshift({
+                                    pickupTime,
+                                    readyTime
+                                });
+                            }
+
+
+                            return {
+                                destination: dest.display_name,
+                                optimizedRoute: optimizedRoute,
+                                orderedPickups: optimizedRoute
+                                    .filter((idx) => idx < cabDestPickups.length)
+                                    .map((routeIdx, orderIdx) => ({
+                                        order: orderIdx + 1,
+                                        address: cabDestPickups[routeIdx].display_name,
+                                        coordinates: cabDestPickups[routeIdx],
+                                        pickupTime: pickupTimes[orderIdx]?.pickupTime || '--:--',
+                                        readyTime: pickupTimes[orderIdx]?.readyTime || '--:--'
+                                    })),
+                                totalDuration: Math.round(totalDuration),
+                                totalDistance: parseFloat(totalDistance.toFixed(2)),
+                            };
+                        })
+                    );
+
+                    // Filter out null results (destinations with no pickups for this cab)
+                    const validRoutes = cabRouteResults.filter(r => r !== null);
+
+                    return {
+                        id: cabIndex + 1,
+                        color: routeColors[cabIndex % routeColors.length],
+                        routes: validRoutes,
+                        totalDuration: validRoutes.reduce((sum, route) => sum + (route?.totalDuration || 0), 0),
+                        totalDistance: validRoutes.reduce((sum, route) => sum + (route?.totalDistance || 0), 0),
+                    };
+                })
+            );
+
+            // Add markers for pickup locations and destinations
+            if (markersLayerRef.current && mapRef.current) {
+                // Draw destination markers
+                destCoords.forEach((dest, index) => {
+                    const destIcon = L.divIcon({
+                        html: `<div class="flex items-center justify-center bg-green-500 text-white rounded-full w-8 h-8 border-2 border-white"><span>D${index + 1}</span></div>`,
+                        className: '',
+                        iconSize: [32, 32],
+                        iconAnchor: [16, 16],
+                    });
+
+                    L.marker([dest.lat, dest.lon], { icon: destIcon })
+                        .bindPopup(`<b>Destination ${index + 1}:</b><br>${dest.display_name}`)
+                        .addTo(markersLayerRef.current)
+                        .openPopup();
+                });
+
+                // Draw pickup markers based on the optimized order
+                cabRoutes.forEach((cab) => {
+                    cab.routes.forEach((route) => {
+                        route?.orderedPickups.forEach((pickup) => {
+                            const pickupIcon = L.divIcon({
+                                html: `<div class="flex items-center justify-center bg-${cab.color.replace('#', '')} text-white rounded-full w-8 h-8 border-2 border-white"><span>${pickup.order}</span></div>`,
+                                className: '',
+                                iconSize: [32, 32],
+                                iconAnchor: [16, 16],
+                            });
+
+                            L.marker([pickup.coordinates.lat, pickup.coordinates.lon], { icon: pickupIcon })
+                                .bindPopup(`<b>Cab ${cab.id}, Pickup #${pickup.order}:</b><br>${pickup.address}`)
+                                .addTo(markersLayerRef.current);
+                        });
+                    });
+                });
+
+                // Create an array to store all marker positions
+                const markerPositions = [];
+
+                // Add destination positions
+                destCoords.forEach((dest) => {
+                    markerPositions.push([dest.lat, dest.lon]);
+                });
+
+                // Add all pickup positions
+                clusters.forEach(cluster => {
+                    cluster.forEach(pickup => {
+                        markerPositions.push([pickup.lat, pickup.lon]);
+                    });
+                });
+
+                // Create a bounds object from the marker positions
+                const bounds = L.latLngBounds(markerPositions);
+
+                if (!bounds.isEmpty) {
+                    mapRef.current?.fitBounds(bounds, { padding: [50, 50] });
+                }
+            }
+
+            // Display results
+            setRouteInfo({
+                cabs: cabRoutes.map((cabRoute) => ({
+                    id: cabRoute.id,
+                    color: cabRoute.color,
+                    totalDuration: cabRoute.totalDuration,
+                    totalDistance: cabRoute.totalDistance,
+                    routes: cabRoute.routes.map(route => ({
+                        destination: route?.destination || '',
+                        pickups: route?.orderedPickups || [],
+                        duration: route?.totalDuration || 0,
+                        distance: route?.totalDistance || 0,
+                    })),
+                })),
+                totalDuration: cabRoutes.reduce((sum, route) => sum + route.totalDuration, 0),
+                totalDistance: cabRoutes.reduce((sum, route) => sum + route.totalDistance, 0),
+            });
+        } catch (error: any) {
+            console.error('Error calculating route:', error);
+            setError(error.message || 'Error calculating route. Please try again.');
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
+
+    const fetchEmployeeDetails = async () => {
+        if (!employeeIdsInput.trim()) {
+            setError("Please enter employee IDs");
+            return;
+        }
+
+        setIsLoading(true);
+        setError('');
+        setRouteInfo(null);
+
+        try {
+            const token = localStorage.getItem('token');
+            if (!token) throw new Error('Authentication required');
+
+            const ids = employeeIdsInput.split(',').map(id => id.trim());
+            const employeeData = await Promise.all(
+                ids.map(async (id) => {
+                    const response = await fetch(`http://localhost:3001/employees/auth/employees/${id}`, {
+                        headers: {
+                            'Authorization': `Bearer ${token}`,
+                            'Content-Type': 'application/json'
+                        }
+                    });
+
+                    if (!response.ok) {
+                        const errorData = await response.json();
+                        throw new Error(errorData.message || `Failed to fetch employee ${id}`);
+                    }
+
+                    return response.json();
+                })
+            );
+
+            setEmployeeDetails(employeeData);
+
+            // // Auto-set destinations and pickups
+            // const newDestinations = details.map(emp => ({
+            //   address: emp.dropLocation,
+            //   pickups: [emp.pickupLocation]
+            // }));
+
+            // setDestinations(newDestinations);
+            // setNumCabs(details.length);
+
+            const destinationsMap = new Map();
+            employeeData.forEach(emp => {
+                if (!destinationsMap.has(emp.dropLocation)) {
+                    destinationsMap.set(emp.dropLocation, {
+                        address: emp.dropLocation,
+                        pickups: []
+                    });
+                }
+                destinationsMap.get(emp.dropLocation).pickups.push(emp.pickupLocation);
+            });
+
+            // Convert to array format expected by your routing system
+            const newDestinations = Array.from(destinationsMap.values());
+            setDestinations(newDestinations);
+
+            // Auto-calculate number of cabs needed based on pickups
+            const totalPickups = employeeData.length;
+            setNumCabs(Math.ceil(totalPickups / 4)); // Assuming 4 pickups per cab max
+
+        } catch (error: any) {
+            console.error('Error fetching employee details:', error);
+            setError(error.message || 'Failed to fetch employee details. Please check the IDs and try again.');
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
+    // const saveRouteToDatabase = async () => {
+    //     if (!routeInfo || employeeDetails.length === 0) {
+    //         setSaveError('No route or employee data to save');
+    //         return;
+    //     }
+
+    //     setIsSaving(true);
+    //     setSaveError('');
+    //     setSaveSuccess('');
+
+    //     try {
+    //         const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+    //         if (!token) throw new Error('Authentication required');
+
+    //         const routeGroupId = uuidv4();
+    //         const now = new Date();
+    //         const currentDate = now.toISOString().split('T')[0];
+
+    //         const savePromises = routeInfo.cabs.map(async (cab, cabIndex) => {
+    //             const employee = employeeDetails[cabIndex];
+    //             if (!employee) throw new Error(`Missing employee data for cab ${cab.id}`);
+
+    //             return Promise.all(cab.routes.map(async (route) => {
+    //                 const routeEndTime = new Date(now.getTime() + route.duration * 60 * 1000);
+
+    //                 const routeData = {
+    //                     routeId: uuidv4(),
+    //                     routeGroupId: routeGroupId,
+    //                     startTime: now.toISOString(),
+    //                     endTime: routeEndTime.toISOString(),
+    //                     date: currentDate,
+    //                     source: employee.pickupLocation,
+    //                     destination: employee.dropLocation,
+    //                     totalDistance: route.distance,
+    //                     estimatedTime: route.duration,
+    //                     employeeIds: [employee.userId],
+    //                     assignedDriverId: null,
+    //                     restTime: 15.0,
+    //                     shiftStartTime: employee.shiftStartTime,
+    //                     shiftEndTime: employee.shiftEndTime,
+    //                     routeDetails: JSON.stringify({
+    //                         optimizedPickups: route.pickups,
+    //                         waypoints: route.pickups.map(p => p.address),
+    //                         employeeDetails: {
+    //                             pickupLocation: employee.pickupLocation,
+    //                             dropLocation: employee.dropLocation,
+    //                             shiftTimes: {
+    //                                 start: employee.shiftStartTime,
+    //                                 end: employee.shiftEndTime
+    //                             }
+    //                         }
+    //                     })
+    //                 };
+
+    //                 const response = await fetch('http://localhost:3001/auth/save-route', {
+    //                     method: 'POST',
+    //                     headers: {
+    //                         'Content-Type': 'application/json',
+    //                         'Authorization': `Bearer ${token}`
+    //                     },
+    //                     body: JSON.stringify(routeData)
+    //                 });
+
+    //                 if (!response.ok) {
+    //                     const errorData = await response.json();
+    //                     throw new Error(errorData.message || `Failed to save route for cab ${cab.id}`);
+    //                 }
+    //                 const result = await response.json();
+
+    //                 // Check if driver was assigned
+    //                 if (!result.driverId && result.warning) {
+    //                     console.warn(`Route saved but no driver assigned: ${result.warning}`);
+    //                 }
+
+    //                 return result;
+    //             }));
+    //         });
+
+    //         const results = await Promise.all(savePromises);
+    //         const successfulSaves = results.flat().filter(r => r !== null).length;
+    //     // Check if any routes didn't get drivers
+    //     const routesWithoutDrivers = results.flat().filter(r => r && !r.driverId).length;
+
+    //     let successMessage = `Successfully saved ${successfulSaves} routes`;
+    //     if (routesWithoutDrivers > 0) {
+    //         successMessage += ` (${routesWithoutDrivers} without drivers due to availability)`;
+    //     }
+
+    //         setSaveSuccess(`Successfully saved ${successfulSaves} routes with employee data!`);
+    //     } catch (error: any) {
+    //         console.error('Error saving routes:', error);
+    //         setSaveError(error.message || 'Failed to save some routes');
+    //     } finally {
+    //         setIsSaving(false);
+    //     }
+    // };
+
+    const normalizeLocation = (location: string): string => {
+        if (!location) return '';
+
+        return location
+            .trim()               // Remove leading/trailing whitespace
+            .toLowerCase()        // Convert to lowercase
+            .replace(/\s+/g, ' ') // Replace multiple spaces with single space
+            .replace(/[^a-z0-9\s]/g, '') // Remove special characters
+            .replace(/(^|\s)st(\s|$)/g, ' street ')  // Replace common abbreviations
+            .replace(/(^|\s)ave(\s|$)/g, ' avenue ')
+            .replace(/(^|\s)rd(\s|$)/g, ' road ')
+            .replace(/\bapt\b/g, 'apartment')
+            .replace(/\bblvd\b/g, 'boulevard');
+    };
+
+    const isLocationMatch = (a: string, b: string) => {
+        const normA = normalizeLocation(a);
+        const normB = normalizeLocation(b);
+        return normA.includes(normB) || normB.includes(normA);
+    };
+
+    const saveRouteToDatabase = async () => {
+        if (!routeInfo || employeeDetails.length === 0) {
+            setSaveError('No route or employee data to save');
+            return;
+        }
+
+        setIsSaving(true);
+        setSaveError('');
+        setSaveSuccess('');
+
+        try {
+            const token = localStorage.getItem('token');
+            if (!token) throw new Error('Authentication required');
+
+            // Debug logs (keep your existing ones)
+            console.log('All Employee Details:', employeeDetails);
+
+            // Create pickup location mapping
+            const pickupMap = new Map<string, { ids: string[], original: string }>();
+            employeeDetails.forEach(emp => {
+                if (!emp.pickupLocation) {
+                    console.warn(`Employee ${emp.userId} missing pickup location`);
+                    return;
+                }
+                const normalized = normalizeLocation(emp.pickupLocation);
+                if (!pickupMap.has(normalized)) {
+                    pickupMap.set(normalized, {
+                        ids: [],
+                        original: emp.pickupLocation
+                    });
+                }
+                pickupMap.get(normalized)?.ids.push(emp.userId);
+            });
+
+            // Create a route group ID for all related routes
+            const routeGroupId = uuidv4();
+            const now = new Date();
+            const currentDate = now.toISOString().split('T')[0];
+
+            // Track driver assignment status
+            let routesWithoutDrivers = 0;
+            let successfulSaves = 0;
+
+            const savePromises = routeInfo.cabs.map(cab => {
+                return Promise.all(cab.routes.map(async route => {
+                    // Match employees to pickups (your existing logic)
+                    const matchedEmployees = new Set<string>();
+                    const usedPickups: string[] = [];
+
+                    route.pickups.forEach(pickup => {
+                        const normalizedPickup = normalizeLocation(pickup.address);
+                        if (pickupMap.has(normalizedPickup)) {
+                            pickupMap.get(normalizedPickup)?.ids.forEach(id => matchedEmployees.add(id));
+                            usedPickups.push(pickupMap.get(normalizedPickup)?.original || pickup.address);
+                            return;
+                        }
+                        for (const [storedPickup, data] of pickupMap.entries()) {
+                            if (isLocationMatch(normalizedPickup, storedPickup)) {
+                                data.ids.forEach(id => matchedEmployees.add(id));
+                                usedPickups.push(data.original);
+                                break;
+                            }
+                        }
+                    });
+
+                    if (matchedEmployees.size === 0) {
+                        console.warn('No employees matched for pickups:', route.pickups);
+                        return null;
+                    }
+
+                    // Calculate route end time
+                    const routeEndTime = new Date(now.getTime() + route.duration * 60000);
+
+                    // Prepare route data with driver assignment fields
+                    const routeData = {
+                        routeId: uuidv4(),
+                        routeGroupId: routeGroupId,
+                        startTime: now.toISOString(),
+                        endTime: routeEndTime.toISOString(),
+                        date: currentDate,
+                        source: [...new Set(usedPickups)].join(';'),
+                        destination: route.destination,
+                        totalDistance: parseFloat(route.distance.toFixed(2)),
+                        estimatedTime: Math.round(route.duration),
+                        employeeIds: Array.from(matchedEmployees),
+                        assignedDriverId: null, // Will be set by backend
+                        restTime: 15.0,
+                        shiftStartTime: getEarliestShiftStart(Array.from(matchedEmployees), employeeDetails),
+                        shiftEndTime: getLatestShiftEnd(Array.from(matchedEmployees), employeeDetails),
+                        routeDetails: JSON.stringify({
+                            optimizedPickups: route.pickups,
+                            employees: Array.from(matchedEmployees).map(id => {
+                                const emp = employeeDetails.find(e => e.userId === id);
+                                return {
+                                    userId: id,
+                                    name: emp?.user?.name || 'Unknown',
+                                    pickup: emp?.pickupLocation,
+                                    drop: emp?.dropLocation,
+                                    shift: {
+                                        start: emp?.shiftStartTime,
+                                        end: emp?.shiftEndTime
+                                    }
+                                };
+                            })
+                        })
+                    };
+
+                    const response = await fetch('http://localhost:3001/auth/save-route', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Authorization': `Bearer ${token}`
+                        },
+                        body: JSON.stringify(routeData)
+                    });
+
+                    if (!response.ok) {
+                        const error = await response.json();
+                        throw new Error(error.message || 'Route save failed');
+                    }
+
+                    const result = await response.json();
+                    successfulSaves++;
+
+                    // Check driver assignment
+                    if (!result.driverId) {
+                        routesWithoutDrivers++;
+                        console.warn(`Route saved but no driver assigned for route ${result.routeId}`);
+                    }
+
+                    return result;
+                }));
+            });
+
+            const results = (await Promise.all(savePromises)).flat().filter(Boolean);
+
+            if (results.length === 0) {
+                throw new Error('No routes saved - check if employee pickup locations match route pickups');
+            }
+
+            // Prepare success message with driver assignment info
+            let successMessage = `Successfully saved ${successfulSaves} routes!`;
+            if (routesWithoutDrivers > 0) {
+                successMessage += ` (${routesWithoutDrivers} routes without assigned drivers)`;
+            }
+
+            setSaveSuccess(successMessage);
+            if (results.length < routeInfo.cabs.length) {
+                setSaveError(`${routeInfo.cabs.length - results.length} routes had no matching employees`);
+            }
+        } catch (error: any) {
+            console.error('Route save error:', error);
+            setSaveError(error.message || 'Failed to save routes');
+        } finally {
+            setIsSaving(false);
+        }
+    };
+
+    // Helper functions for shift times
+    const getEarliestShiftStart = (employeeIds: string[], allEmployees: any[]) => {
+        return employeeIds.reduce((earliest, id) => {
+            const emp = allEmployees.find(e => e.userId === id);
+            return emp?.shiftStartTime && (!earliest || emp.shiftStartTime < earliest)
+                ? emp.shiftStartTime
+                : earliest;
+        }, null);
+    };
+
+    const getLatestShiftEnd = (employeeIds: string[], allEmployees: any[]) => {
+        return employeeIds.reduce((latest, id) => {
+            const emp = allEmployees.find(e => e.userId === id);
+            return emp?.shiftEndTime && (!latest || emp.shiftEndTime > latest)
+                ? emp.shiftEndTime
+                : latest;
+        }, null);
+    };
     return (
-        <div className="min-h-screen flex items-center justify-center">
-            <h1 className="text-3xl font-bold">Manage Routes Page</h1>
+        <div className={`min-h-screen ${isDarkMode ? 'bg-gray-900' : 'bg-gray-50'} transition-colors duration-300`}>
+            {/* Navbar */}
+            <nav className={`${isDarkMode ? 'bg-gray-800' : 'bg-white'} shadow-md transition-colors duration-300`}>
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                    <div className="flex justify-between h-16">
+                        <div className="flex items-center">
+                            <Link href="/" className={`flex items-center font-bold text-xl ${isDarkMode ? 'text-white' : 'text-gray-900'} transition-colors duration-300`}>
+                                <Navigation className="text-green-500 mr-2" />
+                                FleetRouter
+                            </Link>
+                        </div>
+                        <div className="flex items-center">
+                            <button
+                                onClick={toggleTheme}
+                                className={`p-2 rounded-full ${isDarkMode ? 'text-gray-300 hover:text-white' : 'text-gray-600 hover:text-gray-900'} focus:outline-none transition-colors duration-300`}
+                                aria-label="Toggle dark mode"
+                            >
+                                {isDarkMode ? <Sun size={20} /> : <Moon size={20} />}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </nav>
+
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+                <div className="text-center mb-12">
+                    <h1 className={`text-4xl sm:text-5xl font-bold ${isDarkMode ? 'text-white' : 'text-gray-900'} mb-6 transition-colors duration-300`}>
+                        Employee Route Planner
+                        <span className="text-green-500"> (Auto-Configured)</span>
+                    </h1>
+                    <p className={`text-lg ${isDarkMode ? 'text-gray-300' : 'text-gray-600'} max-w-2xl mx-auto mb-8 transition-colors duration-300`}>
+                        Calculate optimal routes automatically based on employee data
+                    </p>
+                </div>
+
+                <div className={`${isDarkMode ? 'bg-gray-800' : 'bg-white'} rounded-xl p-6 shadow-lg transition-colors duration-300`}>
+                    {/* Employee Input Section */}
+                    <div className="space-y-6">
+                        <div>
+                            <label className={`block font-medium ${isDarkMode ? 'text-white' : 'text-gray-700'} mb-2`}>
+                                <Users className="inline-block mr-2 text-blue-500" size={20} />
+                                Employee IDs (comma separated)
+                            </label>
+                            <div className="flex gap-2">
+                                <input
+                                    type="text"
+                                    value={employeeIdsInput}
+                                    onChange={(e) => setEmployeeIdsInput(e.target.value)}
+                                    placeholder="e.g. emp1, emp2, emp3"
+                                    className={`flex-1 p-3 border ${isDarkMode ? 'border-gray-700 bg-gray-900 text-white' : 'border-gray-300 bg-white text-gray-900'} rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors duration-300`}
+                                />
+                                <button
+                                    onClick={fetchEmployeeDetails}
+                                    disabled={isLoading}
+                                    className={`px-4 py-3 ${isLoading ? 'bg-gray-400' : isDarkMode ? 'bg-blue-500 hover:bg-blue-400' : 'bg-blue-500 hover:bg-blue-600'} text-white rounded-md transition-all duration-300`}
+                                >
+                                    {isLoading ? 'Loading...' : 'Load Employees'}
+                                </button>
+                            </div>
+                            <p className={`text-sm mt-1 ${isDarkMode ? 'text-gray-400' : 'text-gray-500'}`}>
+                                Enter comma-separated employee IDs to automatically configure routes
+                            </p>
+                        </div>
+
+                        {/* Time Input */}
+                        <div className="mb-4">
+                            <label className={`block font-medium ${isDarkMode ? 'text-white' : 'text-gray-700'} mb-2`}>
+                                <Clock className="inline-block mr-2 text-green-500" size={20} />
+                                Destination Arrival Time
+                            </label>
+                            <input
+                                type="time"
+                                value={endTime}
+                                onChange={(e) => setEndTime(e.target.value)}
+                                className={`w-full p-3 border ${isDarkMode ? 'border-gray-700 bg-gray-900 text-white' : 'border-gray-300 bg-white text-gray-900'} rounded-md focus:ring-2 focus:ring-green-500 focus:border-transparent transition-colors duration-300`}
+                            />
+                        </div>
+
+                        {/* Calculate Button */}
+                        <div className="mt-6">
+                            <button
+                                onClick={calculateRoute}
+                                disabled={isLoading || employeeDetails.length === 0}
+                                className={`w-full px-6 py-3 ${(isLoading || employeeDetails.length === 0) ? 'bg-gray-400' : isDarkMode ? 'bg-green-500 hover:bg-green-400' : 'bg-green-500 hover:bg-green-600'} text-white rounded-md transition-all duration-300`}
+                            >
+                                {isLoading ? 'Calculating...' : 'Calculate Route'}
+                            </button>
+                        </div>
+
+                        {error && (
+                            <div className="mt-4 p-3 bg-red-100 border border-red-200 text-red-700 rounded-md flex items-start gap-2">
+                                <AlertCircle size={20} className="flex-shrink-0 mt-0.5" />
+                                <span>{error}</span>
+                            </div>
+                        )}
+                    </div>
+
+                    {/* Results Section */}
+                    {routeInfo && (
+                        <div className={`mt-6 ${isDarkMode ? 'bg-gray-700' : 'bg-gray-50'} rounded-xl p-6 shadow-md`}>
+                            <h3 className={`text-xl font-bold mb-4 ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>
+                                <Navigation className="inline-block mr-2 text-green-500" />
+                                Route Summary
+                            </h3>
+
+                            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                                <div className={`p-4 rounded-lg shadow-sm ${isDarkMode ? 'bg-gray-800' : 'bg-white'}`}>
+                                    <div className="flex items-center">
+                                        <Clock className="text-green-500 mr-2" size={18} />
+                                        <span className={`text-sm ${isDarkMode ? 'text-gray-300' : 'text-gray-500'}`}>Total Duration</span>
+                                    </div>
+                                    <p className={`text-2xl font-bold mt-1 ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>
+                                        {routeInfo.totalDuration} min
+                                    </p>
+                                </div>
+                                <div className={`p-4 rounded-lg shadow-sm ${isDarkMode ? 'bg-gray-800' : 'bg-white'}`}>
+                                    <div className="flex items-center">
+                                        <MapPin className="text-green-500 mr-2" size={18} />
+                                        <span className={`text-sm ${isDarkMode ? 'text-gray-300' : 'text-gray-500'}`}>Total Distance</span>
+                                    </div>
+                                    <p className={`text-2xl font-bold mt-1 ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>
+                                        {routeInfo.totalDistance} km
+                                    </p>
+                                </div>
+                                <div className={`p-4 rounded-lg shadow-sm ${isDarkMode ? 'bg-gray-800' : 'bg-white'}`}>
+                                    <div className="flex items-center">
+                                        <Users className="text-blue-500 mr-2" size={18} />
+                                        <span className={`text-sm ${isDarkMode ? 'text-gray-300' : 'text-gray-500'}`}>Number of Cabs</span>
+                                    </div>
+                                    <p className={`text-2xl font-bold mt-1 ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>
+                                        {routeInfo.cabs.length}
+                                    </p>
+                                </div>
+                            </div>
+
+                            <h4 className={`text-lg font-semibold mb-4 ${isDarkMode ? 'text-white' : 'text-gray-800'}`}>
+                                <Car className="inline-block mr-2" size={18} />
+                                Cab Assignments
+                            </h4>
+
+                            <div className="space-y-4">
+                                {routeInfo.cabs.map((cab) => (
+                                    <div
+                                        key={cab.id}
+                                        className={`p-4 rounded-lg border-l-4 shadow-sm ${isDarkMode ? 'bg-gray-800' : 'bg-white'}`}
+                                        style={{ borderLeftColor: cab.color }}
+                                    >
+                                        <div className="flex justify-between items-center mb-2">
+                                            <h5 className={`font-semibold ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>
+                                                <span style={{ color: cab.color }}>Cab {cab.id}</span>
+                                            </h5>
+                                            <div className="flex gap-2">
+                                                <span className={`px-2 py-1 rounded text-xs font-medium ${isDarkMode ? 'bg-gray-700 text-gray-200' : 'bg-gray-100 text-gray-800'}`}>
+                                                    {cab.totalDuration} min
+                                                </span>
+                                                <span className={`px-2 py-1 rounded text-xs font-medium ${isDarkMode ? 'bg-gray-700 text-gray-200' : 'bg-gray-100 text-gray-800'}`}>
+                                                    {cab.totalDistance} km
+                                                </span>
+                                            </div>
+                                        </div>
+
+                                        <div className="space-y-3">
+                                            {cab.routes.map((route, idx) => (
+                                                <div key={idx} className="ml-2">
+                                                    <div className="flex items-center">
+                                                        <MapPin className="flex-shrink-0 text-green-500 mr-2" size={16} />
+                                                        <span className={`font-medium ${isDarkMode ? 'text-gray-300' : 'text-gray-600'}`}>
+                                                            To: {route.destination} ({route.duration} min, {route.distance} km)
+                                                        </span>
+                                                    </div>
+                                                    <ol className="mt-1 ml-6 space-y-2">
+                                                        {route.pickups.map((pickup) => (
+                                                            <li
+                                                                key={pickup.order}
+                                                                className={`flex items-start ${isDarkMode ? 'text-gray-300' : 'text-gray-600'}`}
+                                                            >
+                                                                <span className="inline-flex items-center justify-center bg-blue-500 text-white text-xs w-5 h-5 rounded-full mr-2 mt-0.5">
+                                                                    {pickup.order}
+                                                                </span>
+                                                                <div className="flex-1">
+                                                                    <div className="font-medium">{pickup.address}</div>
+                                                                    <div className="flex items-center gap-3 mt-1">
+                                                                        <div className={`flex items-center ${isDarkMode ? 'text-green-300' : 'text-green-600'}`}>
+                                                                            <Clock className="mr-1" size={20} />
+                                                                            <span className="text-sm font-semibold">Pickup: {pickup.pickupTime}</span>
+                                                                        </div>
+                                                                        <div className={`flex items-center ${isDarkMode ? 'text-blue-300' : 'text-blue-600'}`}>
+                                                                            <AlertCircle className="mr-1" size={20} />
+                                                                            <span className="text-sm font-semibold">Ready by: {pickup.readyTime}</span>
+                                                                        </div>
+                                                                    </div>
+                                                                </div>
+                                                            </li>
+                                                        ))}
+                                                    </ol>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+
+                            <div className="mt-6">
+                                <button
+                                    onClick={saveRouteToDatabase}
+                                    disabled={isSaving}
+                                    className={`w-full px-6 py-3 ${isDarkMode ? 'bg-blue-500 hover:bg-blue-400' : 'bg-blue-500 hover:bg-blue-600'} text-white rounded-md transition-all duration-300`}
+                                >
+                                    {isSaving ? 'Saving...' : 'Save Route to Database'}
+                                </button>
+
+                                {saveError && (
+                                    <div className="mt-4 p-3 bg-red-100 border border-red-200 text-red-700 rounded-md flex items-start gap-2">
+                                        <AlertCircle size={20} className="flex-shrink-0 mt-0.5" />
+                                        <span>{saveError}</span>
+                                    </div>
+                                )}
+
+                                {saveSuccess && (
+                                    <div className="mt-4 p-3 bg-green-100 border border-green-200 text-green-700 rounded-md flex items-start gap-2">
+                                        <CheckCircle size={20} className="flex-shrink-0 mt-0.5" />
+                                        <span>{saveSuccess}</span>
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Map Section */}
+                    <div
+                        ref={mapContainerRef}
+                        className="w-full rounded-xl overflow-hidden border dark:border-gray-700 mt-6"
+                        style={{ height: "500px" }}
+                    />
+                </div>
+
+                {/* Navigation Buttons */}
+                <div className="mt-20 flex flex-col sm:flex-row justify-center items-center gap-8">
+                    <Link
+                        href="/demo"
+                        className={`px-8 py-3 text-center border border-transparent text-base font-medium rounded-md ${isDarkMode ? 'bg-gray-800 text-white hover:bg-gray-700' : 'bg-gray-200 text-gray-900 hover:bg-gray-300'} md:py-4 md:text-lg md:px-10 transform hover:scale-105 transition-all duration-300`}
+                    >
+                        Back to Demo Menu
+                    </Link>
+                    <Link
+                        href="/"
+                        className={`px-8 py-3 text-center border border-transparent text-base font-medium rounded-md ${isDarkMode ? 'bg-green-500 text-white hover:bg-green-400' : 'bg-green-500 text-white hover:bg-green-600'} md:py-4 md:text-lg md:px-10 transform hover:scale-105 transition-all duration-300`}
+                    >
+                        Go to Homepage
+                    </Link>
+                </div>
+            </div>
+            <Footer />
         </div>
     );
 };
-
 export default ManageRoutes;

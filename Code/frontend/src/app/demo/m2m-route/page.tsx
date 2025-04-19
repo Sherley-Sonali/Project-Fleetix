@@ -26,8 +26,6 @@ const ManyToManyRouting: React.FC = () => {
     const [isSaving, setIsSaving] = useState<boolean>(false);
     const [saveError, setSaveError] = useState<string>('');
     const [saveSuccess, setSaveSuccess] = useState<string>('');
-    const [employeeIdsInput, setEmployeeIdsInput] = useState<string>("");
-    const [employeeDetails, setEmployeeDetails] = useState<any[]>([]);
 
     const [isDarkMode, setIsDarkMode] = useState<boolean>(false);
     const [destinations, setDestinations] = useState<{ address: string; pickups: string[] }[]>([
@@ -443,59 +441,37 @@ const ManyToManyRouting: React.FC = () => {
 
     // for auto-cab count
     // Function to calculate optimal number of cabs based on distance clustering
-
-    const calculateOptimalCabCount = (points: {lat: number, lon: number}[]) => {
-      console.log('hiii - opt');
-      if (points.length <= 1) {
-          console.log('[Cab Calculation] Single point or empty, returning 1 cab');
-          return 1;
-      }
-      
-      // Calculate distances between all points
-      const distances: number[] = [];
-      for (let i = 0; i < points.length; i++) {
-          for (let j = i + 1; j < points.length; j++) {
-              const dist = Math.sqrt(
-                  Math.pow(points[i].lat - points[j].lat, 2) + 
-                  Math.pow(points[i].lon - points[j].lon, 2)
-              );
-              distances.push(dist);
-          }
-      }
-      
-      // Sort distances to find median
-      distances.sort((a, b) => a - b);
-      const medianDistance = distances[Math.floor(distances.length / 2)];
+const calculateOptimalCabCount = (points: {lat: number, lon: number}[]) => {
+    if (points.length <= 1) return 1;
     
-      let cabCount: number;
-      if (medianDistance < 0.01) { // ~1km
-          cabCount = Math.max(1, Math.floor(points.length)/4);
-          console.log('[Cab Calculation] Close points (<1km median), cabs:', cabCount);
-      } else if (medianDistance < 0.03) { // ~3km
-          cabCount = Math.max(1, Math.floor(points.length)/4);
-          console.log('[Cab Calculation] Medium distance (<3km median), cabs:', cabCount);
-      } else {
-          cabCount = Math.min(points.length, Math.ceil(points.length));
-          console.log('[Cab Calculation] Far points (≥3km median), cabs:', cabCount);
-      }
-    
-      console.log('[Cab Calculation] Sample point coordinates:', {
-          firstPoint: points[0],
-          lastPoint: points[points.length - 1],
-          distanceBetweenFirstLast: Math.sqrt(
-              Math.pow(points[0].lat - points[points.length - 1].lat, 2) + 
-              Math.pow(points[0].lon - points[points.length - 1].lon, 2)
-          )
-      });
-    
-      return cabCount;
-    };
-    
-    const calculateRoute = async () => {
-        if (employeeDetails.length === 0) {
-            setError('Please load employee details first');
-            return;
+    // Calculate distances between all points
+    const distances: number[] = [];
+    for (let i = 0; i < points.length; i++) {
+        for (let j = i + 1; j < points.length; j++) {
+            const dist = Math.sqrt(
+                Math.pow(points[i].lat - points[j].lat, 2) + 
+                Math.pow(points[i].lon - points[j].lon, 2)
+            );
+            distances.push(dist);
         }
+    }
+    
+    // Sort distances to find median
+    distances.sort((a, b) => a - b);
+    const medianDistance = distances[Math.floor(distances.length / 2)];
+    
+    // If most points are close together (median distance < threshold), fewer cabs needed
+    // Adjust these thresholds based on your needs
+    if (medianDistance < 0.01) { // ~1km
+        return Math.max(1, Math.floor(points.length / 4), points.length);
+    } else if (medianDistance < 0.03) { // ~3km
+        return Math.max(1, Math.floor(points.length / 3));
+    } else {
+        return Math.min(points.length, Math.ceil(points.length / 2));
+    }
+};
+
+    const calculateRoute = async () => {
         if (destinations.some((dest) => !dest.address.trim())) {
             setError('Please enter all destination addresses');
             return;
@@ -534,10 +510,10 @@ const allPickups = destCoords.flatMap(dest =>
 
 // Calculate optimal number of cabs if auto-calculate is enabled
 let actualCabCount = numCabs;
-// if (autoCalculateCabs) {
+if (autoCalculateCabs) {
     actualCabCount = calculateOptimalCabCount(allPickups);
     setNumCabs(actualCabCount); // Update the UI with the calculated value
-// }
+}
 actualCabCount = Math.max(actualCabCount, Math.ceil(allPickups.length / 4));
 
 // Update the helper function to return only HH:MM format with whole minutes
@@ -778,627 +754,545 @@ if (!bounds.isEmpty) {
         }
     };
 
-
-    const fetchEmployeeDetails = async () => {
-        if (!employeeIdsInput.trim()) {
-          setError("Please enter employee IDs");
-          return;
+    const saveRouteToDatabase = async () => {
+        if (!routeInfo) {
+            setSaveError('No route to save');
+            return;
         }
-      
-        setIsLoading(true);
-        setError('');
-        setRouteInfo(null);
+        
+        if (employeeIds.length !== routeInfo.cabs.length) {
+            setSaveError(`Please provide exactly ${routeInfo.cabs.length} employee IDs (one for each cab)`);
+            return;
+        }
+    
+        setIsSaving(true);
+        setSaveError('');
+        setSaveSuccess('');
       
         try {
-          const token = localStorage.getItem('token');
-          if (!token) throw new Error('Authentication required');
-      
-          const ids = employeeIdsInput.split(',').map(id => id.trim());
-          const employeeData = await Promise.all(
-            ids.map(async (id) => {
-              const response = await fetch(`http://localhost:3001/employees/auth/employees/${id}`, {
-                headers: { 
-                  'Authorization': `Bearer ${token}`,
-                  'Content-Type': 'application/json'
-                }
-              });
-              
-              if (!response.ok) {
-                const errorData = await response.json();
-                throw new Error(errorData.message || `Failed to fetch employee ${id}`);
-              }
-              
-              return response.json();
-            })
-          );
-      
-          setEmployeeDetails(employeeData);
-          
-          // // Auto-set destinations and pickups
-          // const newDestinations = details.map(emp => ({
-          //   address: emp.dropLocation,
-          //   pickups: [emp.pickupLocation]
-          // }));
-          
-          // setDestinations(newDestinations);
-          // setNumCabs(details.length);
-      
-          const destinationsMap = new Map();
-          employeeData.forEach(emp => {
-            if (!destinationsMap.has(emp.dropLocation)) {
-              destinationsMap.set(emp.dropLocation, {
-                address: emp.dropLocation,
-                pickups: []
-              });
-            }
-            destinationsMap.get(emp.dropLocation).pickups.push(emp.pickupLocation);
-          });
-      
-          // Convert to array format expected by your routing system
-          const newDestinations = Array.from(destinationsMap.values());
-          setDestinations(newDestinations);
-          
-          // Auto-calculate number of cabs needed based on pickups
-          const totalPickups = employeeData.length;
-          setNumCabs(Math.ceil(totalPickups / 4)); // Assuming 4 pickups per cab max
-
-        } catch (error: any) {
-          console.error('Error fetching employee details:', error);
-          setError(error.message || 'Failed to fetch employee details. Please check the IDs and try again.');
-        } finally {
-          setIsLoading(false);
-        }
-      };
-
-// const saveRouteToDatabase = async () => {
-//     if (!routeInfo || employeeDetails.length === 0) {
-//         setSaveError('No route or employee data to save');
-//         return;
-//     }
+            const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+            if (!token) throw new Error('Authentication required');
     
-//     setIsSaving(true);
-//     setSaveError('');
-//     setSaveSuccess('');
-  
-//     try {
-//         const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
-//         if (!token) throw new Error('Authentication required');
-
-//         const routeGroupId = uuidv4();
-//         const now = new Date();
-//         const currentDate = now.toISOString().split('T')[0];
-
-//         const savePromises = routeInfo.cabs.map(async (cab, cabIndex) => {
-//             const employee = employeeDetails[cabIndex];
-//             if (!employee) throw new Error(`Missing employee data for cab ${cab.id}`);
-
-//             return Promise.all(cab.routes.map(async (route) => {
-//                 const routeEndTime = new Date(now.getTime() + route.duration * 60 * 1000);
-                
-//                 const routeData = {
-//                     routeId: uuidv4(),
-//                     routeGroupId: routeGroupId,
-//                     startTime: now.toISOString(),
-//                     endTime: routeEndTime.toISOString(),
-//                     date: currentDate,
-//                     source: employee.pickupLocation,
-//                     destination: employee.dropLocation,
-//                     totalDistance: route.distance,
-//                     estimatedTime: route.duration,
-//                     employeeIds: [employee.userId],
-//                     assignedDriverId: null,
-//                     restTime: 15.0,
-//                     shiftStartTime: employee.shiftStartTime,
-//                     shiftEndTime: employee.shiftEndTime,
-//                     routeDetails: JSON.stringify({
-//                         optimizedPickups: route.pickups,
-//                         waypoints: route.pickups.map(p => p.address),
-//                         employeeDetails: {
-//                             pickupLocation: employee.pickupLocation,
-//                             dropLocation: employee.dropLocation,
-//                             shiftTimes: {
-//                                 start: employee.shiftStartTime,
-//                                 end: employee.shiftEndTime
-//                             }
-//                         }
-//                     })
-//                 };
-
-//                 const response = await fetch('http://localhost:3001/auth/save-route', {
-//                     method: 'POST',
-//                     headers: {
-//                         'Content-Type': 'application/json',
-//                         'Authorization': `Bearer ${token}`
-//                     },
-//                     body: JSON.stringify(routeData)
-//                 });
-
-//                 if (!response.ok) {
-//                     const errorData = await response.json();
-//                     throw new Error(errorData.message || `Failed to save route for cab ${cab.id}`);
-//                 }
-//                 const result = await response.json();
-                
-//                 // Check if driver was assigned
-//                 if (!result.driverId && result.warning) {
-//                     console.warn(`Route saved but no driver assigned: ${result.warning}`);
-//                 }
-                
-//                 return result;
-//             }));
-//         });
-
-//         const results = await Promise.all(savePromises);
-//         const successfulSaves = results.flat().filter(r => r !== null).length;
-//     // Check if any routes didn't get drivers
-//     const routesWithoutDrivers = results.flat().filter(r => r && !r.driverId).length;
-        
-//     let successMessage = `Successfully saved ${successfulSaves} routes`;
-//     if (routesWithoutDrivers > 0) {
-//         successMessage += ` (${routesWithoutDrivers} without drivers due to availability)`;
-//     }
-
-//         setSaveSuccess(`Successfully saved ${successfulSaves} routes with employee data!`);
-//     } catch (error: any) {
-//         console.error('Error saving routes:', error);
-//         setSaveError(error.message || 'Failed to save some routes');
-//     } finally {
-//         setIsSaving(false);
-//     }
-// };
-
-const normalizeLocation = (location: string): string => {
-  if (!location) return '';
-  
-  return location
-      .trim()               // Remove leading/trailing whitespace
-      .toLowerCase()        // Convert to lowercase
-      .replace(/\s+/g, ' ') // Replace multiple spaces with single space
-      .replace(/[^a-z0-9\s]/g, '') // Remove special characters
-      .replace(/(^|\s)st(\s|$)/g, ' street ')  // Replace common abbreviations
-      .replace(/(^|\s)ave(\s|$)/g, ' avenue ')
-      .replace(/(^|\s)rd(\s|$)/g, ' road ')
-      .replace(/\bapt\b/g, 'apartment')
-      .replace(/\bblvd\b/g, 'boulevard');
-};
-
-const isLocationMatch = (a: string, b: string) => {
-  const normA = normalizeLocation(a);
-  const normB = normalizeLocation(b);
-  return normA.includes(normB) || normB.includes(normA);
-};
-
-const saveRouteToDatabase = async () => {
-  if (!routeInfo || employeeDetails.length === 0) {
-      setSaveError('No route or employee data to save');
-      return;
-  }
-
-  setIsSaving(true);
-  setSaveError('');
-  setSaveSuccess('');
-
-  try {
-      const token = localStorage.getItem('token');
-      if (!token) throw new Error('Authentication required');
-
-      // Debug logs (keep your existing ones)
-      console.log('All Employee Details:', employeeDetails);
-      
-      // Create pickup location mapping
-      const pickupMap = new Map<string, {ids: string[], original: string}>();
-      employeeDetails.forEach(emp => {
-          if (!emp.pickupLocation) {
-              console.warn(`Employee ${emp.userId} missing pickup location`);
-              return;
-          }
-          const normalized = normalizeLocation(emp.pickupLocation);
-          if (!pickupMap.has(normalized)) {
-              pickupMap.set(normalized, {
-                  ids: [],
-                  original: emp.pickupLocation
-              });
-          }
-          pickupMap.get(normalized)?.ids.push(emp.userId);
-      });
-
-      // Create a route group ID for all related routes
-      const routeGroupId = uuidv4();
-      const now = new Date();
-      const currentDate = now.toISOString().split('T')[0];
-
-      // Track driver assignment status
-      let routesWithoutDrivers = 0;
-      let successfulSaves = 0;
-
-      const savePromises = routeInfo.cabs.map(cab => {
-          return Promise.all(cab.routes.map(async route => {
-              // Match employees to pickups (your existing logic)
-              const matchedEmployees = new Set<string>();
-              const usedPickups: string[] = [];
-
-              route.pickups.forEach(pickup => {
-                  const normalizedPickup = normalizeLocation(pickup.address);
-                  if (pickupMap.has(normalizedPickup)) {
-                      pickupMap.get(normalizedPickup)?.ids.forEach(id => matchedEmployees.add(id));
-                      usedPickups.push(pickupMap.get(normalizedPickup)?.original || pickup.address);
-                      return;
-                  }
-                  for (const [storedPickup, data] of pickupMap.entries()) {
-                      if (isLocationMatch(normalizedPickup, storedPickup)) {
-                          data.ids.forEach(id => matchedEmployees.add(id));
-                          usedPickups.push(data.original);
-                          break;
-                      }
-                  }
-              });
-
-              if (matchedEmployees.size === 0) {
-                  console.warn('No employees matched for pickups:', route.pickups);
-                  return null;
-              }
-
-              // Calculate route end time
-              const routeEndTime = new Date(now.getTime() + route.duration * 60000);
-
-              // Prepare route data with driver assignment fields
-              const routeData = {
-                  routeId: uuidv4(),
-                  routeGroupId: routeGroupId,
-                  startTime: now.toISOString(),
-                  endTime: routeEndTime.toISOString(),
-                  date: currentDate,
-                  source: [...new Set(usedPickups)].join(';'),
-                  destination: route.destination,
-                  totalDistance: parseFloat(route.distance.toFixed(2)),
-                  estimatedTime: Math.round(route.duration),
-                  employeeIds: Array.from(matchedEmployees),
-                  assignedDriverId: null, // Will be set by backend
-                  restTime: 15.0,
-                  shiftStartTime: getEarliestShiftStart(Array.from(matchedEmployees), employeeDetails),
-                  shiftEndTime: getLatestShiftEnd(Array.from(matchedEmployees), employeeDetails),
-                  routeDetails: JSON.stringify({
-                      optimizedPickups: route.pickups,
-                      employees: Array.from(matchedEmployees).map(id => {
-                          const emp = employeeDetails.find(e => e.userId === id);
-                          return {
-                              userId: id,
-                              name: emp?.user?.name || 'Unknown',
-                              pickup: emp?.pickupLocation,
-                              drop: emp?.dropLocation,
-                              shift: {
-                                  start: emp?.shiftStartTime,
-                                  end: emp?.shiftEndTime
-                              }
-                          };
-                      })
-                  })
-              };
-
-              const response = await fetch('http://localhost:3001/auth/save-route', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${token}`
-                },
-                body: JSON.stringify(routeData)
+            const routeGroupId = uuidv4();
+            const now = new Date();
+            const currentDate = now.toISOString().split('T')[0];
+    
+            // Save each cab's route with employee data
+            const savePromises = routeInfo.cabs.map(async (cab, cabIndex) => {
+                const employeeId = employeeIds[cabIndex];
+                if (!employeeId) throw new Error(`Missing employee ID for cab ${cab.id}`);
+    
+                return Promise.all(cab.routes.map(async (route) => {
+                    if (!route) return null;
+    
+                    const routeEndTime = new Date(now.getTime() + route.duration * 60 * 1000);
+                    
+                    const routeData = {
+                        routeId: uuidv4(),
+                        // routeGroupId: routeGroupId,
+                        startTime: now.toISOString(),
+                        endTime: routeEndTime.toISOString(),
+                        date: currentDate,
+                        source: route.pickups[0]?.address || 'Multiple Pickups',
+                        destination: route.destination,
+                        totalDistance: route.distance,
+                        estimatedTime: route.duration,
+                        employeeIds: [employeeId],
+                        assignedDriverId: null,
+                        restTime: 15.0,
+                        routeDetails: JSON.stringify({
+                            cabId: cab.id,
+                            color: cab.color,
+                            allPickups: route.pickups.map(p => ({
+                                address: p.address,
+                                readyTime: p.readyTime,
+                                pickupTime: p.pickupTime,
+                                coordinates: p.coordinates
+                            })),
+                            waypoints: route.pickups.map(p => p.address)
+                        })
+                    };
+    
+                    const response = await fetch('http://localhost:3001/auth/save-route', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Authorization': `Bearer ${token}`
+                        },
+                        body: JSON.stringify(routeData)
+                    });
+    
+                    if (!response.ok) {
+                        const errorData = await response.json();
+                        throw new Error(errorData.message || `Failed to save route for cab ${cab.id}`);
+                    }
+    
+                    return response.json();
+                }));
             });
-            
-              if (!response.ok) {
-                  const error = await response.json();
-                  throw new Error(error.message || 'Route save failed');
-              }
+    
+            const results = await Promise.all(savePromises);
+            const successfulSaves = results.flat().filter(r => r !== null).length;
+        
+            setSaveSuccess(`Successfully saved ${successfulSaves} routes across ${routeInfo.cabs.length} cabs!`);
+        } catch (error: any) {
+            console.error('Error saving routes:', error);
+            setSaveError(error.message || 'Failed to save some routes');
+        } finally {
+            setIsSaving(false);
+        }
+    };
+    return (
+        <div className={`min-h-screen ${isDarkMode ? 'bg-gray-900' : 'bg-gray-50'} transition-colors duration-300`}>
+            {/* Navbar */}
+            <nav className={`${isDarkMode ? 'bg-gray-800' : 'bg-white'} shadow-md transition-colors duration-300`}>
+                <Navbar isDarkMode={isDarkMode} toggleTheme={toggleTheme} />
 
-              const result = await response.json();
-              successfulSaves++;
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                    <div className="flex justify-between h-16">
+                        <div className="flex items-center">
+                            <Link href="/" className={`flex items-center font-bold text-xl ${isDarkMode ? 'text-white' : 'text-gray-900'} transition-colors duration-300`}>
+                                <Navigation className="text-green-500 mr-2" />
+                                FleetRouter
+                            </Link>
+                        </div>
+                        <div className="flex items-center">
+                            <button
+                                onClick={toggleTheme}
+                                className={`p-2 rounded-full ${isDarkMode ? 'text-gray-300 hover:text-white' : 'text-gray-600 hover:text-gray-900'} focus:outline-none transition-colors duration-300`}
+                                aria-label="Toggle dark mode"
+                            >
+                                {isDarkMode ? <Sun size={20} /> : <Moon size={20} />}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </nav>
 
-              // Check driver assignment
-              if (!result.driverId) {
-                  routesWithoutDrivers++;
-                  console.warn(`Route saved but no driver assigned for route ${result.routeId}`);
-              }
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+                <div className="text-center mb-12">
+                    <h1 className={`text-4xl sm:text-5xl font-bold ${isDarkMode ? 'text-white' : 'text-gray-900'} mb-6 transition-colors duration-300`}>
+                        Many-to-Many
+                        <span className="text-green-500"> Route Planner</span>
+                    </h1>
+                    <p className={`text-lg ${isDarkMode ? 'text-gray-300' : 'text-gray-600'} max-w-2xl mx-auto mb-8 transition-colors duration-300`}>
+                        Calculate the optimal route for multiple cabs from pickup locations to multiple destinations
+                    </p>
+                </div>
 
-              return result;
-          }));
-      });
+                <div className={`${isDarkMode ? 'bg-gray-800' : 'bg-white'} rounded-xl p-6 shadow-lg transition-colors duration-300`}>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+                        <div className="md:col-span-2">
+                            <div className="space-y-4">
+                                <div>
+                                    <div className="flex justify-between items-center mb-2">
+                                        <label className={`font-medium ${isDarkMode ? 'text-white' : 'text-gray-700'}`}>
+                                            <Globe className="inline-block mr-2 text-green-500" size={20} />
+                                            Destination Addresses
+                                        </label>
+                                        <button
+                                            onClick={addDestination}
+                                            className="text-green-500 hover:text-green-700 font-medium"
+                                            type="button"
+                                        >
+                                            + Add Destination
+                                        </button>
+                                    </div>
 
-      const results = (await Promise.all(savePromises)).flat().filter(Boolean);
-      
-      if (results.length === 0) {
-          throw new Error('No routes saved - check if employee pickup locations match route pickups');
-      }
+                                    <div className="space-y-3">
+                                        {destinations.map((destination, destIndex) => (
+                                            <div key={destIndex} className="space-y-3">
+                                                <div className="flex items-center gap-2">
+                                                    <div className="flex-grow">
+                                                        <div className="flex items-center">
+                                                            <span className="bg-green-500 text-white w-6 h-6 flex items-center justify-center rounded-full mr-2 flex-shrink-0 text-sm">
+                                                                D{destIndex + 1}
+                                                            </span>
+                                                            <input
+                                                                type="text"
+                                                                value={destination.address}
+                                                                onChange={(e) => updateDestination(destIndex, e.target.value)}
+                                                                placeholder={`Destination ${destIndex + 1}`}
+                                                                className={`w-full p-3 border ${isDarkMode ? 'border-gray-700 bg-gray-900 text-white' : 'border-gray-300 bg-white text-gray-900'} rounded-md focus:ring-2 focus:ring-green-500 focus:border-transparent transition-colors duration-300`}
+                                                            />
+                                                        </div>
+                                                    </div>
+                                                    {destinations.length > 1 && (
+                                                        <button
+                                                            onClick={() => removeDestination(destIndex)}
+                                                            className="p-2 text-red-500 hover:text-red-700"
+                                                            aria-label="Remove destination"
+                                                        >
+                                                            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                                            </svg>
+                                                        </button>
+                                                    )}
+                                                </div>
 
-      // Prepare success message with driver assignment info
-      let successMessage = `Successfully saved ${successfulSaves} routes!`;
-      if (routesWithoutDrivers > 0) {
-          successMessage += ` (${routesWithoutDrivers} routes without assigned drivers)`;
-      }
+                                                <div className="space-y-3">
+                                                    <div className="flex justify-between items-center mb-2">
+                                                        <label className={`font-medium ${isDarkMode ? 'text-white' : 'text-gray-700'}`}>
+                                                            <Users className="inline-block mr-2 text-blue-500" size={20} />
+                                                            Pickup Locations for Destination {destIndex + 1}
+                                                        </label>
+                                                        <button
+                                                            onClick={() => addPickupLocation(destIndex)}
+                                                            className="text-blue-500 hover:text-blue-700 font-medium"
+                                                            type="button"
+                                                        >
+                                                            + Add Pickup
+                                                        </button>
+                                                    </div>
 
-      setSaveSuccess(successMessage);
-      if (results.length < routeInfo.cabs.length) {
-          setSaveError(`${routeInfo.cabs.length - results.length} routes had no matching employees`);
-      }
-  } catch (error: any) {
-      console.error('Route save error:', error);
-      setSaveError(error.message || 'Failed to save routes');
-  } finally {
-      setIsSaving(false);
-  }
-};
+                                                    {destination.pickups.map((pickup, pickupIndex) => (
+                                                        <div key={pickupIndex} className="flex items-center gap-2">
+                                                            <div className="flex-grow">
+                                                                <div className="flex items-center">
+                                                                    <span className="bg-blue-500 text-white w-6 h-6 flex items-center justify-center rounded-full mr-2 flex-shrink-0 text-sm">
+                                                                        {pickupIndex + 1}
+                                                                    </span>
+                                                                    <input
+                                                                        type="text"
+                                                                        value={pickup}
+                                                                        onChange={(e) => updatePickupLocation(destIndex, pickupIndex, e.target.value)}
+                                                                        placeholder={`Pickup location ${pickupIndex + 1}`}
+                                                                        className={`w-full p-3 border ${isDarkMode ? 'border-gray-700 bg-gray-900 text-white' : 'border-gray-300 bg-white text-gray-900'} rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors duration-300`}
+                                                                    />
+                                                                </div>
+                                                            </div>
+                                                            {destination.pickups.length > 1 && (
+                                                                <button
+                                                                    onClick={() => removePickupLocation(destIndex, pickupIndex)}
+                                                                    className="p-2 text-red-500 hover:text-red-700"
+                                                                    aria-label="Remove pickup"
+                                                                >
+                                                                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                                                    </svg>
+                                                                </button>
+                                                            )}
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
 
-// Helper functions for shift times
-const getEarliestShiftStart = (employeeIds: string[], allEmployees: any[]) => {
-  return employeeIds.reduce((earliest, id) => {
-      const emp = allEmployees.find(e => e.userId === id);
-      return emp?.shiftStartTime && (!earliest || emp.shiftStartTime < earliest) 
-          ? emp.shiftStartTime 
-          : earliest;
-  }, null);
-};
-
-const getLatestShiftEnd = (employeeIds: string[], allEmployees: any[]) => {
-  return employeeIds.reduce((latest, id) => {
-      const emp = allEmployees.find(e => e.userId === id);
-      return emp?.shiftEndTime && (!latest || emp.shiftEndTime > latest) 
-          ? emp.shiftEndTime 
-          : latest;
-  }, null);
-};
-return (
-    <div className={`min-h-screen ${isDarkMode ? 'bg-gray-900' : 'bg-gray-50'} transition-colors duration-300`}>
-      {/* Navbar */}
-      <nav className={`${isDarkMode ? 'bg-gray-800' : 'bg-white'} shadow-md transition-colors duration-300`}>
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between h-16">
-            <div className="flex items-center">
-              <Link href="/" className={`flex items-center font-bold text-xl ${isDarkMode ? 'text-white' : 'text-gray-900'} transition-colors duration-300`}>
-                <Navigation className="text-green-500 mr-2" />
-                FleetRouter
-              </Link>
-            </div>
-            <div className="flex items-center">
-              <button
-                onClick={toggleTheme}
-                className={`p-2 rounded-full ${isDarkMode ? 'text-gray-300 hover:text-white' : 'text-gray-600 hover:text-gray-900'} focus:outline-none transition-colors duration-300`}
-                aria-label="Toggle dark mode"
-              >
-                {isDarkMode ? <Sun size={20} /> : <Moon size={20} />}
-              </button>
-            </div>
-          </div>
+                                <div>
+    <div className="flex items-center justify-between mb-2">
+        <label className={`block font-medium ${isDarkMode ? 'text-white' : 'text-gray-700'}`}>
+            <Users className="inline-block mr-2 text-blue-500" size={20} />
+            Number of Cabs
+        </label>
+        <div className="flex items-center">
+    <label htmlFor="autoCalculateCabs" className="flex items-center cursor-pointer">
+        <div className="relative">
+            <input
+                type="checkbox"
+                id="autoCalculateCabs"
+                checked={autoCalculateCabs}
+                onChange={(e) => {
+                    setAutoCalculateCabs(e.target.checked);
+                    if (e.target.checked) setNumCabs(1);
+                }}
+                className="sr-only"
+            />
+            <div className={`block w-10 h-6 rounded-full ${autoCalculateCabs ? 'bg-green-500' : 'bg-gray-400'}`}></div>
+            <div className={`dot absolute left-1 top-1 bg-white w-4 h-4 rounded-full transition ${autoCalculateCabs ? 'transform translate-x-4' : ''}`}></div>
         </div>
-      </nav>
-  
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        <div className="text-center mb-12">
-          <h1 className={`text-4xl sm:text-5xl font-bold ${isDarkMode ? 'text-white' : 'text-gray-900'} mb-6 transition-colors duration-300`}>
-            Employee Route Planner
-            <span className="text-green-500"> (Auto-Configured)</span>
-          </h1>
-          <p className={`text-lg ${isDarkMode ? 'text-gray-300' : 'text-gray-600'} max-w-2xl mx-auto mb-8 transition-colors duration-300`}>
-            Calculate optimal routes automatically based on employee data
-          </p>
+        <div className={`ml-2 font-medium ${autoCalculateCabs ? 'text-green-500' : isDarkMode ? 'text-gray-300' : 'text-gray-600'}`}>
+            Auto Calculate
         </div>
-  
-        <div className={`${isDarkMode ? 'bg-gray-800' : 'bg-white'} rounded-xl p-6 shadow-lg transition-colors duration-300`}>
-          {/* Employee Input Section */}
-          <div className="space-y-6">
-            <div>
-              <label className={`block font-medium ${isDarkMode ? 'text-white' : 'text-gray-700'} mb-2`}>
-                <Users className="inline-block mr-2 text-blue-500" size={20} />
-                Employee IDs (comma separated)
-              </label>
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  value={employeeIdsInput}
-                  onChange={(e) => setEmployeeIdsInput(e.target.value)}
-                  placeholder="e.g. emp1, emp2, emp3"
-                  className={`flex-1 p-3 border ${isDarkMode ? 'border-gray-700 bg-gray-900 text-white' : 'border-gray-300 bg-white text-gray-900'} rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors duration-300`}
-                />
-                <button
-                  onClick={fetchEmployeeDetails}
-                  disabled={isLoading}
-                  className={`px-4 py-3 ${isLoading ? 'bg-gray-400' : isDarkMode ? 'bg-blue-500 hover:bg-blue-400' : 'bg-blue-500 hover:bg-blue-600'} text-white rounded-md transition-all duration-300`}
-                >
-                  {isLoading ? 'Loading...' : 'Load Employees'}
-                </button>
-              </div>
-              <p className={`text-sm mt-1 ${isDarkMode ? 'text-gray-400' : 'text-gray-500'}`}>
-                Enter comma-separated employee IDs to automatically configure routes
-              </p>
-            </div>
-  
-            {/* Time Input */}
-            <div className="mb-4">
-              <label className={`block font-medium ${isDarkMode ? 'text-white' : 'text-gray-700'} mb-2`}>
-                <Clock className="inline-block mr-2 text-green-500" size={20} />
-                Destination Arrival Time
-              </label>
-              <input
-                type="time"
-                value={endTime}
-                onChange={(e) => setEndTime(e.target.value)}
-                className={`w-full p-3 border ${isDarkMode ? 'border-gray-700 bg-gray-900 text-white' : 'border-gray-300 bg-white text-gray-900'} rounded-md focus:ring-2 focus:ring-green-500 focus:border-transparent transition-colors duration-300`}
-              />
-            </div>
-  
-            {/* Calculate Button */}
-            <div className="mt-6">
-              <button
-                onClick={calculateRoute}
-                disabled={isLoading || employeeDetails.length === 0}
-                className={`w-full px-6 py-3 ${(isLoading || employeeDetails.length === 0) ? 'bg-gray-400' : isDarkMode ? 'bg-green-500 hover:bg-green-400' : 'bg-green-500 hover:bg-green-600'} text-white rounded-md transition-all duration-300`}
-              >
-                {isLoading ? 'Calculating...' : 'Calculate Route'}
-              </button>
-            </div>
-  
-            {error && (
-              <div className="mt-4 p-3 bg-red-100 border border-red-200 text-red-700 rounded-md flex items-start gap-2">
-                <AlertCircle size={20} className="flex-shrink-0 mt-0.5" />
-                <span>{error}</span>
-              </div>
-            )}
-          </div>
-  
-          {/* Results Section */}
-          {routeInfo && (
-            <div className={`mt-6 ${isDarkMode ? 'bg-gray-700' : 'bg-gray-50'} rounded-xl p-6 shadow-md`}>
-              <h3 className={`text-xl font-bold mb-4 ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>
-                <Navigation className="inline-block mr-2 text-green-500" />
-                Route Summary
-              </h3>
-              
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-                <div className={`p-4 rounded-lg shadow-sm ${isDarkMode ? 'bg-gray-800' : 'bg-white'}`}>
-                  <div className="flex items-center">
+    </label>
+</div>
+    </div>
+    <input
+        type="number"
+        value={numCabs}
+        onChange={(e) => {
+            const parsed = parseInt(e.target.value, 10);
+            const value = e.target.value;
+            if (value === '') {
+                setNumCabs(1);
+                return;
+            }
+            setNumCabs(Number.isNaN(parsed) ? 1 : Math.max(1, parsed));
+        }}
+        onBlur={(e) => {
+            if (e.target.value === '' || parseInt(e.target.value) < 1) {
+                setNumCabs(1);
+            }
+        }}
+        min="1"
+        disabled={autoCalculateCabs}
+        className={`w-full p-3 border ${isDarkMode ? 'border-gray-700 bg-gray-900 text-white' : 'border-gray-300 bg-white text-gray-900'} rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors duration-300 ${autoCalculateCabs ? 'opacity-50 cursor-not-allowed' : ''}`}
+    />
+     <p className={`text-sm mt-1 ${isDarkMode ? 'text-gray-400' : 'text-gray-500'}`}>
+        Each cab serves up to 4 pickups. {autoCalculateCabs && "Auto-calculated cabs enforce this limit."}
+    </p>
+</div>
+                            </div>
+                            <div className="mb-4">
+    <label className={`block font-medium ${isDarkMode ? 'text-white' : 'text-gray-700'} mb-2`}>
+        <Clock className="inline-block mr-2 text-green-500" size={20} />
+        Destination Arrival Time
+    </label>
+    <input
+        type="time"
+        value={endTime}
+        onChange={(e) => setEndTime(e.target.value)}
+        className={`w-full p-3 border ${isDarkMode ? 'border-gray-700 bg-gray-900 text-white' : 'border-gray-300 bg-white text-gray-900'} rounded-md focus:ring-2 focus:ring-green-500 focus:border-transparent transition-colors duration-300`}
+    />
+    <p className={`text-sm mt-1 ${isDarkMode ? 'text-gray-400' : 'text-gray-500'}`}>
+        This is the time all cabs should arrive at their destinations
+    </p>
+</div>
+                            <div className="mt-6">
+                                <button
+                                    onClick={calculateRoute}
+                                    disabled={isLoading}
+                                    className={`w-full px-6 py-3 ${isDarkMode ? 'bg-green-500 hover:bg-green-400' : 'bg-green-500 hover:bg-green-600'} text-white rounded-md transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-opacity-50 flex items-center justify-center`}
+                                >
+                                    {isLoading ? (
+                                        <svg className="animate-spin -ml-1 mr-2 h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                                            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                        </svg>
+                                    ) : null}
+                                    {isLoading ? 'Calculating...' : 'Calculate Route'}
+                                </button>
+                            </div>
+
+                            {error && (
+                                <div className="mt-4 p-3 bg-red-100 border border-red-200 text-red-700 rounded-md flex items-start gap-2">
+                                    <AlertCircle size={20} className="flex-shrink-0 mt-0.5" />
+                                    <span>{error}</span>
+                                </div>
+                            )}
+
+{routeInfo && (
+    
+    <div className={`mt-6 ${isDarkMode ? 'bg-gray-700' : 'bg-gray-50'} rounded-xl p-6 shadow-md`}>
+        <h3 className={`text-xl font-bold mb-4 ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>
+            <Navigation className="inline-block mr-2 text-green-500" />
+            Route Summary
+        </h3>
+        
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+            <div className={`p-4 rounded-lg shadow-sm ${isDarkMode ? 'bg-gray-800' : 'bg-white'}`}>
+                <div className="flex items-center">
                     <Clock className="text-green-500 mr-2" size={18} />
                     <span className={`text-sm ${isDarkMode ? 'text-gray-300' : 'text-gray-500'}`}>Total Duration</span>
-                  </div>
-                  <p className={`text-2xl font-bold mt-1 ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>
-                    {routeInfo.totalDuration} min
-                  </p>
                 </div>
-                <div className={`p-4 rounded-lg shadow-sm ${isDarkMode ? 'bg-gray-800' : 'bg-white'}`}>
-                  <div className="flex items-center">
+                <p className={`text-2xl font-bold mt-1 ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>
+                    {routeInfo.totalDuration} min
+                </p>
+            </div>
+            <div className={`p-4 rounded-lg shadow-sm ${isDarkMode ? 'bg-gray-800' : 'bg-white'}`}>
+                <div className="flex items-center">
                     <MapPin className="text-green-500 mr-2" size={18} />
                     <span className={`text-sm ${isDarkMode ? 'text-gray-300' : 'text-gray-500'}`}>Total Distance</span>
-                  </div>
-                  <p className={`text-2xl font-bold mt-1 ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>
-                    {routeInfo.totalDistance} km
-                  </p>
                 </div>
-                <div className={`p-4 rounded-lg shadow-sm ${isDarkMode ? 'bg-gray-800' : 'bg-white'}`}>
-                  <div className="flex items-center">
+                <p className={`text-2xl font-bold mt-1 ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>
+                    {routeInfo.totalDistance} km
+                </p>
+            </div>
+            <div className={`p-4 rounded-lg shadow-sm ${isDarkMode ? 'bg-gray-800' : 'bg-white'}`}>
+                <div className="flex items-center">
                     <Users className="text-blue-500 mr-2" size={18} />
                     <span className={`text-sm ${isDarkMode ? 'text-gray-300' : 'text-gray-500'}`}>Number of Cabs</span>
-                  </div>
-                  <p className={`text-2xl font-bold mt-1 ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>
-                    {routeInfo.cabs.length}
-                  </p>
                 </div>
-              </div>
-  
-              <h4 className={`text-lg font-semibold mb-4 ${isDarkMode ? 'text-white' : 'text-gray-800'}`}>
-                <Car className="inline-block mr-2" size={18} />
-                Cab Assignments
-              </h4>
-  
-              <div className="space-y-4">
-                {routeInfo.cabs.map((cab) => (
-                  <div 
+                <p className={`text-2xl font-bold mt-1 ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>
+                    {numCabs}
+                    {autoCalculateCabs && (
+                        <span className="text-xs ml-2 px-2 py-1 bg-green-100 text-green-800 rounded-full">
+                            Auto-calculated
+                        </span>
+                    )}
+                </p>
+            </div>
+        </div>
+        <div className="mt-4">
+            <label className={`block font-medium ${isDarkMode ? 'text-white' : 'text-gray-700'} mb-2`}>
+                Employee IDs (comma-separated, one per cab)
+            </label>
+            <input
+                type="text"
+                value={employeeIds.join(', ')}
+                onChange={(e) => setEmployeeIds(e.target.value.split(',').map(id => id.trim()))}
+                className={`w-full p-3 border ${isDarkMode ? 'border-gray-700 bg-gray-900 text-white' : 'border-gray-300 bg-white text-gray-900'} rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors duration-300`}
+                placeholder="e.g. emp1, emp2, emp3"
+            />
+            </div>
+
+        <h4 className={`text-lg font-semibold mb-4 ${isDarkMode ? 'text-white' : 'text-gray-800'}`}>
+            <Car className="inline-block mr-2" size={18} />
+            Cab Assignments
+        </h4>
+        <div className="mt-6">
+    <button
+      onClick={saveRouteToDatabase}
+      disabled={isSaving}
+      className={`w-full px-6 py-3 ${
+        isDarkMode 
+          ? 'bg-blue-500 hover:bg-blue-400' 
+          : 'bg-blue-500 hover:bg-blue-600'
+      } text-white rounded-md transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-opacity-50 flex items-center justify-center`}
+    >
+      {isSaving ? (
+        <>
+          <svg 
+            className="animate-spin -ml-1 mr-2 h-4 w-4 text-white" 
+            xmlns="http://www.w3.org/2000/svg" 
+            fill="none" 
+            viewBox="0 0 24 24"
+          >
+            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+          </svg>
+          Saving...
+        </>
+      ) : 'Save Route to Database'}
+    </button>
+
+    {saveError && (
+      <div className="mt-4 p-3 bg-red-100 border border-red-200 text-red-700 rounded-md flex items-start gap-2">
+        <AlertCircle size={20} className="flex-shrink-0 mt-0.5" />
+        <span>{saveError}</span>
+      </div>
+    )}
+
+    {saveSuccess && (
+      <div className="mt-4 p-3 bg-green-100 border border-green-200 text-green-700 rounded-md flex items-start gap-2">
+        <CheckCircle size={20} className="flex-shrink-0 mt-0.5" />
+        <span>{saveSuccess}</span>
+      </div>
+    )}
+  </div>
+)}
+        <div className="space-y-4">
+            {routeInfo.cabs.map((cab) => (
+                <div 
                     key={cab.id} 
                     className={`p-4 rounded-lg border-l-4 shadow-sm ${isDarkMode ? 'bg-gray-800' : 'bg-white'}`}
                     style={{ borderLeftColor: cab.color }}
-                  >
-                    <div className="flex justify-between items-center mb-2">
-                      <h5 className={`font-semibold ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>
-                        <span style={{ color: cab.color }}>Cab {cab.id}</span>
-                      </h5>
-                      <div className="flex gap-2">
-                        <span className={`px-2 py-1 rounded text-xs font-medium ${isDarkMode ? 'bg-gray-700 text-gray-200' : 'bg-gray-100 text-gray-800'}`}>
-                          {cab.totalDuration} min
-                        </span>
-                        <span className={`px-2 py-1 rounded text-xs font-medium ${isDarkMode ? 'bg-gray-700 text-gray-200' : 'bg-gray-100 text-gray-800'}`}>
-                          {cab.totalDistance} km
-                        </span>
-                      </div>
-                    </div>
-  
-                    <div className="space-y-3">
-                      {cab.routes.map((route, idx) => (
-                        <div key={idx} className="ml-2">
-                          <div className="flex items-center">
-                            <MapPin className="flex-shrink-0 text-green-500 mr-2" size={16} />
-                            <span className={`font-medium ${isDarkMode ? 'text-gray-300' : 'text-gray-600'}`}>
-                              To: {route.destination} ({route.duration} min, {route.distance} km)
-                            </span>
-                          </div>
-                          <ol className="mt-1 ml-6 space-y-2">
-                            {route.pickups.map((pickup) => (
-                              <li 
-                                key={pickup.order} 
-                                className={`flex items-start ${isDarkMode ? 'text-gray-300' : 'text-gray-600'}`}
-                              >
-                                <span className="inline-flex items-center justify-center bg-blue-500 text-white text-xs w-5 h-5 rounded-full mr-2 mt-0.5">
-                                  {pickup.order}
-                                </span>
-                                <div className="flex-1">
-                                  <div className="font-medium">{pickup.address}</div>
-                                  <div className="flex items-center gap-3 mt-1">
-                                    <div className={`flex items-center ${isDarkMode ? 'text-green-300' : 'text-green-600'}`}>
-                                      <Clock className="mr-1" size={20} />
-                                      <span className="text-sm font-semibold">Pickup: {pickup.pickupTime}</span>
-                                    </div>
-                                    <div className={`flex items-center ${isDarkMode ? 'text-blue-300' : 'text-blue-600'}`}>
-                                      <AlertCircle className="mr-1" size={20} />
-                                      <span className="text-sm font-semibold">Ready by: {pickup.readyTime}</span>
-                                    </div>
-                                  </div>
-                                </div>
-                              </li>
-                            ))}
-                          </ol>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                ))}
-              </div>
-  
-              <div className="mt-6">
-                <button
-                  onClick={saveRouteToDatabase}
-                  disabled={isSaving}
-                  className={`w-full px-6 py-3 ${isDarkMode ? 'bg-blue-500 hover:bg-blue-400' : 'bg-blue-500 hover:bg-blue-600'} text-white rounded-md transition-all duration-300`}
                 >
-                  {isSaving ? 'Saving...' : 'Save Route to Database'}
-                </button>
-  
-                {saveError && (
-                  <div className="mt-4 p-3 bg-red-100 border border-red-200 text-red-700 rounded-md flex items-start gap-2">
-                    <AlertCircle size={20} className="flex-shrink-0 mt-0.5" />
-                    <span>{saveError}</span>
-                  </div>
-                )}
-  
-                {saveSuccess && (
-                  <div className="mt-4 p-3 bg-green-100 border border-green-200 text-green-700 rounded-md flex items-start gap-2">
-                    <CheckCircle size={20} className="flex-shrink-0 mt-0.5" />
-                    <span>{saveSuccess}</span>
-                  </div>
-                )}
-              </div>
+                    <div className="flex justify-between items-center mb-2">
+                        <h5 className={`font-semibold ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>
+                            <span style={{ color: cab.color }}>Cab {cab.id}</span>
+                        </h5>
+                        <span className={`px-2 py-1 rounded text-xs font-medium ${isDarkMode ? 'bg-gray-700 text-gray-200' : 'bg-gray-100 text-gray-800'}`}>
+                            {cab.totalDuration} min total
+                        </span>
+                        <span className={`px-2 py-1 rounded text-xs font-medium ${isDarkMode ? 'bg-gray-700 text-gray-200' : 'bg-gray-100 text-gray-800'}`}>
+                        {cab.totalDistance} km
+                    </span>
+                    </div>
+
+                    <div className="space-y-3">
+                        {cab.routes.map((route, idx) => (
+                            <div key={idx} className="ml-2">
+                                <div className="flex items-center">
+                                    <MapPin className="flex-shrink-0 text-green-500 mr-2" size={16} />
+                                    <span className={`font-medium ${isDarkMode ? 'text-gray-300' : 'text-gray-600'}`}>
+                                        To: {route.destination} ({route.duration} min, {route.distance} km)
+                                    </span>
+                                </div>
+                                <ol className="mt-1 ml-6 space-y-2">
+    {route.pickups.map((pickup) => (
+        <li 
+            key={pickup.order} 
+            className={`flex items-start ${isDarkMode ? 'text-gray-300' : 'text-gray-600'}`}
+        >
+            <span className="inline-flex items-center justify-center bg-blue-500 text-white text-xs w-5 h-5 rounded-full mr-2 mt-0.5">
+                {pickup.order}
+            </span>
+            <div className="flex-1">
+                <div className="font-medium">{pickup.address}</div>
+                <div className="flex items-center gap-3 mt-1">
+                    <div className={`flex items-center ${isDarkMode ? 'text-green-300' : 'text-green-600'}`}>
+                        <Clock className="mr-1" size={20} />
+                        <span className="text-sm font-semibold">Pickup: {pickup.pickupTime}</span>
+                    </div>
+                    <div className={`flex items-center ${isDarkMode ? 'text-blue-300' : 'text-blue-600'}`}>
+                        <AlertCircle className="mr-1" size={20} />
+                        <span className="text-sm font-semibold">Ready by: {pickup.readyTime}</span>
+                    </div>
+                </div>
             </div>
-          )}
-  
-          {/* Map Section */}
-          <div
-            ref={mapContainerRef}
-            className="w-full rounded-xl overflow-hidden border dark:border-gray-700 mt-6"
-            style={{ height: "500px" }}
-          />
+        </li>
+    ))}
+</ol>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            ))}
         </div>
-  
-        {/* Navigation Buttons */}
-        <div className="mt-20 flex flex-col sm:flex-row justify-center items-center gap-8">
-          <Link
-            href="/demo"
-            className={`px-8 py-3 text-center border border-transparent text-base font-medium rounded-md ${isDarkMode ? 'bg-gray-800 text-white hover:bg-gray-700' : 'bg-gray-200 text-gray-900 hover:bg-gray-300'} md:py-4 md:text-lg md:px-10 transform hover:scale-105 transition-all duration-300`}
-          >
-            Back to Demo Menu
-          </Link>
-          <Link
-            href="/"
-            className={`px-8 py-3 text-center border border-transparent text-base font-medium rounded-md ${isDarkMode ? 'bg-green-500 text-white hover:bg-green-400' : 'bg-green-500 text-white hover:bg-green-600'} md:py-4 md:text-lg md:px-10 transform hover:scale-105 transition-all duration-300`}
-          >
-            Go to Homepage
-          </Link>
-        </div>
-      </div>
-      <Footer />
     </div>
-  );
+)}
+                        </div>
+
+                        <div className="md:col-span-1">
+                            <div className={`p-4 ${isDarkMode ? 'bg-gray-700' : 'bg-gray-50'} rounded-md mb-4 max-w-md ml-auto`}>
+                                <h3 className={`text-lg font-medium mb-2 ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>How It Works</h3>
+                                <ol className={`list-decimal list-inside space-y-2 ${isDarkMode ? 'text-gray-300' : 'text-gray-600'}`}>
+                                    <li>Enter one or more destination addresses</li>
+                                    <li>Add pickup locations for each destination</li>
+                                    <li>Specify the number of cabs</li>
+                                    <li>Click "Calculate Route" to find the optimal paths</li>
+                                    <li>Review the routes on the map and summary details</li>
+                                </ol>
+                            </div>
+
+                            <div className={`p-4 ${isDarkMode ? 'bg-gray-700' : 'bg-gray-50'} rounded-md`}>
+                                <h3 className={`text-lg font-medium mb-2 ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>Map</h3>
+                                <div className="space-y-3">
+                                    <div className="flex items-center gap-2">
+                                        <div className="bg-blue-500 text-white w-6 h-6 flex items-center justify-center rounded-full text-sm">1</div>
+                                        <span className={isDarkMode ? 'text-gray-300' : 'text-gray-600'}>Pickup Location</span>
+                                    </div>
+                                    <div className="flex items-center gap-2">
+                                        <div className="bg-green-500 text-white w-6 h-6 flex items-center justify-center rounded-full text-sm">D</div>
+                                        <span className={isDarkMode ? 'text-gray-300' : 'text-gray-600'}>Destination</span>
+                                    </div>
+                                    <div className="flex items-center gap-2">
+                                        <div className="bg-blue-500 w-6 h-2 rounded"></div>
+                                        <span className={isDarkMode ? 'text-gray-300' : 'text-gray-600'}>Route Path</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div
+                        ref={mapContainerRef}
+                        className="w-full rounded-xl overflow-hidden border dark:border-gray-700 mt-6"
+                        style={{ height: "500px" }}
+                    />
+                </div>
+
+                {/* Navigation Buttons */}
+                <div className="mt-20 flex flex-col sm:flex-row justify-center items-center gap-8">
+                    <Link
+                        href="/demo"
+                        className={`px-8 py-3 text-center border border-transparent text-base font-medium rounded-md ${isDarkMode ? 'bg-gray-800 text-white hover:bg-gray-700' : 'bg-gray-200 text-gray-900 hover:bg-gray-300'} md:py-4 md:text-lg md:px-10 transform hover:scale-105 transition-all duration-300`}
+                    >
+                        Back to Demo Menu
+                    </Link>
+                    <Link
+                        href="/"
+                        className={`px-8 py-3 text-center border border-transparent text-base font-medium rounded-md ${isDarkMode ? 'bg-green-500 text-white hover:bg-green-400' : 'bg-green-500 text-white hover:bg-green-600'} md:py-4 md:text-lg md:px-10 transform hover:scale-105 transition-all duration-300`}
+                    >
+                        Go to Homepage
+                    </Link>
+                </div>
+            </div>
+            <Footer />
+        </div>
+    );
 };
+
 export default ManyToManyRouting;
