@@ -132,36 +132,88 @@ const [driverRoutes, setDriverRoutes] = useState<EmployeeRoute[]>([]);
     // API base URL from environment variable
     const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
 
-    const fetchDriverRoutes = async (driverId: string) => {
+    // const fetchDriverRoutes = async (driverId: string) => {
+    //     try {
+    //       setRouteLoading(true);
+    //       setRouteError('');
+    //       const response = await authAxios().get(`/drivers/${driverId}/routes`);
+    //       setDriverRoutes(response.data);
+    //     } catch (error: any) {
+    //       console.error('Error fetching driver routes:', error);
+    //       setRouteError(error.message || 'Failed to fetch driver routes');
+    //     } finally {
+    //       setRouteLoading(false);
+    //     }
+    //   };
+      const fetchDriverRoutes = async (driverId: string) => {
         try {
-          setRouteLoading(true);
-          setRouteError('');
-          const response = await authAxios().get(`/drivers/${driverId}/routes`);
-          setDriverRoutes(response.data);
+            setRouteLoading(true);
+            setRouteError('');
+            const response = await authAxios().get(`/drivers/${driverId}/routes`);
+            
+            // Transform the routes with proper date handling
+            const routesWithDates = response.data.map(route => ({
+                ...route,
+                // Convert string dates to Date objects with fallbacks
+                startTime: route.startTime ? new Date(route.startTime) : new Date(),
+                endTime: route.endTime ? new Date(route.endTime) : new Date(),
+                date: route.date ? new Date(route.date) : new Date(),
+                // Add fallback values if needed
+                totalDistance: route.totalDistance || 0,
+                estimatedTime: route.estimatedTime || 0
+            }));
+            
+            console.log('Processed routes:', routesWithDates);
+            setDriverRoutes(routesWithDates);
         } catch (error: any) {
-          console.error('Error fetching driver routes:', error);
-          setRouteError(error.message || 'Failed to fetch driver routes');
+            console.error('Error fetching driver routes:', error);
+            setRouteError(error.message || 'Failed to fetch driver routes');
         } finally {
-          setRouteLoading(false);
+            setRouteLoading(false);
         }
-      };
-      
+    };
 
 // Add these functions inside your ProfilePage component
-const fetchEmployeeRoutes = async (userId: string) => {
+// const fetchEmployeeRoutes = async (userId: string) => {
+//     try {
+//       setRouteLoading(true);
+//       setRouteError('');
+//       const response = await authAxios().get(`/employees/${userId}/routes`);
+//       setEmployeeRoutes(response.data);
+//     } catch (error: any) {
+//       console.error('Error fetching employee routes:', error);
+//       setRouteError(error.message || 'Failed to fetch routes');
+//     } finally {
+//       setRouteLoading(false);
+//     }
+//   };
+  const fetchEmployeeRoutes = async (userId: string) => {
     try {
-      setRouteLoading(true);
-      setRouteError('');
-      const response = await authAxios().get(`/employees/${userId}/routes`);
-      setEmployeeRoutes(response.data);
+        setRouteLoading(true);
+        setRouteError('');
+        const response = await authAxios().get(`/employees/${userId}/routes`);
+        
+        // Transform the routes with proper date handling
+        const routesWithDates = response.data.map(route => ({
+            ...route,
+            // Convert string dates to Date objects with fallbacks
+            startTime: route.startTime ? new Date(route.startTime) : new Date(),
+            endTime: route.endTime ? new Date(route.endTime) : new Date(),
+            date: route.date ? new Date(route.date) : new Date(),
+            // Add fallback values if needed
+            totalDistance: route.totalDistance || 0,
+            estimatedTime: route.estimatedTime || 0
+        }));
+        
+        console.log('Processed employee routes:', routesWithDates);
+        setEmployeeRoutes(routesWithDates);
     } catch (error: any) {
-      console.error('Error fetching employee routes:', error);
-      setRouteError(error.message || 'Failed to fetch routes');
+        console.error('Error fetching employee routes:', error);
+        setRouteError(error.message || 'Failed to fetch routes');
     } finally {
-      setRouteLoading(false);
+        setRouteLoading(false);
     }
-  };
-  
+};
   const geocodeAddress = async (address: string) => {
     const encodedAddress = encodeURIComponent(address);
     const url = `https://nominatim.openstreetmap.org/search?format=json&q=${encodedAddress}&limit=1`;
