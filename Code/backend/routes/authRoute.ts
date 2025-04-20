@@ -253,25 +253,37 @@ const saveRouteHandler: RequestHandler = async (req, res, next) => {
       route.restTime = parseFloat(restTime) || 0;
       route.assignedDriverId = assignedDriverId;
       route.routeDetails = routeDetails;
-
       await routeRepository.save(route);
-
-      res.status(201).json({
-          success: true,
+      // Then try to assign a driver
+      const driverAssignmentService = new DriverAssignmentService(); // Create instance here
+  
+      // Then try to assign a driver using the instance
+      const assignmentResult = await driverAssignmentService.assignDriverToRoute(route.routeId);
+      
+      if (!assignmentResult.success) {
+        console.warn(`Could not assign driver: ${assignmentResult.message}`);
+        // Still return success since the route was saved, just without a driver
+        return res.status(201).json({
+          message: "Route saved successfully but no driver assigned",
           routeId: route.routeId,
-          employeeCount: route.employeeIds.length,
-          distance: route.totalDistance,
-          duration: route.estimatedTime
+          warning: assignmentResult.message
+        });
+      }
+  
+      res.status(201).json({
+        message: "Route saved and driver assigned successfully",
+        routeId: route.routeId,
+        driverId: assignmentResult.driverId
       });
-
-  } catch (error: any) {
+    } catch (error: any) {
+      // 👉 Enhanced error logging here
       console.error("Error saving route:", error);
       res.status(500).json({
-          success: false,
-          message: "Failed to save route",
-          error: process.env.NODE_ENV === 'development' ? error.message : undefined
+        message: "Server error",
+        error: error.message,
+        stack: error.stack,
       });
-  }
+    }
 };
 
 const checkDriverAvailabilityHandler: RequestHandler = async (req, res) => {
