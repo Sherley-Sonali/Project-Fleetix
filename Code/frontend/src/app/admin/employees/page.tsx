@@ -3,7 +3,7 @@
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import { useState, useEffect } from 'react';
-import { UserCircle, Users, Car, Edit, Trash2, Clock, MapPin, AlertCircle, ChevronLeft } from 'lucide-react';
+import { Users, Car, AlertCircle, ChevronLeft } from 'lucide-react';
 import axios from 'axios';
 import Link from 'next/link';
 import EmployeePanel from '@/components/admin/EmployeePanel';
