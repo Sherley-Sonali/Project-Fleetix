@@ -157,11 +157,10 @@ const EmployeePanel: React.FC<EmployeePanelProps> = ({
                             <button
                                 type="button"
                                 onClick={() => openLocationModal('pickup')}
-                                className={`flex items-center justify-center p-2 border-l-0 border rounded-r-md ${
-                                    isDarkMode 
-                                        ? 'bg-gray-600 border-gray-600 text-gray-200 hover:bg-gray-500' 
+                                className={`flex items-center justify-center p-2 border-l-0 border rounded-r-md ${isDarkMode
+                                        ? 'bg-gray-600 border-gray-600 text-gray-200 hover:bg-gray-500'
                                         : 'bg-gray-100 border-gray-300 text-gray-700 hover:bg-gray-200'
-                                } transition-colors duration-200`}
+                                    } transition-colors duration-200`}
                                 title="Find location"
                             >
                                 <MapPin size={18} className="text-green-500" />
@@ -189,11 +188,10 @@ const EmployeePanel: React.FC<EmployeePanelProps> = ({
                             <button
                                 type="button"
                                 onClick={() => openLocationModal('dropoff')}
-                                className={`flex items-center justify-center p-2 border-l-0 border rounded-r-md ${
-                                    isDarkMode 
-                                        ? 'bg-gray-600 border-gray-600 text-gray-200 hover:bg-gray-500' 
+                                className={`flex items-center justify-center p-2 border-l-0 border rounded-r-md ${isDarkMode
+                                        ? 'bg-gray-600 border-gray-600 text-gray-200 hover:bg-gray-500'
                                         : 'bg-gray-100 border-gray-300 text-gray-700 hover:bg-gray-200'
-                                } transition-colors duration-200`}
+                                    } transition-colors duration-200`}
                                 title="Find location"
                             >
                                 <MapPin size={18} className="text-green-500" />

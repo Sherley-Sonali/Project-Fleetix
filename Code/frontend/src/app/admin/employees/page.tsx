@@ -285,12 +285,12 @@ const ManageEmployees: React.FC = () => {
             if (!newEmployee.name || !newEmployee.email) {
                 throw new Error("Please fill in all required fields.");
             }
-            
+
             // Validate that pickup and dropoff locations were selected properly
             if (!newEmployee.pickupLocation || !newEmployee.dropLocation) {
                 throw new Error("Please select pickup and dropoff locations using the location selector.");
             }
-            
+
             if (isEditMode && editId) {
                 // Update existing employee
                 // First, update or create user
@@ -695,7 +695,7 @@ const ManageEmployees: React.FC = () => {
         if (selectedLocation) {
             // Just store the full address string as provided by the API
             const addressString = selectedLocation.display_name;
-            
+
             if (locationType === 'pickup') {
                 setNewEmployee({
                     ...newEmployee,
