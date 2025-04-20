@@ -2,9 +2,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { Car, Clock, MapPin, AlertCircle, Users, Navigation, CheckCircle } from 'lucide-react';
+import { Car, Clock, MapPin, AlertCircle, Users, Navigation, CheckCircle, ChevronLeft } from 'lucide-react';
 import Footer from '@/components/Footer';
 import Navbar from '@/components/Navbar';
+import Link from 'next/link';
 import { v4 as uuidv4 } from 'uuid';
 
 
@@ -1141,22 +1142,28 @@ const ManageRoutes: React.FC = () => {
             {/* Navbar */}
             <Navbar isDarkMode={isDarkMode} toggleTheme={toggleTheme} />
 
-            <div className="min-h-screen flex flex-col align-center justify-center items-center">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 pt-28 min-h-screen">
                 {/* Hero section */}
-                <div className={`pt-20 transition-colors duration-300`}>
-                    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                        <div className="text-center mt-10">
-                            <h1 className={`text-4xl font-extrabold tracking-tight ${isDarkMode ? 'text-white' : 'text-gray-900'} text-5xl md:text-7xl transition-colors duration-300`}>
-                                Fleet <span className="text-green-500">Routing</span>
+                <div className="max-w-7xl mx-auto mb-8">
+                    <div className="flex flex-col md:flex-row md:items-center md:justify-between">
+                        <div>
+                            <div className="flex items-center mb-4">
+                                <Link href="/admin" className={`inline-flex items-center mr-3 ${isDarkMode ? 'text-gray-300 hover:text-white' : 'text-gray-600 hover:text-gray-900'} transition-colors duration-200`}>
+                                    <ChevronLeft size={20} className="mr-1" />
+                                    <span>Back to Dashboard</span>
+                                </Link>
+                            </div>
+                            <h1 className={`text-4xl font-extrabold tracking-tight ${isDarkMode ? 'text-white' : 'text-gray-900'} transition-colors duration-300`}>
+                                <span className="text-green-500">Fleet</span> Routing
                             </h1>
-                            <p className={`mt-8 text-2xl max-w-4xl mx-auto ${isDarkMode ? 'text-gray-300' : 'text-gray-500'} transition-colors duration-300`}>
+                            <p className={`mt-2 text-xl ${isDarkMode ? 'text-gray-300' : 'text-gray-500'} transition-colors duration-300`}>
                                 Create optimal routes based on employee data
                             </p>
                         </div>
                     </div>
                 </div>
 
-                <div className="container max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+                <div className="w-full mb-6 border-b border-gray-200 dark:border-gray-700">
                     <div className={`${isDarkMode ? 'bg-gray-800' : 'bg-white'} rounded-xl p-6 shadow-lg transition-colors duration-300`}>
                         {/* Employee Input Section */}
                         <div className="space-y-6">
