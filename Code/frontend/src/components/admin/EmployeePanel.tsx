@@ -25,6 +25,7 @@ interface EmployeePanelProps {
     handleEditEmployee: (employee: EmployeeData) => void;
     handleDeleteEmployee: (id: string) => void;
     handleCancelEdit: () => void;
+    openLocationModal: (type: 'pickup' | 'dropoff') => void;
 }
 
 const EmployeePanel: React.FC<EmployeePanelProps> = ({
@@ -36,7 +37,8 @@ const EmployeePanel: React.FC<EmployeePanelProps> = ({
     handleAddEmployee,
     handleEditEmployee,
     handleDeleteEmployee,
-    handleCancelEdit
+    handleCancelEdit,
+    openLocationModal
 }) => {
     return (
         <>
@@ -138,33 +140,65 @@ const EmployeePanel: React.FC<EmployeePanelProps> = ({
                         <label className={`block text-sm font-medium ${isDarkMode ? 'text-gray-300' : 'text-gray-700'} mb-1`}>
                             Pickup Location
                         </label>
-                        <input
-                            type="text"
-                            name="pickupLocation"
-                            value={newEmployee.pickupLocation}
-                            onChange={handleEmployeeInputChange}
-                            className={`w-full p-2 border rounded-md focus:ring-2 focus:ring-opacity-50 focus:outline-none ${isDarkMode
-                                ? 'bg-gray-700 border-gray-600 text-white focus:ring-green-500 focus:border-green-500'
-                                : 'bg-white border-gray-300 focus:ring-green-400 focus:border-green-500'
+                        <div className="flex">
+                            <input
+                                type="text"
+                                name="pickupLocation"
+                                value={newEmployee.pickupLocation}
+                                onChange={handleEmployeeInputChange}
+                                readOnly={true} // Make input read-only to prevent direct editing
+                                className={`w-full p-2 border rounded-l-md focus:ring-2 focus:ring-opacity-50 focus:outline-none ${isDarkMode
+                                    ? 'bg-gray-700 border-gray-600 text-white focus:ring-green-500 focus:border-green-500'
+                                    : 'bg-white border-gray-300 focus:ring-green-400 focus:border-green-500'
+                                    } transition-colors duration-200 cursor-pointer`} // Add cursor-pointer to indicate it's clickable
+                                onClick={() => openLocationModal('pickup')} // Open modal when clicking on the input
+                                required
+                            />
+                            <button
+                                type="button"
+                                onClick={() => openLocationModal('pickup')}
+                                className={`flex items-center justify-center p-2 border-l-0 border rounded-r-md ${
+                                    isDarkMode 
+                                        ? 'bg-gray-600 border-gray-600 text-gray-200 hover:bg-gray-500' 
+                                        : 'bg-gray-100 border-gray-300 text-gray-700 hover:bg-gray-200'
                                 } transition-colors duration-200`}
-                            required
-                        />
+                                title="Find location"
+                            >
+                                <MapPin size={18} className="text-green-500" />
+                            </button>
+                        </div>
                     </div>
                     <div>
                         <label className={`block text-sm font-medium ${isDarkMode ? 'text-gray-300' : 'text-gray-700'} mb-1`}>
                             Drop Location
                         </label>
-                        <input
-                            type="text"
-                            name="dropLocation"
-                            value={newEmployee.dropLocation}
-                            onChange={handleEmployeeInputChange}
-                            className={`w-full p-2 border rounded-md focus:ring-2 focus:ring-opacity-50 focus:outline-none ${isDarkMode
-                                ? 'bg-gray-700 border-gray-600 text-white focus:ring-green-500 focus:border-green-500'
-                                : 'bg-white border-gray-300 focus:ring-green-400 focus:border-green-500'
+                        <div className="flex">
+                            <input
+                                type="text"
+                                name="dropLocation"
+                                value={newEmployee.dropLocation}
+                                onChange={handleEmployeeInputChange}
+                                readOnly={true} // Make input read-only to prevent direct editing
+                                className={`w-full p-2 border rounded-l-md focus:ring-2 focus:ring-opacity-50 focus:outline-none ${isDarkMode
+                                    ? 'bg-gray-700 border-gray-600 text-white focus:ring-green-500 focus:border-green-500'
+                                    : 'bg-white border-gray-300 focus:ring-green-400 focus:border-green-500'
+                                    } transition-colors duration-200 cursor-pointer`} // Add cursor-pointer to indicate it's clickable
+                                onClick={() => openLocationModal('dropoff')} // Open modal when clicking on the input
+                                required
+                            />
+                            <button
+                                type="button"
+                                onClick={() => openLocationModal('dropoff')}
+                                className={`flex items-center justify-center p-2 border-l-0 border rounded-r-md ${
+                                    isDarkMode 
+                                        ? 'bg-gray-600 border-gray-600 text-gray-200 hover:bg-gray-500' 
+                                        : 'bg-gray-100 border-gray-300 text-gray-700 hover:bg-gray-200'
                                 } transition-colors duration-200`}
-                            required
-                        />
+                                title="Find location"
+                            >
+                                <MapPin size={18} className="text-green-500" />
+                            </button>
+                        </div>
                     </div>
                     <div>
                         <label className={`block text-sm font-medium ${isDarkMode ? 'text-gray-300' : 'text-gray-700'} mb-1`}>

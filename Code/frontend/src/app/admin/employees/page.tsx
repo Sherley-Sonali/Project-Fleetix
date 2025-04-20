@@ -2,12 +2,13 @@
 
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Users, Car, AlertCircle, ChevronLeft } from 'lucide-react';
 import axios from 'axios';
 import Link from 'next/link';
 import EmployeePanel from '@/components/admin/EmployeePanel';
 import DriverPanel from '@/components/admin/DriverPanel';
+import LocationModal from '@/components/profile/LocationModal';
 
 // Define enums to match backend
 enum UserRole {
@@ -269,6 +270,10 @@ const ManageEmployees: React.FC = () => {
     // Employee handlers
     const handleEmployeeInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
         const { name, value } = e.target;
+        // Block manual changes to location fields - they must come from the location modal
+        if (name === 'pickupLocation' || name === 'dropLocation') {
+            return; // Don't process direct edits to location fields
+        }
         setNewEmployee({ ...newEmployee, [name]: value });
     };
 
@@ -277,9 +282,15 @@ const ManageEmployees: React.FC = () => {
         setError(null);
 
         try {
-            if (!newEmployee.name || !newEmployee.email || !newEmployee.pickupLocation || !newEmployee.dropLocation) {
+            if (!newEmployee.name || !newEmployee.email) {
                 throw new Error("Please fill in all required fields.");
             }
+            
+            // Validate that pickup and dropoff locations were selected properly
+            if (!newEmployee.pickupLocation || !newEmployee.dropLocation) {
+                throw new Error("Please select pickup and dropoff locations using the location selector.");
+            }
+            
             if (isEditMode && editId) {
                 // Update existing employee
                 // First, update or create user
@@ -619,6 +630,94 @@ const ManageEmployees: React.FC = () => {
         }
     };
 
+    // Add location modal states
+    const [showLocationModal, setShowLocationModal] = useState<boolean>(false);
+    const [searchAddress, setSearchAddress] = useState<string>('');
+    const [isAddressLoading, setIsAddressLoading] = useState<boolean>(false);
+    const [suggestions, setSuggestions] = useState<any[]>([]);
+    const [showSuggestions, setShowSuggestions] = useState<boolean>(false);
+    const [selectedLocation, setSelectedLocation] = useState<any | null>(null);
+    const [locationType, setLocationType] = useState<'pickup' | 'dropoff'>('pickup');
+    const debounceTimerRef = useRef<NodeJS.Timeout | null>(null);
+
+    // Geocoding functionality
+    const fetchSuggestions = async (query: string) => {
+        if (!query.trim() || query.length < 3) {
+            setSuggestions([]);
+            setShowSuggestions(false);
+            return;
+        }
+
+        setIsAddressLoading(true);
+
+        try {
+            const encodedAddress = encodeURIComponent(query);
+            const url = `https://nominatim.openstreetmap.org/search?format=json&q=${encodedAddress}&limit=5`;
+
+            const response = await fetch(url, {
+                headers: {
+                    'User-Agent': 'GeocodingDemo/1.0',
+                    'Accept-Language': 'en',
+                },
+            });
+
+            const data = await response.json();
+
+            if (data && data.length > 0) {
+                setSuggestions(data);
+                setShowSuggestions(true);
+            } else {
+                setSuggestions([]);
+                setShowSuggestions(false);
+            }
+        } catch (error) {
+            console.error('Error fetching suggestions:', error);
+            setSuggestions([]);
+        } finally {
+            setIsAddressLoading(false);
+        }
+    };
+
+    const handleSuggestionClick = (suggestion: any) => {
+        setSearchAddress(suggestion.display_name);
+        setSelectedLocation(suggestion);
+        setShowSuggestions(false);
+    };
+
+    const openLocationModal = (type: 'pickup' | 'dropoff') => {
+        setLocationType(type);
+        setSearchAddress('');
+        setSelectedLocation(null);
+        setShowLocationModal(true);
+    };
+
+    const applySelectedLocation = () => {
+        if (selectedLocation) {
+            // Just store the full address string as provided by the API
+            const addressString = selectedLocation.display_name;
+            
+            if (locationType === 'pickup') {
+                setNewEmployee({
+                    ...newEmployee,
+                    pickupLocation: addressString
+                });
+            } else {
+                setNewEmployee({
+                    ...newEmployee,
+                    dropLocation: addressString
+                });
+            }
+        }
+        setShowLocationModal(false);
+    };
+
+    const clearSearch = () => {
+        setSearchAddress('');
+        setSuggestions([]);
+        setShowSuggestions(false);
+        setSelectedLocation(null);
+    };
+
     return (
         <div className={`flex flex-col min-h-screen ${isDarkMode ? 'bg-gray-900 text-white' : 'bg-gray-50 text-gray-900'} transition-colors duration-300`}>
             <Navbar isDarkMode={isDarkMode} toggleTheme={toggleTheme} />
@@ -710,6 +809,7 @@ const ManageEmployees: React.FC = () => {
                             handleEditEmployee={handleEditEmployee}
                             handleDeleteEmployee={handleDeleteEmployee}
                             handleCancelEdit={handleCancelEdit}
+                            openLocationModal={openLocationModal}
                         />
                     ) : (
                         <DriverPanel
@@ -726,6 +826,27 @@ const ManageEmployees: React.FC = () => {
                     )}
                 </div>
             </div>
+
+            {/* Location Selection Modal */}
+            <LocationModal
+                isDarkMode={isDarkMode}
+                showLocationModal={showLocationModal}
+                setShowLocationModal={setShowLocationModal}
+                locationType={locationType}
+                searchAddress={searchAddress}
+                setSearchAddress={setSearchAddress}
+                selectedLocation={selectedLocation}
+                setSelectedLocation={setSelectedLocation}
+                suggestions={suggestions}
+                setSuggestions={setSuggestions}
+                showSuggestions={showSuggestions}
+                setShowSuggestions={setShowSuggestions}
+                isLoading={isAddressLoading}
+                fetchSuggestions={fetchSuggestions}
+                clearSearch={clearSearch}
+                handleSuggestionClick={handleSuggestionClick}
+                applySelectedLocation={applySelectedLocation}
+            />
 
             <Footer isDarkMode={isDarkMode} />
         </div>

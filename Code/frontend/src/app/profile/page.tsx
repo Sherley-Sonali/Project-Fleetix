@@ -1,12 +1,18 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
-import { User, Mail, Phone, MapPin, Settings, Edit, Save, X, Briefcase, Car, UserCog, LogOut } from 'lucide-react';
-import Link from 'next/link';
-import Navbar from '@/components/Navbar';
-import Footer from '@/components/Footer';
 import { useRouter } from 'next/navigation';
 import axios from 'axios';
+import Navbar from '@/components/Navbar';
+import Footer from '@/components/Footer';
+
+// Import modular components
+import UserSidebar from '@/components/profile/UserSidebar';
+import AdminProfile from '@/components/profile/AdminProfile';
+import EmployeeProfile from '@/components/profile/EmployeeProfile';
+import DriverProfile from '@/components/profile/DriverProfile';
+import LocationModal from '@/components/profile/LocationModal';
+import PreferencesSection from '@/components/profile/PreferencesSection';
 
 // Define backend user role enum to match backend
 enum UserRole {
@@ -76,10 +82,10 @@ export default function ProfilePage() {
     const [showSuggestions, setShowSuggestions] = useState<boolean>(false);
     const [selectedLocation, setSelectedLocation] = useState<LocationSuggestion | null>(null);
     const [locationType, setLocationType] = useState<'pickup' | 'dropoff'>('pickup');
+    const debounceTimerRef = useRef<NodeJS.Timeout | null>(null);
     const suggestionsRef = useRef<HTMLDivElement>(null);
     const inputRef = useRef<HTMLInputElement>(null);
-    const debounceTimerRef = useRef<NodeJS.Timeout | null>(null);
-    
+
     const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
 
     // Get token from local storage
@@ -617,16 +623,15 @@ export default function ProfilePage() {
         if (!formData) return;
 
         if (selectedLocation && formData.userType === 'employee') {
-            const lat = parseFloat(selectedLocation.lat);
-            const lon = parseFloat(selectedLocation.lon);
-            const coordString = `(${lat.toFixed(4)}, ${lon.toFixed(4)})`; // Format: (40.7128, -74.0060)
+            // Use the full address string instead of coordinates
+            const addressString = selectedLocation.display_name;
 
             if (locationType === 'pickup') {
                 setFormData(prev => {
                     if (!prev) return prev;
                     return {
                         ...prev,
-                        pickupLocation: coordString
+                        pickupLocation: addressString
                     } as EmployeeData;
                 });
             } else {
@@ -634,7 +639,7 @@ export default function ProfilePage() {
                     if (!prev) return prev;
                     return {
                         ...prev,
-                        dropLocation: coordString
+                        dropLocation: addressString
                     } as EmployeeData;
                 });
             }
@@ -704,304 +709,42 @@ export default function ProfilePage() {
         );
     }
 
-    // Render user type specific fields
-    const renderSpecificFields = () => {
+    // Render the appropriate role-specific component
+    const renderRoleSpecificComponent = () => {
+        if (!userData || !formData) return null;
+
         switch (userData.userType) {
             case 'admin':
                 return (
-                    <div className={`${isDarkMode ? 'bg-gray-800' : 'bg-white'} p-6 rounded-xl shadow-md transition-colors duration-300`}>
-                        <div className="flex items-center mb-4">
-                            <UserCog className="text-green-500 mr-2" />
-                            <h3 className={`text-xl font-semibold ${isDarkMode ? 'text-white' : 'text-gray-900'} transition-colors duration-300`}>
-                                Admin Information
-                            </h3>
-                        </div>
-
-                        <div className="flex justify-between items-center mb-4">
-                            <div>
-                                <p className={`text-sm font-medium ${isDarkMode ? 'text-gray-400' : 'text-gray-500'} transition-colors duration-300`}>ID</p>
-                                <p className={`${isDarkMode ? 'text-white' : 'text-gray-900'} transition-colors duration-300`}>
-                                    {userData.id}
-                                </p>
-                            </div>
-                            <div>
-                                <p className={`text-sm font-medium ${isDarkMode ? 'text-gray-400' : 'text-gray-500'} transition-colors duration-300`}>Admin Rank</p>
-                                {editMode ? (
-                                    <input
-                                        type="text"
-                                        name="adminRank"
-                                        value={(formData as AdminData)?.adminRank || ''}
-                                        onChange={handleInputChange}
-                                        className={`w-full p-2 text-sm rounded border ${isDarkMode
-                                            ? 'bg-gray-700 border-gray-600 text-white'
-                                            : 'bg-white border-gray-300 text-gray-900'
-                                            } transition-colors duration-300`}
-                                    />
-                                ) : (
-                                    <p className={`${isDarkMode ? 'text-white' : 'text-gray-900'} transition-colors duration-300`}>
-                                        {(userData as AdminData).adminRank}
-                                    </p>
-                                )}
-                            </div>
-                        </div>
-
-                        <div className="mt-6">
-                            <Link href="/admin" className={`w-full flex items-center justify-center px-4 py-2 ${isDarkMode ? 'bg-purple-600 hover:bg-purple-700' : 'bg-purple-600 hover:bg-purple-700'
-                                } text-white rounded-md transition-all duration-300`}>
-                                <UserCog size={18} className="mr-2" />
-                                Access Admin Panel
-                            </Link>
-                        </div>
-                    </div>
+                    <AdminProfile
+                        userData={userData as AdminData}
+                        formData={formData as AdminData}
+                        editMode={editMode}
+                        isDarkMode={isDarkMode}
+                        handleInputChange={handleInputChange}
+                    />
                 );
-
             case 'employee':
                 return (
-                    <div className={`${isDarkMode ? 'bg-gray-800' : 'bg-white'} p-6 rounded-xl shadow-md transition-colors duration-300`}>
-                        <div className="flex items-center mb-4">
-                            <Briefcase className="text-green-500 mr-2" />
-                            <h3 className={`text-xl font-semibold ${isDarkMode ? 'text-white' : 'text-gray-900'} transition-colors duration-300`}>
-                                Employee Information
-                            </h3>
-                        </div>
-
-                        <div className="space-y-4">
-                            <div>
-                                <p className={`text-sm font-medium ${isDarkMode ? 'text-gray-400' : 'text-gray-500'} transition-colors duration-300`}>Employee ID</p>
-                                <p className={`${isDarkMode ? 'text-white' : 'text-gray-900'} transition-colors duration-300`}>
-                                    {userData.id}
-                                </p>
-                            </div>
-
-                            <div>
-                                <p className={`text-sm font-medium ${isDarkMode ? 'text-gray-400' : 'text-gray-500'} transition-colors duration-300`}>Preferred Pickup Location</p>
-                                {editMode && formData ? (
-                                    <div className="flex gap-2">
-                                        <input
-                                            type="text"
-                                            value={(formData as EmployeeData).pickupLocation || ''}
-                                            readOnly
-                                            className={`w-full p-2 text-sm rounded border ${isDarkMode
-                                                ? 'bg-gray-700 border-gray-600 text-white'
-                                                : 'bg-white border-gray-300 text-gray-900'
-                                                } transition-colors duration-300`}
-                                        />
-                                        <button
-                                            onClick={() => openLocationModal('pickup')}
-                                            className={`px-3 rounded-md ${isDarkMode ? 'bg-blue-600 hover:bg-blue-700' : 'bg-blue-500 hover:bg-blue-600'} text-white`}>
-                                            <MapPin size={16} />
-                                        </button>
-                                    </div>
-                                ) : (
-                                    <p className={`${isDarkMode ? 'text-white' : 'text-gray-900'} transition-colors duration-300`}>
-                                        {(userData as EmployeeData).pickupLocation || 'Not set'}
-                                    </p>
-                                )}
-                            </div>
-
-                            <div>
-                                <p className={`text-sm font-medium ${isDarkMode ? 'text-gray-400' : 'text-gray-500'} transition-colors duration-300`}>Preferred Dropoff Location</p>
-                                {editMode && formData ? (
-                                    <div className="flex gap-2">
-                                        <input
-                                            type="text"
-                                            value={(formData as EmployeeData).dropLocation || ''}
-                                            readOnly
-                                            className={`w-full p-2 text-sm rounded border ${isDarkMode
-                                                ? 'bg-gray-700 border-gray-600 text-white'
-                                                : 'bg-white border-gray-300 text-gray-900'
-                                                } transition-colors duration-300`}
-                                        />
-                                        <button
-                                            onClick={() => openLocationModal('dropoff')}
-                                            className={`px-3 rounded-md ${isDarkMode ? 'bg-blue-600 hover:bg-blue-700' : 'bg-blue-500 hover:bg-blue-600'} text-white`}>
-                                            <MapPin size={16} />
-                                        </button>
-                                    </div>
-                                ) : (
-                                    <p className={`${isDarkMode ? 'text-white' : 'text-gray-900'} transition-colors duration-300`}>
-                                        {(userData as EmployeeData).dropLocation || 'Not set'}
-                                    </p>
-                                )}
-                            </div>
-
-                            <div className="grid grid-cols-2 gap-4">
-                                <div>
-                                    <p className={`text-sm font-medium ${isDarkMode ? 'text-gray-400' : 'text-gray-500'} transition-colors duration-300`}>Shift Start</p>
-                                    {editMode && formData ? (
-                                        <input
-                                            type="time"
-                                            name="shiftStartTime"
-                                            value={(formData as EmployeeData).shiftStartTime || ''}
-                                            onChange={handleInputChange}
-                                            className={`w-full p-2 text-sm rounded border ${isDarkMode
-                                                ? 'bg-gray-700 border-gray-600 text-white'
-                                                : 'bg-white border-gray-300 text-gray-900'
-                                                } transition-colors duration-300`}
-                                        />
-                                    ) : (
-                                        <p className={`${isDarkMode ? 'text-white' : 'text-gray-900'} transition-colors duration-300`}>
-                                            {(userData as EmployeeData).shiftStartTime || 'Not set'}
-                                        </p>
-                                    )}
-                                </div>
-
-                                <div>
-                                    <p className={`text-sm font-medium ${isDarkMode ? 'text-gray-400' : 'text-gray-500'} transition-colors duration-300`}>Shift End</p>
-                                    {editMode && formData ? (
-                                        <input
-                                            type="time"
-                                            name="shiftEndTime"
-                                            value={(formData as EmployeeData).shiftEndTime || ''}
-                                            onChange={handleInputChange}
-                                            className={`w-full p-2 text-sm rounded border ${isDarkMode
-                                                ? 'bg-gray-700 border-gray-600 text-white'
-                                                : 'bg-white border-gray-300 text-gray-900'
-                                                } transition-colors duration-300`}
-                                        />
-                                    ) : (
-                                        <p className={`${isDarkMode ? 'text-white' : 'text-gray-900'} transition-colors duration-300`}>
-                                            {(userData as EmployeeData).shiftEndTime || 'Not set'}
-                                        </p>
-                                    )}
-                                </div>
-                            </div>
-
-                            {/* Password section - only show when in edit mode */}
-                            {editMode && (
-                                <div className="mt-4 pt-4 border-t border-gray-200 dark:border-gray-700">
-                                    <h4 className={`font-medium mb-3 ${isDarkMode ? 'text-white' : 'text-gray-900'} transition-colors duration-300`}>
-                                        Change Password
-                                    </h4>
-
-                                    <div className="space-y-3 mb-3">
-                                        <input
-                                            type="password"
-                                            placeholder="Current password"
-                                            className={`w-full p-2 rounded border ${isDarkMode
-                                                ? 'bg-gray-700 border-gray-600 text-white'
-                                                : 'bg-white border-gray-300 text-gray-900'
-                                                } transition-colors duration-300`}
-                                        />
-                                        <input
-                                            type="password"
-                                            placeholder="New password"
-                                            className={`w-full p-2 rounded border ${isDarkMode
-                                                ? 'bg-gray-700 border-gray-600 text-white'
-                                                : 'bg-white border-gray-300 text-gray-900'
-                                                } transition-colors duration-300`}
-                                        />
-                                        <input
-                                            type="password"
-                                            placeholder="Confirm password"
-                                            className={`w-full p-2 rounded border ${isDarkMode
-                                                ? 'bg-gray-700 border-gray-600 text-white'
-                                                : 'bg-white border-gray-300 text-gray-900'
-                                                } transition-colors duration-300`}
-                                        />
-                                    </div>
-                                    <button
-                                        className={`px-4 py-2 text-sm font-medium ${isDarkMode
-                                            ? 'bg-blue-600 hover:bg-blue-700 text-white'
-                                            : 'bg-blue-500 hover:bg-blue-600 text-white'
-                                            } rounded-md transition-colors duration-300`}
-                                    >
-                                        Update Password
-                                    </button>
-                                </div>
-                            )}
-                        </div>
-
-                        <div className="mt-6">
-                            <Link href="/dashboard" className={`w-full flex items-center justify-center px-4 py-2 ${isDarkMode ? 'bg-purple-600 hover:bg-purple-700' : 'bg-purple-600 hover:bg-purple-700'
-                                } text-white rounded-md transition-all duration-300`}>
-                                <UserCog size={18} className="mr-2" />
-                                Access Employee Dashboard (for Routes)
-                            </Link>
-                        </div>
-                    </div>
+                    <EmployeeProfile
+                        userData={userData as EmployeeData}
+                        formData={formData as EmployeeData}
+                        editMode={editMode}
+                        isDarkMode={isDarkMode}
+                        handleInputChange={handleInputChange}
+                        openLocationModal={openLocationModal}
+                    />
                 );
-
             case 'driver':
                 return (
-                    <div className={`${isDarkMode ? 'bg-gray-800' : 'bg-white'} p-6 rounded-xl shadow-md transition-colors duration-300`}>
-                        <div className="flex items-center mb-4">
-                            <Car className="text-green-500 mr-2" />
-                            <h3 className={`text-xl font-semibold ${isDarkMode ? 'text-white' : 'text-gray-900'} transition-colors duration-300`}>
-                                Driver Information
-                            </h3>
-                        </div>
-
-                        <div className="space-y-4">
-                            <div>
-                                <p className={`text-sm font-medium ${isDarkMode ? 'text-gray-400' : 'text-gray-500'} transition-colors duration-300`}>Driver ID</p>
-                                <p className={`${isDarkMode ? 'text-white' : 'text-gray-900'} transition-colors duration-300`}>
-                                    {userData.id}
-                                </p>
-                            </div>
-
-                            <div>
-                                <p className={`text-sm font-medium ${isDarkMode ? 'text-gray-400' : 'text-gray-500'} transition-colors duration-300`}>Vehicle License Plate</p>
-                                {editMode && formData ? (
-                                    <input
-                                        type="text"
-                                        name="vehicleLicensePlate"
-                                        value={(formData as DriverData).vehicleLicensePlate || ''}
-                                        onChange={handleInputChange}
-                                        className={`w-full p-2 text-sm rounded border ${isDarkMode
-                                            ? 'bg-gray-700 border-gray-600 text-white'
-                                            : 'bg-white border-gray-300 text-gray-900'
-                                            } transition-colors duration-300`}
-                                    />
-                                ) : (
-                                    <p className={`${isDarkMode ? 'text-white' : 'text-gray-900'} transition-colors duration-300`}>
-                                        {(userData as DriverData).vehicleLicensePlate || 'Not set'}
-                                    </p>
-                                )}
-                            </div>
-
-                            <div className="grid grid-cols-2 gap-4">
-                                <div>
-                                    <p className={`text-sm font-medium ${isDarkMode ? 'text-gray-400' : 'text-gray-500'} transition-colors duration-300`}>Vehicle Capacity</p>
-                                    {editMode && formData ? (
-                                        <input
-                                            type="number"
-                                            name="capacity"
-                                            value={(formData as DriverData).capacity || 0}
-                                            onChange={handleInputChange}
-                                            min="1"
-                                            max="10"
-                                            className={`w-full p-2 text-sm rounded border ${isDarkMode
-                                                ? 'bg-gray-700 border-gray-600 text-white'
-                                                : 'bg-white border-gray-300 text-gray-900'
-                                                } transition-colors duration-300`}
-                                        />
-                                    ) : (
-                                        <p className={`${isDarkMode ? 'text-white' : 'text-gray-900'} transition-colors duration-300`}>
-                                            {(userData as DriverData).capacity || 0} passengers
-                                        </p>
-                                    )}
-                                </div>
-
-                                <div>
-                                    <p className={`text-sm font-medium ${isDarkMode ? 'text-gray-400' : 'text-gray-500'} transition-colors duration-300`}>Completed Drives</p>
-                                    <p className={`${isDarkMode ? 'text-white' : 'text-gray-900'} transition-colors duration-300`}>
-                                        {(userData as DriverData).drivesCount || 0}
-                                    </p>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div className="mt-6">
-                            <Link href="/dashboard" className={`w-full flex items-center justify-center px-4 py-2 ${isDarkMode ? 'bg-purple-600 hover:bg-purple-700' : 'bg-purple-600 hover:bg-purple-700'
-                                } text-white rounded-md transition-all duration-300`}>
-                                <UserCog size={18} className="mr-2" />
-                                Access Driver Dashboard (for Routes)
-                            </Link>
-                        </div>
-                    </div>
+                    <DriverProfile
+                        userData={userData as DriverData}
+                        formData={formData as DriverData}
+                        editMode={editMode}
+                        isDarkMode={isDarkMode}
+                        handleInputChange={handleInputChange}
+                    />
                 );
-
             default:
                 return null;
         }
@@ -1057,318 +800,52 @@ export default function ProfilePage() {
                 </div>
 
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                    {/* Sidebar with profile picture and basic info */}
-                    <div className={`col-span-1 ${isDarkMode ? 'bg-gray-800' : 'bg-white'} p-6 rounded-xl shadow-md transition-colors duration-300 h-fit`}>
-                        <div className="flex flex-col items-center text-center">
-                            <div className="relative mb-4">
-                                <img
-                                    src={userData.profileImage || `https://ui-avatars.com/api/?name=${encodeURIComponent(userData.name)}&background=0D8ABC&color=fff`}
-                                    alt={userData.name}
-                                    className="w-32 h-32 rounded-full object-cover border-4 border-green-500"
-                                />
-                                <div className={`absolute bottom-0 right-0 p-1 rounded-full ${isDarkMode ? 'bg-gray-700' : 'bg-white'}`}>
-                                    <div className="bg-green-500 w-3 h-3 rounded-full"></div>
-                                </div>
-                            </div>
-
-                            <h2 className={`text-2xl font-bold ${isDarkMode ? 'text-white' : 'text-gray-900'} transition-colors duration-300`}>
-                                {userData.name}
-                            </h2>
-
-                            <div className={`text-sm ${isDarkMode ? 'text-gray-400' : 'text-gray-500'} mb-1 transition-colors duration-300 flex items-center justify-center gap-1`}>
-                                {userData.userType === 'admin' && <UserCog size={14} />}
-                                {userData.userType === 'employee' && <Briefcase size={14} />}
-                                {userData.userType === 'driver' && <Car size={14} />}
-                                <span className="capitalize">{userData.userType}</span>
-                            </div>
-
-                            <p className={`text-sm ${isDarkMode ? 'text-gray-400' : 'text-gray-500'} mb-4 transition-colors duration-300`}>
-                                Member since {userData.joinDate || 'N/A'}
-                            </p>
-
-                            <button
-                                onClick={handleEditToggle}
-                                className={`w-full flex items-center justify-center px-4 py-2 ${editMode
-                                    ? isDarkMode ? 'bg-green-600 hover:bg-green-700' : 'bg-green-500 hover:bg-green-600'
-                                    : isDarkMode ? 'bg-blue-600 hover:bg-blue-700' : 'bg-blue-500 hover:bg-blue-600'
-                                    } text-white rounded-md transition-all duration-300`}
-                            >
-                                {editMode ? (
-                                    <>
-                                        <Save size={16} className="mr-2" />
-                                        Save Changes
-                                    </>
-                                ) : (
-                                    <>
-                                        <Edit size={16} className="mr-2" />
-                                        Edit Profile
-                                    </>
-                                )}
-                            </button>
-
-                            {editMode ? (
-                                <button
-                                    onClick={cancelEdit}
-                                    className={`w-full mt-4 flex items-center justify-center px-4 py-2 ${isDarkMode ? 'bg-red-700 hover:bg-red-600' : 'bg-red-500 hover:bg-red-400'
-                                        } text-white rounded-md transition-all duration-300`}
-                                >
-                                    <X size={16} className="mr-2" />
-                                    Cancel
-                                </button>
-                            ) : (
-                                <button
-                                    onClick={handleLogout}
-                                    className={`w-full mt-4 flex items-center justify-center px-4 py-2 ${isDarkMode ? 'bg-red-700 hover:bg-red-600' : 'bg-red-500 hover:bg-red-400'
-                                        } text-white rounded-md transition-all duration-300`}
-                                >
-                                    <LogOut size={16} className="mr-2" />
-                                    Logout
-                                </button>
-                            )}
-                        </div>
-
-                        <hr className={`my-6 ${isDarkMode ? 'border-gray-700' : 'border-gray-200'} transition-colors duration-300`} />
-
-                        <div className="space-y-4">
-                            {/* Common user info fields */}
-                            <div className="flex items-start">
-                                <User className={`flex-shrink-0 mr-3 ${isDarkMode ? 'text-gray-400' : 'text-gray-500'} transition-colors duration-300`} />
-                                <div className="flex-1">
-                                    <p className={`text-sm font-medium ${isDarkMode ? 'text-gray-400' : 'text-gray-500'} transition-colors duration-300`}>Full Name</p>
-                                    {editMode && formData ? (
-                                        <input
-                                            type="text"
-                                            name="name"
-                                            value={formData.name}
-                                            onChange={handleInputChange}
-                                            className={`w-full p-2 mt-1 text-sm rounded border ${isDarkMode
-                                                ? 'bg-gray-700 border-gray-600 text-white'
-                                                : 'bg-white border-gray-300 text-gray-900'
-                                                } transition-colors duration-300`}
-                                        />
-                                    ) : (
-                                        <p className={`${isDarkMode ? 'text-white' : 'text-gray-900'} transition-colors duration-300`}>
-                                            {userData.name}
-                                        </p>
-                                    )}
-                                </div>
-                            </div>
-
-                            <div className="flex items-start">
-                                <Mail className={`flex-shrink-0 mr-3 ${isDarkMode ? 'text-gray-400' : 'text-gray-500'} transition-colors duration-300`} />
-                                <div className="flex-1">
-                                    <p className={`text-sm font-medium ${isDarkMode ? 'text-gray-400' : 'text-gray-500'} transition-colors duration-300`}>Email</p>
-                                    {editMode && formData ? (
-                                        <input
-                                            type="email"
-                                            name="email"
-                                            value={formData.email}
-                                            onChange={handleInputChange}
-                                            className={`w-full p-2 mt-1 text-sm rounded border ${isDarkMode
-                                                ? 'bg-gray-700 border-gray-600 text-white'
-                                                : 'bg-white border-gray-300 text-gray-900'
-                                                } transition-colors duration-300`}
-                                        />
-                                    ) : (
-                                        <p className={`${isDarkMode ? 'text-white' : 'text-gray-900'} transition-colors duration-300`}>
-                                            {userData.email}
-                                        </p>
-                                    )}
-                                </div>
-                            </div>
-
-                            <div className="flex items-start">
-                                <Phone className={`flex-shrink-0 mr-3 ${isDarkMode ? 'text-gray-400' : 'text-gray-500'} transition-colors duration-300`} />
-                                <div className="flex-1">
-                                    <p className={`text-sm font-medium ${isDarkMode ? 'text-gray-400' : 'text-gray-500'} transition-colors duration-300`}>Contact</p>
-                                    {editMode && formData ? (
-                                        <input
-                                            type="tel"
-                                            name="contact"
-                                            value={formData.contact || ''}
-                                            onChange={handleInputChange}
-                                            className={`w-full p-2 mt-1 text-sm rounded border ${isDarkMode
-                                                ? 'bg-gray-700 border-gray-600 text-white'
-                                                : 'bg-white border-gray-300 text-gray-900'
-                                                } transition-colors duration-300`}
-                                        />
-                                    ) : (
-                                        <p className={`${isDarkMode ? 'text-white' : 'text-gray-900'} transition-colors duration-300`}>
-                                            {userData.contact || 'Not set'}
-                                        </p>
-                                    )}
-                                </div>
-                            </div>
-
-                            <div className="flex items-start">
-                                <User className={`flex-shrink-0 mr-3 ${isDarkMode ? 'text-gray-400' : 'text-gray-500'} transition-colors duration-300`} />
-                                <div className="flex-1">
-                                    <p className={`text-sm font-medium ${isDarkMode ? 'text-gray-400' : 'text-gray-500'} transition-colors duration-300`}>Gender</p>
-                                    {editMode && formData ? (
-                                        <select
-                                            name="gender"
-                                            value={formData.gender || ''}
-                                            onChange={handleInputChange}
-                                            className={`w-full p-2 mt-1 text-sm rounded border ${isDarkMode
-                                                ? 'bg-gray-700 border-gray-600 text-white'
-                                                : 'bg-white border-gray-300 text-gray-900'
-                                                } transition-colors duration-300`}
-                                        >
-                                            <option value="">Select Gender</option>
-                                            <option value="M">Male</option>
-                                            <option value="F">Female</option>
-                                        </select>
-                                    ) : (
-                                        <p className={`${isDarkMode ? 'text-white' : 'text-gray-900'} transition-colors duration-300`}>
-                                            {userData.gender === 'M' ? 'Male' : userData.gender === 'F' ? 'Female' : 'Not set'}
-                                        </p>
-                                    )}
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+                    {/* User Sidebar Component */}
+                    <UserSidebar
+                        userData={userData}
+                        formData={formData}
+                        editMode={editMode}
+                        isDarkMode={isDarkMode}
+                        handleEditToggle={handleEditToggle}
+                        cancelEdit={cancelEdit}
+                        handleInputChange={handleInputChange}
+                        handleLogout={handleLogout}
+                    />
 
                     {/* Main content */}
                     <div className="col-span-1 lg:col-span-2 space-y-6">
-                        {/* Role-specific info section */}
-                        {renderSpecificFields()}
+                        {/* Role-specific component */}
+                        {renderRoleSpecificComponent()}
 
                         {/* Preferences section */}
-                        <div className={`${isDarkMode ? 'bg-gray-800' : 'bg-white'} p-6 rounded-xl shadow-md transition-colors duration-300`}>
-                            <div className="flex items-center mb-4">
-                                <Settings className="text-green-500 mr-2" />
-                                <h3 className={`text-xl font-semibold ${isDarkMode ? 'text-white' : 'text-gray-900'} transition-colors duration-300`}>
-                                    Account Preferences
-                                </h3>
-                            </div>
-
-                            <div className="space-y-4">
-                                <div className="flex items-center justify-between">
-                                    <div>
-                                        <h4 className={`font-medium ${isDarkMode ? 'text-white' : 'text-gray-900'} transition-colors duration-300`}>
-                                            Dark Mode
-                                        </h4>
-                                        <p className={`text-sm ${isDarkMode ? 'text-gray-400' : 'text-gray-500'} transition-colors duration-300`}>
-                                            Enable dark theme for the application
-                                        </p>
-                                    </div>
-                                    <label className="relative inline-flex items-center cursor-pointer">
-                                        <input
-                                            type="checkbox"
-                                            className="sr-only peer"
-                                            checked={isDarkMode}
-                                            onChange={toggleTheme}
-                                        />
-                                        <div className={`w-11 h-6 bg-gray-300 peer-focus:outline-none rounded-full peer 
-                    ${isDarkMode ? 'peer-checked:bg-green-500' : 'peer-checked:bg-green-500'} 
-                    after:content-[''] after:absolute after:top-[2px] after:left-[2px] 
-                    after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all 
-                    after:duration-300 peer-checked:after:translate-x-5`}
-                                        ></div>
-                                    </label>
-                                </div>
-                            </div>
-                        </div>
+                        <PreferencesSection
+                            isDarkMode={isDarkMode}
+                            toggleTheme={toggleTheme}
+                        />
                     </div>
                 </div>
             </div>
 
             {/* Location Selection Modal */}
-            {showLocationModal && (
-                <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-                    <div className={`${isDarkMode ? 'bg-gray-800' : 'bg-white'} rounded-lg shadow-xl w-full max-w-lg p-6`}>
-                        <div className="flex justify-between items-center mb-4">
-                            <h3 className={`text-xl font-semibold ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>
-                                Select {locationType === 'pickup' ? 'Pickup' : 'Dropoff'} Location
-                            </h3>
-                            <button
-                                onClick={() => setShowLocationModal(false)}
-                                className={`${isDarkMode ? 'text-gray-400 hover:text-white' : 'text-gray-500 hover:text-gray-700'}`}
-                            >
-                                <X size={20} />
-                            </button>
-                        </div>
-
-                        <div className="relative mb-6">
-                            <div className="relative">
-                                <input
-                                    ref={inputRef}
-                                    type="text"
-                                    placeholder="Enter address or location name"
-                                    value={searchAddress}
-                                    onChange={handleAddressChange}
-                                    className={`w-full p-3 pr-10 border ${isDarkMode
-                                        ? 'bg-gray-700 border-gray-600 text-white'
-                                        : 'bg-white border-gray-300 text-gray-900'} rounded-md focus:ring-2 focus:ring-green-500 focus:border-transparent`}
-                                />
-                                {searchAddress && (
-                                    <button
-                                        onClick={clearSearch}
-                                        className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
-                                    >
-                                        <X size={16} />
-                                    </button>
-                                )}
-                            </div>
-
-                            {/* Suggestions dropdown */}
-                            {showSuggestions && suggestions.length > 0 && (
-                                <div
-                                    ref={suggestionsRef}
-                                    className={`absolute z-50 w-full mt-1 rounded-md shadow-lg ${isDarkMode ? 'bg-gray-700 border border-gray-600' : 'bg-white border border-gray-200'} max-h-60 overflow-auto`}
-                                >
-                                    <ul className="py-1">
-                                        {suggestions.map((suggestion) => (
-                                            <li
-                                                key={suggestion.place_id}
-                                                onClick={() => handleSuggestionClick(suggestion)}
-                                                className={`px-4 py-2 cursor-pointer flex items-start gap-2 ${isDarkMode ? 'hover:bg-gray-600 text-gray-200' : 'hover:bg-gray-100 text-gray-700'}`}
-                                            >
-                                                <MapPin size={18} className="text-green-500 mt-1 flex-shrink-0" />
-                                                <span className="truncate">{suggestion.display_name}</span>
-                                            </li>
-                                        ))}
-                                    </ul>
-                                </div>
-                            )}
-                        </div>
-
-                        {selectedLocation && (
-                            <div className={`p-4 mb-6 rounded-md ${isDarkMode ? 'bg-gray-700' : 'bg-gray-100'}`}>
-                                <div className="flex items-start gap-2 mb-2">
-                                    <MapPin size={18} className="text-green-500 mt-1 flex-shrink-0" />
-                                    <span className={`${isDarkMode ? 'text-white' : 'text-gray-800'} font-medium`}>Selected Location:</span>
-                                </div>
-                                <p className={`${isDarkMode ? 'text-gray-300' : 'text-gray-600'} pl-6`}>{selectedLocation.display_name}</p>
-                                <div className="flex items-center gap-2 mt-2 pl-6">
-                                    <span className={`${isDarkMode ? 'text-gray-400' : 'text-gray-500'}`}>
-                                        Coordinates: {parseFloat(selectedLocation.lat).toFixed(4)}, {parseFloat(selectedLocation.lon).toFixed(4)}
-                                    </span>
-                                </div>
-                            </div>
-                        )}
-
-                        <div className="flex justify-end space-x-3">
-                            <button
-                                onClick={() => setShowLocationModal(false)}
-                                className={`px-4 py-2 rounded ${isDarkMode ? 'bg-gray-700 text-gray-300 hover:bg-gray-600' : 'bg-gray-200 text-gray-700 hover:bg-gray-300'}`}
-                            >
-                                Cancel
-                            </button>
-                            <button
-                                onClick={applySelectedLocation}
-                                disabled={!selectedLocation}
-                                className={`px-4 py-2 rounded ${selectedLocation
-                                    ? isDarkMode ? 'bg-green-600 text-white hover:bg-green-700' : 'bg-green-500 text-white hover:bg-green-600'
-                                    : isDarkMode ? 'bg-gray-600 text-gray-400 cursor-not-allowed' : 'bg-gray-300 text-gray-500 cursor-not-allowed'
-                                    }`}
-                            >
-                                Apply Location
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            )}
+            <LocationModal
+                isDarkMode={isDarkMode}
+                showLocationModal={showLocationModal}
+                setShowLocationModal={setShowLocationModal}
+                locationType={locationType}
+                searchAddress={searchAddress}
+                setSearchAddress={setSearchAddress}
+                selectedLocation={selectedLocation}
+                setSelectedLocation={setSelectedLocation}
+                suggestions={suggestions}
+                setSuggestions={setSuggestions}
+                showSuggestions={showSuggestions}
+                setShowSuggestions={setShowSuggestions}
+                isLoading={isLoading}
+                fetchSuggestions={fetchSuggestions}
+                clearSearch={clearSearch}
+                handleSuggestionClick={handleSuggestionClick}
+                applySelectedLocation={applySelectedLocation}
+            />
 
             <Footer isDarkMode={isDarkMode} />
         </div>
