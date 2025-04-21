@@ -722,21 +722,21 @@ const ManageEmployees: React.FC = () => {
         <div className={`flex flex-col min-h-screen ${isDarkMode ? 'bg-gray-900 text-white' : 'bg-gray-50 text-gray-900'} transition-colors duration-300`}>
             <Navbar isDarkMode={isDarkMode} toggleTheme={toggleTheme} />
 
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 pt-28 min-h-screen">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 pt-20 sm:pt-28 min-h-screen">
                 {/* Hero section */}
-                <div className="max-w-7xl mx-auto mb-8">
+                <div className="max-w-7xl mx-auto mb-6 sm:mb-8">
                     <div className="flex flex-col md:flex-row md:items-center md:justify-between">
                         <div>
                             <div className="flex items-center mb-4">
                                 <Link href="/admin" className={`inline-flex items-center mr-3 ${isDarkMode ? 'text-gray-300 hover:text-white' : 'text-gray-600 hover:text-gray-900'} transition-colors duration-200`}>
-                                    <ChevronLeft size={20} className="mr-1" />
-                                    <span>Back to Dashboard</span>
+                                    <ChevronLeft size={18} className="mr-1" />
+                                    <span className="text-sm sm:text-base">Back to Dashboard</span>
                                 </Link>
                             </div>
-                            <h1 className={`text-4xl font-extrabold tracking-tight ${isDarkMode ? 'text-white' : 'text-gray-900'} transition-colors duration-300`}>
+                            <h1 className={`text-3xl sm:text-4xl font-extrabold tracking-tight ${isDarkMode ? 'text-white' : 'text-gray-900'} transition-colors duration-300`}>
                                 <span className="text-green-500">User</span> Management
                             </h1>
-                            <p className={`mt-2 text-xl ${isDarkMode ? 'text-gray-300' : 'text-gray-500'} transition-colors duration-300`}>
+                            <p className={`mt-2 text-lg sm:text-xl ${isDarkMode ? 'text-gray-300' : 'text-gray-500'} transition-colors duration-300`}>
                                 Manage employees and drivers in your transportation system
                             </p>
                         </div>
@@ -745,53 +745,53 @@ const ManageEmployees: React.FC = () => {
 
                 {/* Status messages */}
                 {loading && (
-                    <div className={`mb-6 p-4 ${isDarkMode ? 'bg-blue-900 text-blue-200' : 'bg-blue-100 text-blue-700'} rounded-lg shadow-md flex items-center transition-colors duration-300`}>
+                    <div className={`mb-6 p-3 sm:p-4 ${isDarkMode ? 'bg-blue-900 text-blue-200' : 'bg-blue-100 text-blue-700'} rounded-lg shadow-md flex items-center transition-colors duration-300`}>
                         <div className="animate-spin mr-3">
-                            <svg className="w-5 h-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                            <svg className="w-4 h-4 sm:w-5 sm:h-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                                 <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
                                 <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                             </svg>
                         </div>
-                        <span className="font-medium">Processing your request...</span>
+                        <span className="text-sm sm:text-base font-medium">Processing your request...</span>
                     </div>
                 )}
 
                 {error && (
-                    <div className={`mb-6 p-4 ${isDarkMode ? 'bg-red-900 text-red-200' : 'bg-red-100 text-red-700'} rounded-lg shadow-md flex items-center transition-colors duration-300`}>
-                        <AlertCircle className="mr-3" />
-                        <span className="font-medium">{error}</span>
+                    <div className={`mb-6 p-3 sm:p-4 ${isDarkMode ? 'bg-red-900 text-red-200' : 'bg-red-100 text-red-700'} rounded-lg shadow-md flex items-center transition-colors duration-300`}>
+                        <AlertCircle className="mr-3 flex-shrink-0" size={18} />
+                        <span className="text-sm sm:text-base font-medium">{error}</span>
                     </div>
                 )}
 
                 {successMessage && (
-                    <div className={`mb-6 p-4 ${isDarkMode ? 'bg-green-900 text-green-200' : 'bg-green-100 text-green-700'} rounded-lg shadow-md flex items-center transition-colors duration-300`}>
-                        <svg className="w-5 h-5 mr-3" fill="currentColor" viewBox="0 0 20 20">
+                    <div className={`mb-6 p-3 sm:p-4 ${isDarkMode ? 'bg-green-900 text-green-200' : 'bg-green-100 text-green-700'} rounded-lg shadow-md flex items-center transition-colors duration-300`}>
+                        <svg className="w-4 h-4 sm:w-5 sm:h-5 mr-3 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
                             <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd"></path>
                         </svg>
-                        <span className="font-medium">{successMessage}</span>
+                        <span className="text-sm sm:text-base font-medium">{successMessage}</span>
                     </div>
                 )}
 
-                {/* Tabs for switching between employees and drivers */}
-                <div className="flex mb-6 border-b border-gray-200 dark:border-gray-700">
+                {/* Tabs for switching between employees and drivers - make scrollable for small screens */}
+                <div className="flex overflow-x-auto pb-1 mb-6 border-b border-gray-200 dark:border-gray-700 hide-scrollbar">
                     <button
-                        className={`flex items-center mr-8 py-3 px-4 border-b-2 font-medium text-base rounded-t-lg transition-colors duration-200 
+                        className={`flex items-center mr-4 sm:mr-8 py-2 sm:py-3 px-3 sm:px-4 border-b-2 font-medium text-sm sm:text-base rounded-t-lg transition-colors duration-200 whitespace-nowrap
                             ${activeTab === 'employees'
                                 ? `border-green-500 ${isDarkMode ? 'text-green-400 bg-gray-800' : 'text-green-600 bg-gray-50'}`
                                 : `border-transparent ${isDarkMode ? 'text-gray-400 hover:text-gray-300 hover:bg-gray-800' : 'text-gray-500 hover:text-gray-700 hover:bg-gray-50'}`}`}
                         onClick={() => setActiveTab('employees')}
                     >
-                        <Users className="mr-2" size={20} />
+                        <Users className="mr-2" size={18} />
                         <span>Employees</span>
                     </button>
                     <button
-                        className={`flex items-center py-3 px-4 border-b-2 font-medium text-base rounded-t-lg transition-colors duration-200
+                        className={`flex items-center py-2 sm:py-3 px-3 sm:px-4 border-b-2 font-medium text-sm sm:text-base rounded-t-lg transition-colors duration-200 whitespace-nowrap
                             ${activeTab === 'drivers'
                                 ? `border-green-500 ${isDarkMode ? 'text-green-400 bg-gray-800' : 'text-green-600 bg-gray-50'}`
                                 : `border-transparent ${isDarkMode ? 'text-gray-400 hover:text-gray-300 hover:bg-gray-800' : 'text-gray-500 hover:text-gray-700 hover:bg-gray-50'}`}`}
                         onClick={() => setActiveTab('drivers')}
                     >
-                        <Car className="mr-2" size={20} />
+                        <Car className="mr-2" size={18} />
                         <span>Drivers</span>
                     </button>
                 </div>
@@ -827,7 +827,7 @@ const ManageEmployees: React.FC = () => {
                 </div>
             </div>
 
-            {/* Location Selection Modal */}
+            {/* Location Selection Modal - improve for mobile */}
             <LocationModal
                 isDarkMode={isDarkMode}
                 showLocationModal={showLocationModal}

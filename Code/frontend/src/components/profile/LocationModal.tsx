@@ -1,12 +1,5 @@
-import React, { useRef, useEffect } from 'react';
-import { MapPin, X } from 'lucide-react';
-
-interface LocationSuggestion {
-    place_id: number;
-    display_name: string;
-    lat: string;
-    lon: string;
-}
+import React from 'react';
+import { Search, XCircle, MapPin, Loader2 } from 'lucide-react';
 
 interface LocationModalProps {
     isDarkMode: boolean;
@@ -14,17 +7,17 @@ interface LocationModalProps {
     setShowLocationModal: (show: boolean) => void;
     locationType: 'pickup' | 'dropoff';
     searchAddress: string;
-    setSearchAddress: (value: string) => void;
-    selectedLocation: LocationSuggestion | null;
-    setSelectedLocation: (location: LocationSuggestion | null) => void;
-    suggestions: LocationSuggestion[];
-    setSuggestions: (suggestions: LocationSuggestion[]) => void;
+    setSearchAddress: (address: string) => void;
+    selectedLocation: any;
+    setSelectedLocation: (location: any) => void;
+    suggestions: any[];
+    setSuggestions: (suggestions: any[]) => void;
     showSuggestions: boolean;
     setShowSuggestions: (show: boolean) => void;
     isLoading: boolean;
-    fetchSuggestions: (query: string) => Promise<void>;
+    fetchSuggestions: (query: string) => void;
     clearSearch: () => void;
-    handleSuggestionClick: (suggestion: LocationSuggestion) => void;
+    handleSuggestionClick: (suggestion: any) => void;
     applySelectedLocation: () => void;
 }
 
@@ -36,6 +29,7 @@ const LocationModal: React.FC<LocationModalProps> = ({
     searchAddress,
     setSearchAddress,
     selectedLocation,
+    setSelectedLocation,
     suggestions,
     setSuggestions,
     showSuggestions,
@@ -46,136 +40,116 @@ const LocationModal: React.FC<LocationModalProps> = ({
     handleSuggestionClick,
     applySelectedLocation
 }) => {
-    const suggestionsRef = useRef<HTMLDivElement>(null);
-    const inputRef = useRef<HTMLInputElement>(null);
-    const debounceTimerRef = useRef<NodeJS.Timeout | null>(null);
-
-    useEffect(() => {
-        // Close suggestions when clicking outside
-        const handleClickOutside = (event: MouseEvent) => {
-            if (
-                suggestionsRef.current &&
-                !suggestionsRef.current.contains(event.target as Node) &&
-                inputRef.current &&
-                !inputRef.current.contains(event.target as Node)
-            ) {
-                setShowSuggestions(false);
-            }
-        };
-
-        document.addEventListener('mousedown', handleClickOutside);
-        return () => {
-            document.removeEventListener('mousedown', handleClickOutside);
-        };
-    }, []); // Remove dependency on setShowSuggestions as it's stable
-
-    const handleAddressChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-        const value = e.target.value;
-        setSearchAddress(value);
-
-        // Debounce the API call
-        if (debounceTimerRef.current) {
-            clearTimeout(debounceTimerRef.current);
-        }
-
-        debounceTimerRef.current = setTimeout(() => {
-            fetchSuggestions(value);
-        }, 300);
-    };
-
     if (!showLocationModal) return null;
 
+    const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const query = e.target.value;
+        setSearchAddress(query);
+        fetchSuggestions(query);
+    };
+
     return (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-            <div className={`${isDarkMode ? 'bg-gray-800' : 'bg-white'} rounded-lg shadow-xl w-full max-w-lg p-6`}>
-                <div className="flex justify-between items-center mb-4">
-                    <h3 className={`text-xl font-semibold ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>
-                        Select {locationType === 'pickup' ? 'Pickup' : 'Dropoff'} Location
-                    </h3>
-                    <button
-                        onClick={() => setShowLocationModal(false)}
-                        className={`${isDarkMode ? 'text-gray-400 hover:text-white' : 'text-gray-500 hover:text-gray-700'}`}
-                    >
-                        <X size={20} />
-                    </button>
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4" onClick={() => setShowLocationModal(false)}>
+            <div
+                className={`w-full max-w-lg rounded-xl shadow-xl ${isDarkMode ? 'bg-gray-800' : 'bg-white'} overflow-hidden`}
+                onClick={(e) => e.stopPropagation()}
+            >
+                <div className={`p-4 sm:p-6 ${isDarkMode ? 'bg-gray-700' : 'bg-gray-50'} border-b ${isDarkMode ? 'border-gray-600' : 'border-gray-200'}`}>
+                    <div className="flex justify-between items-center">
+                        <h3 className={`text-lg sm:text-xl font-bold ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>
+                            <MapPin className="inline-block mr-2" />
+                            Select {locationType === 'pickup' ? 'Pickup' : 'Drop-off'} Location
+                        </h3>
+                        <button
+                            onClick={() => setShowLocationModal(false)}
+                            className={`p-1 rounded-full ${isDarkMode ? 'hover:bg-gray-600 text-gray-300' : 'hover:bg-gray-200 text-gray-500'} transition-all`}
+                        >
+                            <XCircle size={24} />
+                        </button>
+                    </div>
                 </div>
 
-                <div className="relative mb-6">
-                    <div className="relative">
-                        <input
-                            ref={inputRef}
-                            type="text"
-                            placeholder="Enter address or location name"
-                            value={searchAddress}
-                            onChange={handleAddressChange}
-                            className={`w-full p-3 pr-10 border ${isDarkMode
-                                ? 'bg-gray-700 border-gray-600 text-white'
-                                : 'bg-white border-gray-300 text-gray-900'} rounded-md focus:ring-2 focus:ring-green-500 focus:border-transparent`}
-                        />
-                        {searchAddress && (
-                            <button
-                                onClick={clearSearch}
-                                className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
-                            >
-                                <X size={16} />
-                            </button>
+                <div className="p-4 sm:p-6">
+                    <div className="mb-6">
+                        <label className={`block text-sm font-medium mb-2 ${isDarkMode ? 'text-gray-300' : 'text-gray-700'}`}>
+                            Search for a location
+                        </label>
+                        <div className="relative">
+                            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                <Search className={`h-5 w-5 ${isDarkMode ? 'text-gray-400' : 'text-gray-500'}`} />
+                            </div>
+                            <input
+                                type="text"
+                                value={searchAddress}
+                                onChange={handleSearchChange}
+                                placeholder="Search for an address..."
+                                className={`block w-full pl-10 pr-10 py-3 border ${isDarkMode ? 'bg-gray-700 border-gray-600 text-white placeholder-gray-400' : 'bg-white border-gray-300 text-gray-900 placeholder-gray-500'} rounded-md focus:outline-none focus:ring-2 ${isDarkMode ? 'focus:ring-blue-500' : 'focus:ring-blue-600'} focus:border-transparent transition-colors duration-150`}
+                            />
+                            {searchAddress && (
+                                <div className="absolute inset-y-0 right-0 pr-3 flex items-center">
+                                    <button
+                                        onClick={clearSearch}
+                                        className={`p-1 rounded-full ${isDarkMode ? 'hover:bg-gray-600 text-gray-400' : 'hover:bg-gray-200 text-gray-500'}`}
+                                    >
+                                        <XCircle size={16} />
+                                    </button>
+                                </div>
+                            )}
+                        </div>
+
+                        {isLoading && (
+                            <div className={`mt-2 flex items-center ${isDarkMode ? 'text-gray-300' : 'text-gray-600'}`}>
+                                <Loader2 className="animate-spin mr-2" size={16} />
+                                <span>Searching...</span>
+                            </div>
+                        )}
+
+                        {/* Suggestions List */}
+                        {showSuggestions && suggestions.length > 0 && (
+                            <div className={`mt-2 max-h-48 overflow-y-auto rounded-md border ${isDarkMode ? 'bg-gray-700 border-gray-600' : 'bg-white border-gray-300'}`}>
+                                <ul className="py-1">
+                                    {suggestions.map((suggestion, index) => (
+                                        <li
+                                            key={index}
+                                            onClick={() => handleSuggestionClick(suggestion)}
+                                            className={`px-3 py-2 cursor-pointer ${isDarkMode ? 'hover:bg-gray-600 text-gray-200' : 'hover:bg-gray-100 text-gray-800'} ${selectedLocation?.place_id === suggestion.place_id ? isDarkMode ? 'bg-gray-600' : 'bg-blue-50' : ''}`}
+                                        >
+                                            <div className="flex items-start">
+                                                <MapPin size={16} className={`mt-1 flex-shrink-0 ${isDarkMode ? 'text-gray-400' : 'text-gray-500'} mr-2`} />
+                                                <span className="text-sm line-clamp-2">{suggestion.display_name}</span>
+                                            </div>
+                                        </li>
+                                    ))}
+                                </ul>
+                            </div>
                         )}
                     </div>
 
-                    {/* Suggestions dropdown */}
-                    {showSuggestions && suggestions.length > 0 && (
-                        <div
-                            ref={suggestionsRef}
-                            className={`absolute z-50 w-full mt-1 rounded-md shadow-lg ${isDarkMode ? 'bg-gray-700 border border-gray-600' : 'bg-white border border-gray-200'} max-h-60 overflow-auto`}
-                        >
-                            <ul className="py-1">
-                                {suggestions.map((suggestion) => (
-                                    <li
-                                        key={suggestion.place_id}
-                                        onClick={() => handleSuggestionClick(suggestion)}
-                                        className={`px-4 py-2 cursor-pointer flex items-start gap-2 ${isDarkMode ? 'hover:bg-gray-600 text-gray-200' : 'hover:bg-gray-100 text-gray-700'}`}
-                                    >
-                                        <MapPin size={18} className="text-green-500 mt-1 flex-shrink-0" />
-                                        <span className="truncate">{suggestion.display_name}</span>
-                                    </li>
-                                ))}
-                            </ul>
+                    {selectedLocation && (
+                        <div className={`mb-6 p-3 rounded-md ${isDarkMode ? 'bg-gray-700' : 'bg-gray-50'} border ${isDarkMode ? 'border-gray-600' : 'border-gray-200'}`}>
+                            <h4 className={`text-sm font-medium mb-1 ${isDarkMode ? 'text-gray-300' : 'text-gray-700'}`}>Selected Location:</h4>
+                            <div className="flex items-start">
+                                <MapPin size={18} className={`mt-1 flex-shrink-0 ${isDarkMode ? 'text-blue-400' : 'text-blue-500'} mr-2`} />
+                                <p className={`text-sm ${isDarkMode ? 'text-gray-200' : 'text-gray-800'}`}>{selectedLocation.display_name}</p>
+                            </div>
                         </div>
                     )}
-                </div>
 
-                {selectedLocation && (
-                    <div className={`p-4 mb-6 rounded-md ${isDarkMode ? 'bg-gray-700' : 'bg-gray-100'}`}>
-                        <div className="flex items-start gap-2 mb-2">
-                            <MapPin size={18} className="text-green-500 mt-1 flex-shrink-0" />
-                            <span className={`${isDarkMode ? 'text-white' : 'text-gray-800'} font-medium`}>Selected Location:</span>
-                        </div>
-                        <p className={`${isDarkMode ? 'text-gray-300' : 'text-gray-600'} pl-6`}>{selectedLocation.display_name}</p>
-                        <div className="flex items-center gap-2 mt-2 pl-6">
-                            <span className={`${isDarkMode ? 'text-gray-400' : 'text-gray-500'}`}>
-                                Coordinates: {parseFloat(selectedLocation.lat).toFixed(4)}, {parseFloat(selectedLocation.lon).toFixed(4)}
-                            </span>
-                        </div>
+                    <div className="flex flex-col sm:flex-row gap-3 mt-6">
+                        <button
+                            onClick={applySelectedLocation}
+                            disabled={!selectedLocation}
+                            className={`flex-1 px-4 py-2 rounded-md font-medium ${!selectedLocation ? 'bg-gray-400 cursor-not-allowed' : isDarkMode ? 'bg-green-500 hover:bg-green-400 text-white' : 'bg-green-600 hover:bg-green-700 text-white'} transition-colors`}
+                        >
+                            Apply Location
+                        </button>
+                        <button
+                            onClick={() => setShowLocationModal(false)}
+                            className={`flex-1 px-4 py-2 rounded-md font-medium ${isDarkMode ? 'bg-gray-600 hover:bg-gray-500 text-white' : 'bg-gray-300 hover:bg-gray-400 text-gray-800'} transition-colors`}
+                        >
+                            Cancel
+                        </button>
                     </div>
-                )}
-
-                <div className="flex justify-end space-x-3">
-                    <button
-                        onClick={() => setShowLocationModal(false)}
-                        className={`px-4 py-2 rounded ${isDarkMode ? 'bg-gray-700 text-gray-300 hover:bg-gray-600' : 'bg-gray-200 text-gray-700 hover:bg-gray-300'}`}
-                    >
-                        Cancel
-                    </button>
-                    <button
-                        onClick={applySelectedLocation}
-                        disabled={!selectedLocation}
-                        className={`px-4 py-2 rounded ${selectedLocation
-                            ? isDarkMode ? 'bg-green-600 text-white hover:bg-green-700' : 'bg-green-500 text-white hover:bg-green-600'
-                            : isDarkMode ? 'bg-gray-600 text-gray-400 cursor-not-allowed' : 'bg-gray-300 text-gray-500 cursor-not-allowed'
-                            }`}
-                    >
-                        Apply Location
-                    </button>
                 </div>
             </div>
         </div>

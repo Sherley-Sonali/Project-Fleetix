@@ -1,7 +1,6 @@
 import React from 'react';
-import { Users, Edit, Trash2, MapPin, Clock } from 'lucide-react';
+import { MapPin, User, Mail, Phone, Clock, Lock, Edit, Trash2, Plus, X, Save } from 'lucide-react';
 
-// Define interfaces for our props and data models
 interface EmployeeData {
     id: string;
     name: string;
@@ -41,303 +40,306 @@ const EmployeePanel: React.FC<EmployeePanelProps> = ({
     openLocationModal
 }) => {
     return (
-        <>
-            {/* Add/Edit Employee Form */}
-            <div className={`mb-8 p-6 rounded-xl shadow-md ${isDarkMode ? 'bg-gray-800' : 'bg-white'} border ${isDarkMode ? 'border-gray-700' : 'border-gray-200'} transition-colors duration-300`}>
-                <h2 className="text-xl font-bold mb-6 flex items-center">
-                    {isEditMode ? (
-                        <><Edit size={20} className="mr-3 text-green-500" /> Edit Employee</>
-                    ) : (
-                        <><Users size={20} className="mr-3 text-green-500" /> Add New Employee</>
-                    )}
+        <div className={`w-full ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>
+            {/* Employee Form */}
+            <div className={`mb-8 p-4 sm:p-6 border rounded-lg ${isDarkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'}`}>
+                <h2 className="text-xl font-bold mb-4">
+                    {isEditMode ? 'Edit Employee' : 'Add New Employee'}
                 </h2>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 mb-6">
-                    <div>
-                        <label className={`block text-sm font-medium ${isDarkMode ? 'text-gray-300' : 'text-gray-700'} mb-1`}>
-                            Name
-                        </label>
-                        <input
-                            type="text"
-                            name="name"
-                            value={newEmployee.name}
-                            onChange={handleEmployeeInputChange}
-                            className={`w-full p-2 border rounded-md focus:ring-2 focus:ring-opacity-50 focus:outline-none ${isDarkMode
-                                ? 'bg-gray-700 border-gray-600 text-white focus:ring-green-500 focus:border-green-500'
-                                : 'bg-white border-gray-300 focus:ring-green-400 focus:border-green-500'
-                                } transition-colors duration-200`}
-                            required
-                        />
+                <div className="space-y-4">
+                    {/* Basic Info Section */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label className={`block text-sm font-medium mb-1 ${isDarkMode ? 'text-gray-300' : 'text-gray-700'}`}>
+                                <User className="inline-block mr-1" size={16} />
+                                Name
+                            </label>
+                            <input
+                                type="text"
+                                name="name"
+                                value={newEmployee.name}
+                                onChange={handleEmployeeInputChange}
+                                className={`w-full p-2 sm:p-3 border rounded-md ${isDarkMode ? 'bg-gray-700 border-gray-600 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
+                                placeholder="Enter full name"
+                            />
+                        </div>
+                        <div>
+                            <label className={`block text-sm font-medium mb-1 ${isDarkMode ? 'text-gray-300' : 'text-gray-700'}`}>
+                                <Mail className="inline-block mr-1" size={16} />
+                                Email
+                            </label>
+                            <input
+                                type="email"
+                                name="email"
+                                value={newEmployee.email}
+                                onChange={handleEmployeeInputChange}
+                                className={`w-full p-2 sm:p-3 border rounded-md ${isDarkMode ? 'bg-gray-700 border-gray-600 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
+                                placeholder="Enter email address"
+                            />
+                        </div>
+                        <div>
+                            <label className={`block text-sm font-medium mb-1 ${isDarkMode ? 'text-gray-300' : 'text-gray-700'}`}>
+                                <Phone className="inline-block mr-1" size={16} />
+                                Contact
+                            </label>
+                            <input
+                                type="tel"
+                                name="contact"
+                                value={newEmployee.contact}
+                                onChange={handleEmployeeInputChange}
+                                className={`w-full p-2 sm:p-3 border rounded-md ${isDarkMode ? 'bg-gray-700 border-gray-600 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
+                                placeholder="Enter phone number"
+                            />
+                        </div>
+                        <div>
+                            <label className={`block text-sm font-medium mb-1 ${isDarkMode ? 'text-gray-300' : 'text-gray-700'}`}>
+                                <User className="inline-block mr-1" size={16} />
+                                Gender
+                            </label>
+                            <select
+                                name="gender"
+                                value={newEmployee.gender || ''}
+                                onChange={handleEmployeeInputChange}
+                                className={`w-full p-2 sm:p-3 border rounded-md ${isDarkMode ? 'bg-gray-700 border-gray-600 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
+                            >
+                                <option value="">Select gender</option>
+                                <option value="male">Male</option>
+                                <option value="female">Female</option>
+                                <option value="non-binary">Non-binary</option>
+                                <option value="prefer-not-to-say">Prefer not to say</option>
+                            </select>
+                        </div>
+                        {!isEditMode && (
+                            <div>
+                                <label className={`block text-sm font-medium mb-1 ${isDarkMode ? 'text-gray-300' : 'text-gray-700'}`}>
+                                    <Lock className="inline-block mr-1" size={16} />
+                                    Password
+                                </label>
+                                <input
+                                    type="password"
+                                    name="password"
+                                    value={newEmployee.password}
+                                    onChange={handleEmployeeInputChange}
+                                    className={`w-full p-2 sm:p-3 border rounded-md ${isDarkMode ? 'bg-gray-700 border-gray-600 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
+                                    placeholder={isEditMode ? "Leave blank to keep current password" : "Enter new password"}
+                                />
+                                {isEditMode && (
+                                    <p className={`mt-1 text-xs ${isDarkMode ? 'text-gray-400' : 'text-gray-500'}`}>
+                                        Leave blank to keep current password
+                                    </p>
+                                )}
+                            </div>
+                        )}
                     </div>
 
-                    <div>
-                        <label className={`block text-sm font-medium ${isDarkMode ? 'text-gray-300' : 'text-gray-700'} mb-1`}>
-                            Email
-                        </label>
-                        <input
-                            type="email"
-                            name="email"
-                            value={newEmployee.email}
-                            onChange={handleEmployeeInputChange}
-                            className={`w-full p-2 border rounded-md focus:ring-2 focus:ring-opacity-50 focus:outline-none ${isDarkMode
-                                ? 'bg-gray-700 border-gray-600 text-white focus:ring-green-500 focus:border-green-500'
-                                : 'bg-white border-gray-300 focus:ring-green-400 focus:border-green-500'
-                                } transition-colors duration-200`}
-                            required
-                        />
-                    </div>
-                    <div>
-                        <label className={`block text-sm font-medium ${isDarkMode ? 'text-gray-300' : 'text-gray-700'} mb-1`}>
-                            Password
-                        </label>
-                        <input
-                            type="password"
-                            name="password"
-                            value={newEmployee.password}
-                            onChange={handleEmployeeInputChange}
-                            placeholder={isEditMode ? "Leave empty to keep current password" : ""}
-                            className={`w-full p-2 border rounded-md focus:ring-2 focus:ring-opacity-50 focus:outline-none ${isDarkMode
-                                ? 'bg-gray-700 border-gray-600 text-white focus:ring-green-500 focus:border-green-500'
-                                : 'bg-white border-gray-300 focus:ring-green-400 focus:border-green-500'
-                                } transition-colors duration-200`}
-                            required={!isEditMode}
-                        />
-                    </div>
-                    <div>
-                        <label className={`block text-sm font-medium ${isDarkMode ? 'text-gray-300' : 'text-gray-700'} mb-1`}>
-                            Contact Number
-                        </label>
-                        <input
-                            type="tel"
-                            name="contact"
-                            value={newEmployee.contact || ''}
-                            onChange={handleEmployeeInputChange}
-                            className={`w-full p-2 border rounded-md focus:ring-2 focus:ring-opacity-50 focus:outline-none ${isDarkMode
-                                ? 'bg-gray-700 border-gray-600 text-white focus:ring-green-500 focus:border-green-500'
-                                : 'bg-white border-gray-300 focus:ring-green-400 focus:border-green-500'
-                                } transition-colors duration-200`}
-                        />
-                    </div>
-                    <div>
-                        <label className={`block text-sm font-medium ${isDarkMode ? 'text-gray-300' : 'text-gray-700'} mb-1`}>
-                            Gender
-                        </label>
-                        <select
-                            name="gender"
-                            value={newEmployee.gender || ''}
-                            onChange={handleEmployeeInputChange}
-                            className={`w-full p-2 border rounded-md focus:ring-2 focus:ring-opacity-50 focus:outline-none ${isDarkMode
-                                ? 'bg-gray-700 border-gray-600 text-white focus:ring-green-500 focus:border-green-500'
-                                : 'bg-white border-gray-300 focus:ring-green-400 focus:border-green-500'
-                                } transition-colors duration-200`}
-                        >
-                            <option value="">Select Gender</option>
-                            <option value="M">Male</option>
-                            <option value="F">Female</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label className={`block text-sm font-medium ${isDarkMode ? 'text-gray-300' : 'text-gray-700'} mb-1`}>
-                            Pickup Location
-                        </label>
-                        <div className="flex">
-                            <input
-                                type="text"
-                                name="pickupLocation"
-                                value={newEmployee.pickupLocation}
-                                onChange={handleEmployeeInputChange}
-                                readOnly={true} // Make input read-only to prevent direct editing
-                                className={`w-full p-2 border rounded-l-md focus:ring-2 focus:ring-opacity-50 focus:outline-none ${isDarkMode
-                                    ? 'bg-gray-700 border-gray-600 text-white focus:ring-green-500 focus:border-green-500'
-                                    : 'bg-white border-gray-300 focus:ring-green-400 focus:border-green-500'
-                                    } transition-colors duration-200 cursor-pointer`} // Add cursor-pointer to indicate it's clickable
-                                onClick={() => openLocationModal('pickup')} // Open modal when clicking on the input
-                                required
-                            />
-                            <button
-                                type="button"
-                                onClick={() => openLocationModal('pickup')}
-                                className={`flex items-center justify-center p-2 border-l-0 border rounded-r-md ${isDarkMode
-                                        ? 'bg-gray-600 border-gray-600 text-gray-200 hover:bg-gray-500'
-                                        : 'bg-gray-100 border-gray-300 text-gray-700 hover:bg-gray-200'
-                                    } transition-colors duration-200`}
-                                title="Find location"
-                            >
-                                <MapPin size={18} className="text-green-500" />
-                            </button>
+                    {/* Location and Shift Section */}
+                    <div className="pt-2">
+                        <h3 className={`text-lg font-medium mb-3 ${isDarkMode ? 'text-gray-200' : 'text-gray-800'}`}>
+                            Location & Schedule
+                        </h3>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label className={`block text-sm font-medium mb-1 ${isDarkMode ? 'text-gray-300' : 'text-gray-700'}`}>
+                                    <MapPin className="inline-block mr-1" size={16} />
+                                    Pickup Location
+                                </label>
+                                <div className="flex items-center">
+                                    <input
+                                        type="text"
+                                        name="pickupLocation"
+                                        value={newEmployee.pickupLocation}
+                                        onChange={handleEmployeeInputChange}
+                                        className={`w-full p-2 sm:p-3 border rounded-l-md ${isDarkMode ? 'bg-gray-700 border-gray-600 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
+                                        placeholder="Select pickup location"
+                                        readOnly
+                                    />
+                                    <button
+                                        type="button"
+                                        onClick={() => openLocationModal('pickup')}
+                                        className={`p-2 sm:p-3 border border-l-0 rounded-r-md ${isDarkMode ? 'bg-gray-600 border-gray-600 hover:bg-gray-500 text-white' : 'bg-gray-100 border-gray-300 hover:bg-gray-200 text-gray-700'}`}
+                                    >
+                                        <MapPin size={20} />
+                                    </button>
+                                </div>
+                            </div>
+                            <div>
+                                <label className={`block text-sm font-medium mb-1 ${isDarkMode ? 'text-gray-300' : 'text-gray-700'}`}>
+                                    <MapPin className="inline-block mr-1" size={16} />
+                                    Drop Location
+                                </label>
+                                <div className="flex items-center">
+                                    <input
+                                        type="text"
+                                        name="dropLocation"
+                                        value={newEmployee.dropLocation}
+                                        onChange={handleEmployeeInputChange}
+                                        className={`w-full p-2 sm:p-3 border rounded-l-md ${isDarkMode ? 'bg-gray-700 border-gray-600 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
+                                        placeholder="Select drop location"
+                                        readOnly
+                                    />
+                                    <button
+                                        type="button"
+                                        onClick={() => openLocationModal('dropoff')}
+                                        className={`p-2 sm:p-3 border border-l-0 rounded-r-md ${isDarkMode ? 'bg-gray-600 border-gray-600 hover:bg-gray-500 text-white' : 'bg-gray-100 border-gray-300 hover:bg-gray-200 text-gray-700'}`}
+                                    >
+                                        <MapPin size={20} />
+                                    </button>
+                                </div>
+                            </div>
+                            <div>
+                                <label className={`block text-sm font-medium mb-1 ${isDarkMode ? 'text-gray-300' : 'text-gray-700'}`}>
+                                    <Clock className="inline-block mr-1" size={16} />
+                                    Shift Start Time
+                                </label>
+                                <input
+                                    type="time"
+                                    name="shiftStartTime"
+                                    value={newEmployee.shiftStartTime}
+                                    onChange={handleEmployeeInputChange}
+                                    className={`w-full p-2 sm:p-3 border rounded-md ${isDarkMode ? 'bg-gray-700 border-gray-600 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
+                                />
+                            </div>
+                            <div>
+                                <label className={`block text-sm font-medium mb-1 ${isDarkMode ? 'text-gray-300' : 'text-gray-700'}`}>
+                                    <Clock className="inline-block mr-1" size={16} />
+                                    Shift End Time
+                                </label>
+                                <input
+                                    type="time"
+                                    name="shiftEndTime"
+                                    value={newEmployee.shiftEndTime}
+                                    onChange={handleEmployeeInputChange}
+                                    className={`w-full p-2 sm:p-3 border rounded-md ${isDarkMode ? 'bg-gray-700 border-gray-600 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
+                                />
+                            </div>
                         </div>
                     </div>
-                    <div>
-                        <label className={`block text-sm font-medium ${isDarkMode ? 'text-gray-300' : 'text-gray-700'} mb-1`}>
-                            Drop Location
-                        </label>
-                        <div className="flex">
-                            <input
-                                type="text"
-                                name="dropLocation"
-                                value={newEmployee.dropLocation}
-                                onChange={handleEmployeeInputChange}
-                                readOnly={true} // Make input read-only to prevent direct editing
-                                className={`w-full p-2 border rounded-l-md focus:ring-2 focus:ring-opacity-50 focus:outline-none ${isDarkMode
-                                    ? 'bg-gray-700 border-gray-600 text-white focus:ring-green-500 focus:border-green-500'
-                                    : 'bg-white border-gray-300 focus:ring-green-400 focus:border-green-500'
-                                    } transition-colors duration-200 cursor-pointer`} // Add cursor-pointer to indicate it's clickable
-                                onClick={() => openLocationModal('dropoff')} // Open modal when clicking on the input
-                                required
-                            />
-                            <button
-                                type="button"
-                                onClick={() => openLocationModal('dropoff')}
-                                className={`flex items-center justify-center p-2 border-l-0 border rounded-r-md ${isDarkMode
-                                        ? 'bg-gray-600 border-gray-600 text-gray-200 hover:bg-gray-500'
-                                        : 'bg-gray-100 border-gray-300 text-gray-700 hover:bg-gray-200'
-                                    } transition-colors duration-200`}
-                                title="Find location"
-                            >
-                                <MapPin size={18} className="text-green-500" />
-                            </button>
-                        </div>
-                    </div>
-                    <div>
-                        <label className={`block text-sm font-medium ${isDarkMode ? 'text-gray-300' : 'text-gray-700'} mb-1`}>
-                            Shift Start Time
-                        </label>
-                        <input
-                            type="time"
-                            name="shiftStartTime"
-                            value={newEmployee.shiftStartTime}
-                            onChange={handleEmployeeInputChange}
-                            className={`w-full p-2 border rounded-md focus:ring-2 focus:ring-opacity-50 focus:outline-none ${isDarkMode
-                                ? 'bg-gray-700 border-gray-600 text-white focus:ring-green-500 focus:border-green-500'
-                                : 'bg-white border-gray-300 focus:ring-green-400 focus:border-green-500'
-                                } transition-colors duration-200`}
-                            required
-                        />
-                    </div>
-                    <div>
-                        <label className={`block text-sm font-medium ${isDarkMode ? 'text-gray-300' : 'text-gray-700'} mb-1`}>
-                            Shift End Time
-                        </label>
-                        <input
-                            type="time"
-                            name="shiftEndTime"
-                            value={newEmployee.shiftEndTime}
-                            onChange={handleEmployeeInputChange}
-                            className={`w-full p-2 border rounded-md focus:ring-2 focus:ring-opacity-50 focus:outline-none ${isDarkMode
-                                ? 'bg-gray-700 border-gray-600 text-white focus:ring-green-500 focus:border-green-500'
-                                : 'bg-white border-gray-300 focus:ring-green-400 focus:border-green-500'
-                                } transition-colors duration-200`}
-                            required
-                        />
-                    </div>
-                </div>
-                <div className="flex justify-end">
-                    {isEditMode && (
+
+                    {/* Form Actions */}
+                    <div className="flex flex-col sm:flex-row gap-3 pt-3">
                         <button
-                            onClick={handleCancelEdit}
-                            className={`mr-3 px-4 py-2 border rounded-md transition-colors duration-200 ${isDarkMode
-                                ? 'bg-gray-700 border-gray-600 text-white hover:bg-gray-600'
-                                : 'bg-white border-gray-300 text-gray-700 hover:bg-gray-100'}`}
+                            type="button"
+                            onClick={handleAddEmployee}
+                            className={`px-4 py-2 rounded-md font-medium flex items-center justify-center ${isDarkMode ? 'bg-green-500 hover:bg-green-600 text-white' : 'bg-green-600 hover:bg-green-700 text-white'}`}
                         >
-                            Cancel
+                            {isEditMode ? <><Save size={18} className="mr-1" /> Update Employee</> : <><Plus size={18} className="mr-1" /> Add Employee</>}
                         </button>
-                    )}
-                    <button
-                        onClick={handleAddEmployee}
-                        className={`px-5 py-2 rounded-md transition-colors duration-200 ${isDarkMode
-                            ? 'bg-green-600 text-white hover:bg-green-700'
-                            : 'bg-green-600 text-white hover:bg-green-700'} flex items-center shadow-md hover:shadow-lg transform hover:-translate-y-0.5 transition-all duration-300`}
-                    >
-                        {isEditMode ? (
-                            <>
-                                <Edit size={16} className="mr-2" />
-                                Update Employee
-                            </>
-                        ) : (
-                            <>
-                                <Users size={16} className="mr-2" />
-                                Add Employee
-                            </>
+                        {isEditMode && (
+                            <button
+                                type="button"
+                                onClick={handleCancelEdit}
+                                className={`px-4 py-2 rounded-md font-medium flex items-center justify-center ${isDarkMode ? 'bg-gray-600 hover:bg-gray-500 text-white' : 'bg-gray-300 hover:bg-gray-400 text-gray-800'}`}
+                            >
+                                <X size={18} className="mr-1" /> Cancel
+                            </button>
                         )}
-                    </button>
+                    </div>
                 </div>
             </div>
 
             {/* Employee List */}
-            <div className={`rounded-xl overflow-hidden shadow-md ${isDarkMode ? 'bg-gray-800' : 'bg-white'} transition-colors duration-300 w-full`}>
-                <div className="overflow-x-auto">
-                    <table className="w-full divide-y divide-gray-200 dark:divide-gray-700 table-fixed">
-                        <thead className={isDarkMode ? 'bg-gray-700' : 'bg-gray-50'}>
-                            <tr>
-                                <th scope="col" className={`px-6 py-3 text-left text-xs font-medium ${isDarkMode ? 'text-gray-200' : 'text-gray-500'} uppercase tracking-wider`}>Name</th>
-                                <th scope="col" className={`px-6 py-3 text-left text-xs font-medium ${isDarkMode ? 'text-gray-200' : 'text-gray-500'} uppercase tracking-wider`}>Email</th>
-                                <th scope="col" className={`px-6 py-3 text-left text-xs font-medium ${isDarkMode ? 'text-gray-200' : 'text-gray-500'} uppercase tracking-wider`}>Contact</th>
-                                <th scope="col" className={`px-6 py-3 text-left text-xs font-medium ${isDarkMode ? 'text-gray-200' : 'text-gray-500'} uppercase tracking-wider`}>Shift</th>
-                                <th scope="col" className={`px-6 py-3 text-left text-xs font-medium ${isDarkMode ? 'text-gray-200' : 'text-gray-500'} uppercase tracking-wider`}>Pickup</th>
-                                <th scope="col" className={`px-6 py-3 text-left text-xs font-medium ${isDarkMode ? 'text-gray-200' : 'text-gray-500'} uppercase tracking-wider`}>Dropoff</th>
-                                <th scope="col" className={`px-6 py-3 text-left text-xs font-medium ${isDarkMode ? 'text-gray-200' : 'text-gray-500'} uppercase tracking-wider`}>Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody className={`${isDarkMode ? 'divide-gray-700' : 'divide-gray-200'} divide-y`}>
-                            {employees.length > 0 ? (
-                                employees.map((employee) => (
+            <div className={`w-full ${isDarkMode ? 'text-white' : 'text-gray-800'} overflow-x-auto pb-2`}>
+                <h2 className="text-xl font-bold mb-4">Employee List</h2>
+
+                {employees.length === 0 ? (
+                    <div className={`p-4 text-center border rounded-lg ${isDarkMode ? 'bg-gray-800 border-gray-700 text-gray-400' : 'bg-gray-50 border-gray-200 text-gray-500'}`}>
+                        No employees added yet
+                    </div>
+                ) : (
+                    <div className="overflow-x-auto">
+                        <table className={`min-w-full divide-y ${isDarkMode ? 'divide-gray-700' : 'divide-gray-200'}`}>
+                            <thead className={isDarkMode ? 'bg-gray-800' : 'bg-gray-50'}>
+                                <tr>
+                                    <th scope="col" className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider">Name</th>
+                                    <th scope="col" className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider hidden sm:table-cell">Contact</th>
+                                    <th scope="col" className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider hidden md:table-cell">Pickup</th>
+                                    <th scope="col" className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider hidden md:table-cell">Drop</th>
+                                    <th scope="col" className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider hidden lg:table-cell">Shift</th>
+                                    <th scope="col" className="px-4 py-3 text-right text-xs font-medium uppercase tracking-wider">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody className={`divide-y ${isDarkMode ? 'divide-gray-700' : 'divide-gray-200'}`}>
+                                {employees.map((employee) => (
                                     <tr key={employee.id} className={`${isDarkMode ? 'hover:bg-gray-700' : 'hover:bg-gray-50'} transition-colors duration-150`}>
-                                        <td className={`px-6 py-4 whitespace-nowrap text-sm ${isDarkMode ? 'text-gray-200' : 'text-gray-900'}`}>{employee.name}</td>
-                                        <td className={`px-6 py-4 whitespace-nowrap text-sm ${isDarkMode ? 'text-gray-200' : 'text-gray-900'}`}>{employee.email}</td>
-                                        <td className={`px-6 py-4 whitespace-nowrap text-sm ${isDarkMode ? 'text-gray-200' : 'text-gray-900'}`}>{employee.contact || 'N/A'}</td>
-                                        <td className={`px-6 py-4 whitespace-nowrap text-sm ${isDarkMode ? 'text-gray-200' : 'text-gray-900'}`}>
-                                            <div className="flex items-center">
-                                                <Clock size={14} className="mr-1 text-gray-400" />
-                                                {employee.shiftStartTime} - {employee.shiftEndTime}
+                                        <td className="px-4 py-4 whitespace-nowrap">
+                                            <div className="flex flex-col">
+                                                <div className="font-medium">{employee.name}</div>
+                                                <div className={`text-xs sm:text-sm ${isDarkMode ? 'text-gray-400' : 'text-gray-500'}`}>{employee.email}</div>
+                                                {/* Mobile-only contact info */}
+                                                <div className={`text-xs sm:hidden mt-1 ${isDarkMode ? 'text-gray-400' : 'text-gray-500'}`}>
+                                                    {employee.contact || 'No contact'}
+                                                </div>
                                             </div>
                                         </td>
-                                        <td className={`px-6 py-4 whitespace-nowrap text-sm ${isDarkMode ? 'text-gray-200' : 'text-gray-900'}`}>
-                                            <div className="flex items-center">
-                                                <MapPin size={14} className="mr-1 text-red-400" />
-                                                {employee.pickupLocation}
+                                        <td className="px-4 py-4 whitespace-nowrap hidden sm:table-cell">
+                                            <div className={`text-sm ${isDarkMode ? 'text-gray-300' : 'text-gray-700'}`}>
+                                                {employee.contact || 'Not provided'}
+                                            </div>
+                                            <div className={`text-xs ${isDarkMode ? 'text-gray-400' : 'text-gray-500'}`}>
+                                                {employee.gender || 'Not specified'}
                                             </div>
                                         </td>
-                                        <td className={`px-6 py-4 whitespace-nowrap text-sm ${isDarkMode ? 'text-gray-200' : 'text-gray-900'}`}>
-                                            <div className="flex items-center">
-                                                <MapPin size={14} className="mr-1 text-green-400" />
-                                                {employee.dropLocation}
+                                        <td className="px-4 py-4 whitespace-nowrap hidden md:table-cell">
+                                            <div className={`text-sm line-clamp-1 ${isDarkMode ? 'text-gray-300' : 'text-gray-700'}`} title={employee.pickupLocation}>
+                                                {employee.pickupLocation || 'Not set'}
                                             </div>
                                         </td>
-                                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                                            <div className="flex items-center space-x-3">
+                                        <td className="px-4 py-4 whitespace-nowrap hidden md:table-cell">
+                                            <div className={`text-sm line-clamp-1 ${isDarkMode ? 'text-gray-300' : 'text-gray-700'}`} title={employee.dropLocation}>
+                                                {employee.dropLocation || 'Not set'}
+                                            </div>
+                                        </td>
+                                        <td className="px-4 py-4 whitespace-nowrap hidden lg:table-cell">
+                                            <div className={`text-sm ${isDarkMode ? 'text-gray-300' : 'text-gray-700'}`}>
+                                                {employee.shiftStartTime || 'N/A'} - {employee.shiftEndTime || 'N/A'}
+                                            </div>
+                                        </td>
+                                        <td className="px-4 py-4 whitespace-nowrap text-right text-sm font-medium">
+                                            <div className="flex justify-end space-x-2">
                                                 <button
                                                     onClick={() => handleEditEmployee(employee)}
-                                                    className={`text-blue-500 hover:text-blue-700 transition-colors duration-200`}
+                                                    className={`p-1.5 rounded ${isDarkMode ? 'bg-blue-600 hover:bg-blue-500 text-white' : 'bg-blue-100 hover:bg-blue-200 text-blue-600'}`}
                                                     title="Edit"
                                                 >
-                                                    <Edit size={18} />
+                                                    <Edit size={16} />
                                                 </button>
                                                 <button
                                                     onClick={() => handleDeleteEmployee(employee.id)}
-                                                    className={`text-red-500 hover:text-red-700 transition-colors duration-200`}
+                                                    className={`p-1.5 rounded ${isDarkMode ? 'bg-red-600 hover:bg-red-500 text-white' : 'bg-red-100 hover:bg-red-200 text-red-600'}`}
                                                     title="Delete"
                                                 >
-                                                    <Trash2 size={18} />
+                                                    <Trash2 size={16} />
                                                 </button>
+                                            </div>
+                                            {/* Mobile table row expander */}
+                                            <div className="md:hidden mt-2">
+                                                <details className="text-left">
+                                                    <summary className={`text-xs font-medium cursor-pointer focus:outline-none ${isDarkMode ? 'text-gray-300' : 'text-gray-600'}`}>
+                                                        Details
+                                                    </summary>
+                                                    <div className="mt-2 space-y-1 text-sm">
+                                                        <div>
+                                                            <span className={`font-medium ${isDarkMode ? 'text-gray-400' : 'text-gray-500'}`}>Pickup:</span> {employee.pickupLocation || 'Not set'}
+                                                        </div>
+                                                        <div>
+                                                            <span className={`font-medium ${isDarkMode ? 'text-gray-400' : 'text-gray-500'}`}>Drop:</span> {employee.dropLocation || 'Not set'}
+                                                        </div>
+                                                        <div>
+                                                            <span className={`font-medium ${isDarkMode ? 'text-gray-400' : 'text-gray-500'}`}>Shift:</span> {employee.shiftStartTime || 'N/A'} - {employee.shiftEndTime || 'N/A'}
+                                                        </div>
+                                                    </div>
+                                                </details>
                                             </div>
                                         </td>
                                     </tr>
-                                ))
-                            ) : (
-                                <tr>
-                                    <td colSpan={7} className={`px-6 py-4 text-center text-sm ${isDarkMode ? 'text-gray-400' : 'text-gray-500'}`}>
-                                        <div className="flex flex-col items-center py-6">
-                                            <Users size={40} className={`${isDarkMode ? 'text-gray-600' : 'text-gray-400'} mb-2`} />
-                                            <p>No employees found. Add an employee above.</p>
-                                        </div>
-                                    </td>
-                                </tr>
-                            )}
-                        </tbody>
-                    </table>
-                </div>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                )}
             </div>
-        </>
+        </div>
     );
 };
 
