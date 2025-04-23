@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Search, XCircle, MapPin, Loader2 } from 'lucide-react';
 
 interface LocationModalProps {
@@ -42,11 +42,43 @@ const LocationModal: React.FC<LocationModalProps> = ({
 }) => {
     if (!showLocationModal) return null;
 
+    // Add debounce delay (in milliseconds)
+    const DEBOUNCE_DELAY = 500;
+    const debounceTimerRef = useRef<NodeJS.Timeout | null>(null);
+
     const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const query = e.target.value;
         setSearchAddress(query);
-        fetchSuggestions(query);
+
+        // Clear any existing timer
+        if (debounceTimerRef.current) {
+            clearTimeout(debounceTimerRef.current);
+        }
+
+        // Only fetch suggestions if there's a query and after the debounce delay
+        if (query.trim()) {
+            // Set loading state immediately for better UX
+            if (query.length > 2) {
+                // Set the timer for the debounced fetch
+                debounceTimerRef.current = setTimeout(() => {
+                    fetchSuggestions(query);
+                }, DEBOUNCE_DELAY);
+            }
+        } else {
+            // Clear suggestions if query is empty
+            setSuggestions([]);
+            setShowSuggestions(false);
+        }
     };
+
+    // Clear timeout on unmount
+    useEffect(() => {
+        return () => {
+            if (debounceTimerRef.current) {
+                clearTimeout(debounceTimerRef.current);
+            }
+        };
+    }, []);
 
     return (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4" onClick={() => setShowLocationModal(false)}>

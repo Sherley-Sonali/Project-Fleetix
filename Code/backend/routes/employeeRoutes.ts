@@ -48,19 +48,33 @@ router.post('/', (async (req: ExpressRequest, res: Response) => {
     if (pickupLocation) employee.pickupLocation = pickupLocation;
     if (dropLocation) employee.dropLocation = dropLocation;
     
-    // Properly handle time strings
-    if (shiftStartTime) {
+    // Properly handle time strings with proper default values
+    if (shiftStartTime && shiftStartTime.includes(':')) {
       const [hours, minutes] = shiftStartTime.split(':').map(Number);
       const date = new Date();
       date.setUTCHours(hours, minutes, 0, 0);
       employee.shiftStartTime = date;
+      console.log(`Setting shiftStartTime to ${date.toISOString()} from input ${shiftStartTime}`);
+    } else {
+      // Set a default value of 9:00 AM if not specified
+      const defaultDate = new Date();
+      defaultDate.setUTCHours(9, 0, 0, 0);
+      employee.shiftStartTime = defaultDate;
+      console.log(`Setting default shiftStartTime to ${defaultDate.toISOString()}`);
     }
     
-    if (shiftEndTime) {
+    if (shiftEndTime && shiftEndTime.includes(':')) {
       const [hours, minutes] = shiftEndTime.split(':').map(Number);
       const date = new Date();
       date.setUTCHours(hours, minutes, 0, 0);
       employee.shiftEndTime = date;
+      console.log(`Setting shiftEndTime to ${date.toISOString()} from input ${shiftEndTime}`);
+    } else {
+      // Set a default value of 6:00 PM if not specified
+      const defaultDate = new Date();
+      defaultDate.setUTCHours(18, 0, 0, 0);
+      employee.shiftEndTime = defaultDate;
+      console.log(`Setting default shiftEndTime to ${defaultDate.toISOString()}`);
     }
 
     await employeeRepository.save(employee);
@@ -93,34 +107,38 @@ router.put('/:userId', (async (req, res) => {
     if (pickupLocation !== undefined) employee.pickupLocation = pickupLocation;
     if (dropLocation !== undefined) employee.dropLocation = dropLocation;
     
-    // Properly handle time strings - fix the bug where we were setting shiftStartTime incorrectly
+    // Properly handle time strings - fix the null error by providing default values
     if (shiftStartTime !== undefined) {
-      if (shiftStartTime) {
-        // Create a valid date at midnight UTC and set the hours and minutes
+      if (shiftStartTime && shiftStartTime.includes(':')) {
+        // Create a UTC date at midnight and set the hours and minutes
         const [hours, minutes] = shiftStartTime.split(':').map(Number);
         const date = new Date();
         date.setUTCHours(hours, minutes, 0, 0);
         employee.shiftStartTime = date;
+        console.log(`Setting shiftStartTime to ${date.toISOString()} from input ${shiftStartTime}`);
       } else {
-        // Default to 10:00 AM if no time provided
-        const date = new Date();
-        date.setUTCHours(10, 0, 0, 0);
-        employee.shiftStartTime = date;
+        // Set a default value of 9:00 AM if empty/invalid
+        const defaultDate = new Date();
+        defaultDate.setUTCHours(9, 0, 0, 0);
+        employee.shiftStartTime = defaultDate;
+        console.log(`Setting default shiftStartTime to ${defaultDate.toISOString()}`);
       }
     }
     
     if (shiftEndTime !== undefined) {
-      if (shiftEndTime) {
-        // Create a valid date at midnight UTC and set the hours and minutes
+      if (shiftEndTime && shiftEndTime.includes(':')) {
+        // Create a UTC date at midnight and set the hours and minutes
         const [hours, minutes] = shiftEndTime.split(':').map(Number);
         const date = new Date();
         date.setUTCHours(hours, minutes, 0, 0);
         employee.shiftEndTime = date;
+        console.log(`Setting shiftEndTime to ${date.toISOString()} from input ${shiftEndTime}`);
       } else {
-        // Default to 6:00 PM if no time provided
-        const date = new Date();
-        date.setUTCHours(18, 0, 0, 0);
-        employee.shiftEndTime = date; // Fixed: was incorrectly setting shiftStartTime
+        // Set a default value of 6:00 PM if empty/invalid
+        const defaultDate = new Date();
+        defaultDate.setUTCHours(18, 0, 0, 0);
+        employee.shiftEndTime = defaultDate;
+        console.log(`Setting default shiftEndTime to ${defaultDate.toISOString()}`);
       }
     }
 
@@ -274,9 +292,5 @@ router.get('/auth/employees/:id', (async (req, res) => {
     res.status(500).json({ message: 'Server error fetching employee details' });
   }
 }) as RequestHandler);
-
-
-
-
 
 export default router;

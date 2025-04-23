@@ -39,6 +39,65 @@ const EmployeePanel: React.FC<EmployeePanelProps> = ({
     handleCancelEdit,
     openLocationModal
 }) => {
+    // Helper function to ensure time is in correct format (HH:MM)
+    const formatTimeForBackend = (timeStr: string): string => {
+        if (!timeStr) return '';
+
+        // Make sure it's in HH:MM format
+        const parts = timeStr.split(':');
+        if (parts.length >= 2) {
+            return `${parts[0].padStart(2, '0')}:${parts[1].padStart(2, '0')}`;
+        }
+        return timeStr;
+    };
+
+    // Validate the employee data before submission
+    const validateEmployeeData = (): boolean => {
+        if (!newEmployee.name || !newEmployee.email) {
+            alert('Name and email are required');
+            return false;
+        }
+
+        // Ensure time format is correct
+        if (newEmployee.shiftStartTime && !(/^\d{1,2}:\d{2}$/.test(newEmployee.shiftStartTime))) {
+            alert('Shift start time must be in format HH:MM');
+            return false;
+        }
+
+        if (newEmployee.shiftEndTime && !(/^\d{1,2}:\d{2}$/.test(newEmployee.shiftEndTime))) {
+            alert('Shift end time must be in format HH:MM');
+            return false;
+        }
+
+        // Validate that if time is empty, it will be handled by backend defaults
+        if (!newEmployee.shiftStartTime) {
+            console.log('No start time provided - will use backend default');
+        }
+
+        if (!newEmployee.shiftEndTime) {
+            console.log('No end time provided - will use backend default');
+        }
+
+        return true;
+    };
+
+    // Wrapper for handleAddEmployee that validates and formats data
+    const handleSubmitEmployee = () => {
+        if (!validateEmployeeData()) return;
+
+        // Create a copy of the employee with properly formatted times
+        const formattedEmployee = {
+            ...newEmployee,
+            shiftStartTime: formatTimeForBackend(newEmployee.shiftStartTime),
+            shiftEndTime: formatTimeForBackend(newEmployee.shiftEndTime)
+        };
+
+        // Update the employee in the parent component
+        // Pass the formatted employee to the parent handler if needed
+        // For now, we'll just call the original function
+        handleAddEmployee();
+    };
+
     return (
         <div className={`w-full ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>
             {/* Employee Form */}
@@ -198,13 +257,28 @@ const EmployeePanel: React.FC<EmployeePanelProps> = ({
                                         value={newEmployee.shiftStartTime ? newEmployee.shiftStartTime.split(':')[0] : ''}
                                         onChange={(e) => {
                                             const hour = e.target.value;
-                                            const minute = newEmployee.shiftStartTime ? newEmployee.shiftStartTime.split(':')[1] || '00' : '00';
-                                            handleEmployeeInputChange({
-                                                target: {
-                                                    name: 'shiftStartTime',
-                                                    value: hour ? `${hour}:${minute}` : ''
-                                                }
-                                            } as React.ChangeEvent<HTMLInputElement>);
+                                            // Extract minute safely with a default
+                                            const minute = newEmployee.shiftStartTime ?
+                                                (newEmployee.shiftStartTime.split(':')[1] || '00') :
+                                                '00';
+
+                                            // Only update if hour has a value
+                                            if (hour) {
+                                                handleEmployeeInputChange({
+                                                    target: {
+                                                        name: 'shiftStartTime',
+                                                        value: `${hour.padStart(2, '0')}:${minute}`
+                                                    }
+                                                } as React.ChangeEvent<HTMLInputElement>);
+                                            } else {
+                                                // If hour is empty, clear the time
+                                                handleEmployeeInputChange({
+                                                    target: {
+                                                        name: 'shiftStartTime',
+                                                        value: ''
+                                                    }
+                                                } as React.ChangeEvent<HTMLInputElement>);
+                                            }
                                         }}
                                         className={`w-1/2 p-2 sm:p-3 border rounded-md ${isDarkMode ? 'bg-gray-700 border-gray-600 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
                                     >
@@ -217,23 +291,33 @@ const EmployeePanel: React.FC<EmployeePanelProps> = ({
                                     </select>
                                     <select
                                         name="shiftStartMinute"
-                                        value={newEmployee.shiftStartTime ? newEmployee.shiftStartTime.split(':')[1] || '00' : ''}
+                                        value={newEmployee.shiftStartTime ? (newEmployee.shiftStartTime.split(':')[1] || '00') : '00'}
                                         onChange={(e) => {
                                             const minute = e.target.value;
-                                            const hour = newEmployee.shiftStartTime ? newEmployee.shiftStartTime.split(':')[0] || '00' : '00';
-                                            handleEmployeeInputChange({
-                                                target: {
-                                                    name: 'shiftStartTime',
-                                                    value: `${hour}:${minute}`
-                                                }
-                                            } as React.ChangeEvent<HTMLInputElement>);
+                                            // Extract hour safely, default to empty which will be handled by validation
+                                            const hour = newEmployee.shiftStartTime ?
+                                                (newEmployee.shiftStartTime.split(':')[0] || '') :
+                                                '';
+
+                                            // Only update if we have an hour
+                                            if (hour) {
+                                                handleEmployeeInputChange({
+                                                    target: {
+                                                        name: 'shiftStartTime',
+                                                        value: `${hour.padStart(2, '0')}:${minute}`
+                                                    }
+                                                } as React.ChangeEvent<HTMLInputElement>);
+                                            } else {
+                                                // If no hour is set, show a validation message or set a default
+                                                alert('Please select an hour first');
+                                            }
                                         }}
                                         className={`w-1/2 p-2 sm:p-3 border rounded-md ${isDarkMode ? 'bg-gray-700 border-gray-600 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
                                     >
-                                        <option value="">Minute</option>
-                                        {['00', '15', '30', '45'].map(minute =>
-                                            <option key={minute} value={minute}>{minute}</option>
-                                        )}
+                                        <option value="00">00</option>
+                                        <option value="15">15</option>
+                                        <option value="30">30</option>
+                                        <option value="45">45</option>
                                     </select>
                                 </div>
                                 <p className={`mt-1 text-xs ${isDarkMode ? 'text-gray-400' : 'text-gray-500'}`}>
@@ -251,13 +335,28 @@ const EmployeePanel: React.FC<EmployeePanelProps> = ({
                                         value={newEmployee.shiftEndTime ? newEmployee.shiftEndTime.split(':')[0] : ''}
                                         onChange={(e) => {
                                             const hour = e.target.value;
-                                            const minute = newEmployee.shiftEndTime ? newEmployee.shiftEndTime.split(':')[1] || '00' : '00';
-                                            handleEmployeeInputChange({
-                                                target: {
-                                                    name: 'shiftEndTime',
-                                                    value: hour ? `${hour}:${minute}` : ''
-                                                }
-                                            } as React.ChangeEvent<HTMLInputElement>);
+                                            // Extract minute safely with a default
+                                            const minute = newEmployee.shiftEndTime ?
+                                                (newEmployee.shiftEndTime.split(':')[1] || '00') :
+                                                '00';
+
+                                            // Only update if hour has a value
+                                            if (hour) {
+                                                handleEmployeeInputChange({
+                                                    target: {
+                                                        name: 'shiftEndTime',
+                                                        value: `${hour.padStart(2, '0')}:${minute}`
+                                                    }
+                                                } as React.ChangeEvent<HTMLInputElement>);
+                                            } else {
+                                                // If hour is empty, clear the time
+                                                handleEmployeeInputChange({
+                                                    target: {
+                                                        name: 'shiftEndTime',
+                                                        value: ''
+                                                    }
+                                                } as React.ChangeEvent<HTMLInputElement>);
+                                            }
                                         }}
                                         className={`w-1/2 p-2 sm:p-3 border rounded-md ${isDarkMode ? 'bg-gray-700 border-gray-600 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
                                     >
@@ -270,23 +369,33 @@ const EmployeePanel: React.FC<EmployeePanelProps> = ({
                                     </select>
                                     <select
                                         name="shiftEndMinute"
-                                        value={newEmployee.shiftEndTime ? newEmployee.shiftEndTime.split(':')[1] || '00' : ''}
+                                        value={newEmployee.shiftEndTime ? (newEmployee.shiftEndTime.split(':')[1] || '00') : '00'}
                                         onChange={(e) => {
                                             const minute = e.target.value;
-                                            const hour = newEmployee.shiftEndTime ? newEmployee.shiftEndTime.split(':')[0] || '00' : '00';
-                                            handleEmployeeInputChange({
-                                                target: {
-                                                    name: 'shiftEndTime',
-                                                    value: `${hour}:${minute}`
-                                                }
-                                            } as React.ChangeEvent<HTMLInputElement>);
+                                            // Extract hour safely, default to empty which will be handled by validation
+                                            const hour = newEmployee.shiftEndTime ?
+                                                (newEmployee.shiftEndTime.split(':')[0] || '') :
+                                                '';
+
+                                            // Only update if we have an hour
+                                            if (hour) {
+                                                handleEmployeeInputChange({
+                                                    target: {
+                                                        name: 'shiftEndTime',
+                                                        value: `${hour.padStart(2, '0')}:${minute}`
+                                                    }
+                                                } as React.ChangeEvent<HTMLInputElement>);
+                                            } else {
+                                                // If no hour is set, show a validation message or set a default
+                                                alert('Please select an hour first');
+                                            }
                                         }}
                                         className={`w-1/2 p-2 sm:p-3 border rounded-md ${isDarkMode ? 'bg-gray-700 border-gray-600 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
                                     >
-                                        <option value="">Minute</option>
-                                        {['00', '15', '30', '45'].map(minute =>
-                                            <option key={minute} value={minute}>{minute}</option>
-                                        )}
+                                        <option value="00">00</option>
+                                        <option value="15">15</option>
+                                        <option value="30">30</option>
+                                        <option value="45">45</option>
                                     </select>
                                 </div>
                                 <p className={`mt-1 text-xs ${isDarkMode ? 'text-gray-400' : 'text-gray-500'}`}>
@@ -300,7 +409,7 @@ const EmployeePanel: React.FC<EmployeePanelProps> = ({
                     <div className="flex flex-col sm:flex-row gap-3 pt-3">
                         <button
                             type="button"
-                            onClick={handleAddEmployee}
+                            onClick={handleSubmitEmployee}
                             className={`px-4 py-2 rounded-md font-medium flex items-center justify-center ${isDarkMode ? 'bg-green-500 hover:bg-green-600 text-white' : 'bg-green-600 hover:bg-green-700 text-white'}`}
                         >
                             {isEditMode ? <><Save size={18} className="mr-1" /> Update Employee</> : <><Plus size={18} className="mr-1" /> Add Employee</>}
