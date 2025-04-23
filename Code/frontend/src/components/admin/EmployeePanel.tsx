@@ -192,26 +192,106 @@ const EmployeePanel: React.FC<EmployeePanelProps> = ({
                                     <Clock className="inline-block mr-1" size={16} />
                                     Shift Start Time
                                 </label>
-                                <input
-                                    type="time"
-                                    name="shiftStartTime"
-                                    value={newEmployee.shiftStartTime}
-                                    onChange={handleEmployeeInputChange}
-                                    className={`w-full p-2 sm:p-3 border rounded-md ${isDarkMode ? 'bg-gray-700 border-gray-600 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
-                                />
+                                <div className="flex space-x-2">
+                                    <select
+                                        name="shiftStartHour"
+                                        value={newEmployee.shiftStartTime ? newEmployee.shiftStartTime.split(':')[0] : ''}
+                                        onChange={(e) => {
+                                            const hour = e.target.value;
+                                            const minute = newEmployee.shiftStartTime ? newEmployee.shiftStartTime.split(':')[1] || '00' : '00';
+                                            handleEmployeeInputChange({
+                                                target: {
+                                                    name: 'shiftStartTime',
+                                                    value: hour ? `${hour}:${minute}` : ''
+                                                }
+                                            } as React.ChangeEvent<HTMLInputElement>);
+                                        }}
+                                        className={`w-1/2 p-2 sm:p-3 border rounded-md ${isDarkMode ? 'bg-gray-700 border-gray-600 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
+                                    >
+                                        <option value="">Hour</option>
+                                        {Array.from({ length: 24 }, (_, i) =>
+                                            <option key={i} value={i.toString().padStart(2, '0')}>
+                                                {i.toString().padStart(2, '0')}
+                                            </option>
+                                        )}
+                                    </select>
+                                    <select
+                                        name="shiftStartMinute"
+                                        value={newEmployee.shiftStartTime ? newEmployee.shiftStartTime.split(':')[1] || '00' : ''}
+                                        onChange={(e) => {
+                                            const minute = e.target.value;
+                                            const hour = newEmployee.shiftStartTime ? newEmployee.shiftStartTime.split(':')[0] || '00' : '00';
+                                            handleEmployeeInputChange({
+                                                target: {
+                                                    name: 'shiftStartTime',
+                                                    value: `${hour}:${minute}`
+                                                }
+                                            } as React.ChangeEvent<HTMLInputElement>);
+                                        }}
+                                        className={`w-1/2 p-2 sm:p-3 border rounded-md ${isDarkMode ? 'bg-gray-700 border-gray-600 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
+                                    >
+                                        <option value="">Minute</option>
+                                        {['00', '15', '30', '45'].map(minute =>
+                                            <option key={minute} value={minute}>{minute}</option>
+                                        )}
+                                    </select>
+                                </div>
+                                <p className={`mt-1 text-xs ${isDarkMode ? 'text-gray-400' : 'text-gray-500'}`}>
+                                    24-hour format - Example: 10:00
+                                </p>
                             </div>
                             <div>
                                 <label className={`block text-sm font-medium mb-1 ${isDarkMode ? 'text-gray-300' : 'text-gray-700'}`}>
                                     <Clock className="inline-block mr-1" size={16} />
                                     Shift End Time
                                 </label>
-                                <input
-                                    type="time"
-                                    name="shiftEndTime"
-                                    value={newEmployee.shiftEndTime}
-                                    onChange={handleEmployeeInputChange}
-                                    className={`w-full p-2 sm:p-3 border rounded-md ${isDarkMode ? 'bg-gray-700 border-gray-600 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
-                                />
+                                <div className="flex space-x-2">
+                                    <select
+                                        name="shiftEndHour"
+                                        value={newEmployee.shiftEndTime ? newEmployee.shiftEndTime.split(':')[0] : ''}
+                                        onChange={(e) => {
+                                            const hour = e.target.value;
+                                            const minute = newEmployee.shiftEndTime ? newEmployee.shiftEndTime.split(':')[1] || '00' : '00';
+                                            handleEmployeeInputChange({
+                                                target: {
+                                                    name: 'shiftEndTime',
+                                                    value: hour ? `${hour}:${minute}` : ''
+                                                }
+                                            } as React.ChangeEvent<HTMLInputElement>);
+                                        }}
+                                        className={`w-1/2 p-2 sm:p-3 border rounded-md ${isDarkMode ? 'bg-gray-700 border-gray-600 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
+                                    >
+                                        <option value="">Hour</option>
+                                        {Array.from({ length: 24 }, (_, i) =>
+                                            <option key={i} value={i.toString().padStart(2, '0')}>
+                                                {i.toString().padStart(2, '0')}
+                                            </option>
+                                        )}
+                                    </select>
+                                    <select
+                                        name="shiftEndMinute"
+                                        value={newEmployee.shiftEndTime ? newEmployee.shiftEndTime.split(':')[1] || '00' : ''}
+                                        onChange={(e) => {
+                                            const minute = e.target.value;
+                                            const hour = newEmployee.shiftEndTime ? newEmployee.shiftEndTime.split(':')[0] || '00' : '00';
+                                            handleEmployeeInputChange({
+                                                target: {
+                                                    name: 'shiftEndTime',
+                                                    value: `${hour}:${minute}`
+                                                }
+                                            } as React.ChangeEvent<HTMLInputElement>);
+                                        }}
+                                        className={`w-1/2 p-2 sm:p-3 border rounded-md ${isDarkMode ? 'bg-gray-700 border-gray-600 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
+                                    >
+                                        <option value="">Minute</option>
+                                        {['00', '15', '30', '45'].map(minute =>
+                                            <option key={minute} value={minute}>{minute}</option>
+                                        )}
+                                    </select>
+                                </div>
+                                <p className={`mt-1 text-xs ${isDarkMode ? 'text-gray-400' : 'text-gray-500'}`}>
+                                    24-hour format - Example: 18:00
+                                </p>
                             </div>
                         </div>
                     </div>
@@ -282,23 +362,34 @@ const EmployeePanel: React.FC<EmployeePanelProps> = ({
                                         </td>
                                         <td className="px-4 py-4 whitespace-nowrap hidden md:table-cell">
                                             <div className={`text-sm line-clamp-1 ${isDarkMode ? 'text-gray-300' : 'text-gray-700'}`} title={employee.pickupLocation}>
-                                                {employee.pickupLocation || 'Not set'}
+                                                {(employee.pickupLocation || 'Not set').substring(0, 37) + ((employee.pickupLocation?.length || 0) > 20 ? '...' : '')}
                                             </div>
                                         </td>
                                         <td className="px-4 py-4 whitespace-nowrap hidden md:table-cell">
                                             <div className={`text-sm line-clamp-1 ${isDarkMode ? 'text-gray-300' : 'text-gray-700'}`} title={employee.dropLocation}>
-                                                {employee.dropLocation || 'Not set'}
+                                                {(employee.dropLocation || 'Not set').substring(0, 37) + ((employee.dropLocation?.length || 0) > 20 ? '...' : '')}
                                             </div>
                                         </td>
                                         <td className="px-4 py-4 whitespace-nowrap hidden lg:table-cell">
                                             <div className={`text-sm ${isDarkMode ? 'text-gray-300' : 'text-gray-700'}`}>
-                                                {employee.shiftStartTime || 'N/A'} - {employee.shiftEndTime || 'N/A'}
+                                                {employee.shiftStartTime ? employee.shiftStartTime.substring(0, 5) : 'N/A'} - {employee.shiftEndTime ? employee.shiftEndTime.substring(0, 5) : 'N/A'}
                                             </div>
                                         </td>
                                         <td className="px-4 py-4 whitespace-nowrap text-right text-sm font-medium">
                                             <div className="flex justify-end space-x-2">
                                                 <button
-                                                    onClick={() => handleEditEmployee(employee)}
+                                                    onClick={() => {
+                                                        handleEditEmployee(employee);
+                                                        // Firefox compatibility fix for scrolling
+                                                        setTimeout(() => {
+                                                            try {
+                                                                window.scrollTo({ top: 0, behavior: 'smooth' });
+                                                            } catch (e) {
+                                                                // Fallback for browsers that don't support smooth scrolling
+                                                                window.scrollTo(0, 0);
+                                                            }
+                                                        }, 10);
+                                                    }}
                                                     className={`p-1.5 rounded ${isDarkMode ? 'bg-blue-600 hover:bg-blue-500 text-white' : 'bg-blue-100 hover:bg-blue-200 text-blue-600'}`}
                                                     title="Edit"
                                                 >
@@ -326,7 +417,7 @@ const EmployeePanel: React.FC<EmployeePanelProps> = ({
                                                             <span className={`font-medium ${isDarkMode ? 'text-gray-400' : 'text-gray-500'}`}>Drop:</span> {employee.dropLocation || 'Not set'}
                                                         </div>
                                                         <div>
-                                                            <span className={`font-medium ${isDarkMode ? 'text-gray-400' : 'text-gray-500'}`}>Shift:</span> {employee.shiftStartTime || 'N/A'} - {employee.shiftEndTime || 'N/A'}
+                                                            <span className={`font-medium ${isDarkMode ? 'text-gray-400' : 'text-gray-500'}`}>Shift:</span> {employee.shiftStartTime ? employee.shiftStartTime.substring(0, 5) : 'N/A'} - {employee.shiftEndTime ? employee.shiftEndTime.substring(0, 5) : 'N/A'}
                                                         </div>
                                                     </div>
                                                 </details>

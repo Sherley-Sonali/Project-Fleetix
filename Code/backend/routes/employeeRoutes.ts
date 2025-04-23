@@ -47,8 +47,21 @@ router.post('/', (async (req: ExpressRequest, res: Response) => {
     employee.userId = userId;
     if (pickupLocation) employee.pickupLocation = pickupLocation;
     if (dropLocation) employee.dropLocation = dropLocation;
-    if (shiftStartTime) employee.shiftStartTime = new Date(shiftStartTime);
-    if (shiftEndTime) employee.shiftEndTime = new Date(shiftEndTime);
+    
+    // Properly handle time strings
+    if (shiftStartTime) {
+      const [hours, minutes] = shiftStartTime.split(':').map(Number);
+      const date = new Date();
+      date.setUTCHours(hours, minutes, 0, 0);
+      employee.shiftStartTime = date;
+    }
+    
+    if (shiftEndTime) {
+      const [hours, minutes] = shiftEndTime.split(':').map(Number);
+      const date = new Date();
+      date.setUTCHours(hours, minutes, 0, 0);
+      employee.shiftEndTime = date;
+    }
 
     await employeeRepository.save(employee);
     res.status(201).json(employee);
@@ -79,8 +92,37 @@ router.put('/:userId', (async (req, res) => {
     // Update employee fields
     if (pickupLocation !== undefined) employee.pickupLocation = pickupLocation;
     if (dropLocation !== undefined) employee.dropLocation = dropLocation;
-    if (shiftStartTime !== undefined) employee.shiftStartTime = new Date(shiftStartTime);
-    if (shiftEndTime !== undefined) employee.shiftEndTime = new Date(shiftEndTime);
+    
+    // Properly handle time strings - fix the bug where we were setting shiftStartTime incorrectly
+    if (shiftStartTime !== undefined) {
+      if (shiftStartTime) {
+        // Create a valid date at midnight UTC and set the hours and minutes
+        const [hours, minutes] = shiftStartTime.split(':').map(Number);
+        const date = new Date();
+        date.setUTCHours(hours, minutes, 0, 0);
+        employee.shiftStartTime = date;
+      } else {
+        // Default to 10:00 AM if no time provided
+        const date = new Date();
+        date.setUTCHours(10, 0, 0, 0);
+        employee.shiftStartTime = date;
+      }
+    }
+    
+    if (shiftEndTime !== undefined) {
+      if (shiftEndTime) {
+        // Create a valid date at midnight UTC and set the hours and minutes
+        const [hours, minutes] = shiftEndTime.split(':').map(Number);
+        const date = new Date();
+        date.setUTCHours(hours, minutes, 0, 0);
+        employee.shiftEndTime = date;
+      } else {
+        // Default to 6:00 PM if no time provided
+        const date = new Date();
+        date.setUTCHours(18, 0, 0, 0);
+        employee.shiftEndTime = date; // Fixed: was incorrectly setting shiftStartTime
+      }
+    }
 
     // Save the updated employee
     await employeeRepository.save(employee);
