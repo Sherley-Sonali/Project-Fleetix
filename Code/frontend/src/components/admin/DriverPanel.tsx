@@ -84,11 +84,14 @@ const DriverPanel: React.FC<DriverPanelProps> = ({
                             <input
                                 type="tel"
                                 name="contact"
-                                value={newDriver.contact}
+                                value={newDriver.contact || ''}
                                 onChange={handleDriverInputChange}
                                 className={`w-full p-2 sm:p-3 border rounded-md ${isDarkMode ? 'bg-gray-700 border-gray-600 text-white' : 'bg-white border-gray-300 text-gray-900'}`}
                                 placeholder="Enter phone number"
                             />
+                            <p className={`mt-1 text-xs ${isDarkMode ? 'text-gray-400' : 'text-gray-500'}`}>
+                                Contact will be saved as user profile information
+                            </p>
                         </div>
                         <div>
                             <label className={`block text-sm font-medium mb-1 ${isDarkMode ? 'text-gray-300' : 'text-gray-700'}`}>

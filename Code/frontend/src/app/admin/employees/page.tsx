@@ -155,18 +155,37 @@ const ManageEmployees: React.FC = () => {
                 throw new Error("No data received from server");
             }
 
-            setEmployees(response.data.map((emp: any) => ({
-                id: emp.userId,
-                name: emp.user.name,
-                email: emp.user.email,
-                password: "",
-                contact: emp.user.Contact || "",
-                gender: emp.user.gender || "",
-                pickupLocation: emp.pickupLocation,
-                dropLocation: emp.dropLocation,
-                shiftStartTime: new Date(emp.shiftStartTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false }),
-                shiftEndTime: new Date(emp.shiftEndTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false }),
-            })));
+            setEmployees(response.data.map((emp: any) => {
+                // Helper function to format time from ISO string to HH:MM
+                const formatTimeFromDate = (dateString: string) => {
+                    if (!dateString) return "";
+                    try {
+                        const date = new Date(dateString);
+                        // Check if date is valid
+                        if (isNaN(date.getTime())) return "";
+
+                        // Format as HH:MM
+                        return date.toTimeString().substring(0, 5);
+                    } catch (e) {
+                        console.error("Error formatting time:", e);
+                        return "";
+                    }
+                };
+
+                return {
+                    id: emp.userId,
+                    name: emp.user.name,
+                    email: emp.user.email,
+                    password: "",
+                    contact: emp.user.Contact || "",
+                    gender: emp.user.gender || "",
+                    pickupLocation: emp.pickupLocation,
+                    dropLocation: emp.dropLocation,
+                    // Properly format the time strings from the ISO dates
+                    shiftStartTime: formatTimeFromDate(emp.shiftStartTime),
+                    shiftEndTime: formatTimeFromDate(emp.shiftEndTime),
+                };
+            }));
         } catch (err: any) {
             console.error('Error fetching employees:', err);
             if (err.response) {
@@ -225,7 +244,7 @@ const ManageEmployees: React.FC = () => {
                     name: driver.user.name,
                     email: driver.user.email,
                     password: "",
-                    contact: driver.user.contact || "",
+                    contact: driver.user.Contact || "", // Fixed: Use Contact (capital C) from the user object
                     gender: driver.user.gender || "",
                     vehicleLicensePlate: driver.vehicleLicensePlate,
                     drivesCount: driver.drivesCount,
@@ -291,13 +310,39 @@ const ManageEmployees: React.FC = () => {
                 throw new Error("Please select pickup and dropoff locations using the location selector.");
             }
 
+            // Enhanced time format function
+            const formatTimeForBackend = (timeStr: string) => {
+                if (!timeStr || timeStr.trim() === '') return '';
+
+                // Handle various time formats - ensure it's in HH:MM format
+                if (timeStr.includes(':')) {
+                    const [hours, minutes] = timeStr.split(':');
+                    return `${hours.padStart(2, '0')}:${minutes.padStart(2, '0')}`;
+                }
+
+                return timeStr;
+            };
+
+            // Format the time strings
+            const formattedStartTime = formatTimeForBackend(newEmployee.shiftStartTime);
+            const formattedEndTime = formatTimeForBackend(newEmployee.shiftEndTime);
+
+            console.log("Formatted times for backend:", {
+                start: formattedStartTime,
+                end: formattedEndTime,
+                original: {
+                    start: newEmployee.shiftStartTime,
+                    end: newEmployee.shiftEndTime
+                }
+            });
+
             if (isEditMode && editId) {
                 // Update existing employee
                 // First, update or create user
                 const userData = {
                     name: newEmployee.name,
                     email: newEmployee.email,
-                    contact: newEmployee.contact,
+                    Contact: newEmployee.contact, // Changed from 'contact' to 'Contact' to match backend
                     gender: newEmployee.gender
                 };
 
@@ -309,57 +354,27 @@ const ManageEmployees: React.FC = () => {
                 // Update user data
                 await authAxios().put(`/users/${editId}`, userData);
 
-                // Update employee-specific data
+                // Update employee-specific data with properly formatted times
                 const employeeData = {
                     pickupLocation: newEmployee.pickupLocation,
                     dropLocation: newEmployee.dropLocation,
-                    shiftStartTime: newEmployee.shiftStartTime,
-                    shiftEndTime: newEmployee.shiftEndTime
+                    shiftStartTime: formattedStartTime,
+                    shiftEndTime: formattedEndTime
                 };
 
+                console.log("Sending employee update with data:", employeeData);
                 await authAxios().put(`/employees/${editId}`, employeeData);
 
                 showSuccess("Employee updated successfully");
             } else {
                 // Create new user first
                 try {
-                    // Safely format the time values with validation
-                    let formattedStartTime = null;
-                    let formattedEndTime = null;
-
-                    try {
-                        // Only process if time values are provided and not empty strings
-                        if (newEmployee.shiftStartTime && newEmployee.shiftStartTime.trim() !== '') {
-                            const startDate = new Date(newEmployee.shiftStartTime);
-                            // Verify the date is valid before calling toISOString()
-                            if (!isNaN(startDate.getTime())) {
-                                formattedStartTime = startDate.toISOString();
-                            }
-                        }
-
-                        if (newEmployee.shiftEndTime && newEmployee.shiftEndTime.trim() !== '') {
-                            const endDate = new Date(newEmployee.shiftEndTime);
-                            // Verify the date is valid before calling toISOString()
-                            if (!isNaN(endDate.getTime())) {
-                                formattedEndTime = endDate.toISOString();
-                            }
-                        }
-                    } catch (dateError) {
-                        console.warn("Failed to parse date values:", dateError);
-                        // Continue with null values for dates if parsing fails
-                    }
-
-                    console.log("Formatted times:", {
-                        original: { start: newEmployee.shiftStartTime, end: newEmployee.shiftEndTime },
-                        formatted: { start: formattedStartTime, end: formattedEndTime }
-                    });
-
                     // Try to create the user
                     const userResponse = await authAxios().post('/users', {
                         name: newEmployee.name,
                         email: newEmployee.email,
                         password: newEmployee.password || 'defaultPassword123', // Provide a default if empty
-                        contact: newEmployee.contact,
+                        Contact: newEmployee.contact, // Changed from 'contact' to 'Contact' to match backend
                         gender: newEmployee.gender,
                         role: UserRole.EMPLOYEE
                     });
@@ -367,14 +382,17 @@ const ManageEmployees: React.FC = () => {
                     const userId = userResponse.data.userId;
                     console.log("Created user with ID:", userId);
 
-                    // Then create employee record
-                    await authAxios().post('/employees', {
+                    // Then create employee record with properly formatted times
+                    const employeeData = {
                         userId: userId,
                         pickupLocation: newEmployee.pickupLocation,
                         dropLocation: newEmployee.dropLocation,
                         shiftStartTime: formattedStartTime,
                         shiftEndTime: formattedEndTime
-                    });
+                    };
+
+                    console.log("Creating employee with data:", employeeData);
+                    await authAxios().post('/employees', employeeData);
 
                     showSuccess("Employee added successfully");
                 } catch (userError: any) {
@@ -389,7 +407,7 @@ const ManageEmployees: React.FC = () => {
                             name: newEmployee.name,
                             email: newEmployee.email,
                             password: newEmployee.password || 'defaultPassword123',
-                            contact: newEmployee.contact,
+                            Contact: newEmployee.contact, // Changed from 'contact' to 'Contact' to match backend
                             gender: newEmployee.gender,
                             role: UserRole.EMPLOYEE
                         });
@@ -397,18 +415,17 @@ const ManageEmployees: React.FC = () => {
                         const userId = forceResponse.data.userId;
                         console.log("Using existing user with ID:", userId);
 
-                        // Format the time values properly
-                        const formattedStartTime = newEmployee.shiftStartTime ? new Date(newEmployee.shiftStartTime).toISOString() : null;
-                        const formattedEndTime = newEmployee.shiftEndTime ? new Date(newEmployee.shiftEndTime).toISOString() : null;
-
-                        // Create employee record with the existing user's ID
-                        await authAxios().post('/employees', {
+                        // Create employee record with the existing user's ID - with proper time format
+                        const employeeData = {
                             userId: userId,
                             pickupLocation: newEmployee.pickupLocation,
                             dropLocation: newEmployee.dropLocation,
                             shiftStartTime: formattedStartTime,
                             shiftEndTime: formattedEndTime
-                        });
+                        };
+
+                        console.log("Creating employee with data:", employeeData);
+                        await authAxios().post('/employees', employeeData);
 
                         showSuccess("Employee added successfully (using existing user account)");
                     } else {
@@ -497,7 +514,7 @@ const ManageEmployees: React.FC = () => {
                 const userData = {
                     name: newDriver.name,
                     email: newDriver.email,
-                    contact: newDriver.contact,
+                    Contact: newDriver.contact, // Changed from 'contact' to 'Contact' to match backend
                     gender: newDriver.gender
                 };
 
@@ -525,7 +542,7 @@ const ManageEmployees: React.FC = () => {
                     name: newDriver.name,
                     email: newDriver.email,
                     password: newDriver.password,
-                    contact: newDriver.contact,
+                    Contact: newDriver.contact, // Changed from 'contact' to 'Contact' to match backend
                     gender: newDriver.gender,
                     role: UserRole.DRIVER
                 });
@@ -766,7 +783,7 @@ const ManageEmployees: React.FC = () => {
                 {successMessage && (
                     <div className={`mb-6 p-3 sm:p-4 ${isDarkMode ? 'bg-green-900 text-green-200' : 'bg-green-100 text-green-700'} rounded-lg shadow-md flex items-center transition-colors duration-300`}>
                         <svg className="w-4 h-4 sm:w-5 sm:h-5 mr-3 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
-                            <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd"></path>
+                            <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a 1 1 0 001.414 0l4-4z" clipRule="evenodd"></path>
                         </svg>
                         <span className="text-sm sm:text-base font-medium">{successMessage}</span>
                     </div>

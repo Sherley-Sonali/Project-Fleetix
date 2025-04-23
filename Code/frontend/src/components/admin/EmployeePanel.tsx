@@ -41,7 +41,7 @@ const EmployeePanel: React.FC<EmployeePanelProps> = ({
 }) => {
     // Helper function to ensure time is in correct format (HH:MM)
     const formatTimeForBackend = (timeStr: string): string => {
-        if (!timeStr) return '';
+        if (!timeStr || timeStr.trim() === '') return '';
 
         // Make sure it's in HH:MM format
         const parts = timeStr.split(':');
@@ -58,7 +58,7 @@ const EmployeePanel: React.FC<EmployeePanelProps> = ({
             return false;
         }
 
-        // Ensure time format is correct
+        // Ensure time format is correct if provided
         if (newEmployee.shiftStartTime && !(/^\d{1,2}:\d{2}$/.test(newEmployee.shiftStartTime))) {
             alert('Shift start time must be in format HH:MM');
             return false;
@@ -67,15 +67,6 @@ const EmployeePanel: React.FC<EmployeePanelProps> = ({
         if (newEmployee.shiftEndTime && !(/^\d{1,2}:\d{2}$/.test(newEmployee.shiftEndTime))) {
             alert('Shift end time must be in format HH:MM');
             return false;
-        }
-
-        // Validate that if time is empty, it will be handled by backend defaults
-        if (!newEmployee.shiftStartTime) {
-            console.log('No start time provided - will use backend default');
-        }
-
-        if (!newEmployee.shiftEndTime) {
-            console.log('No end time provided - will use backend default');
         }
 
         return true;
@@ -321,7 +312,7 @@ const EmployeePanel: React.FC<EmployeePanelProps> = ({
                                     </select>
                                 </div>
                                 <p className={`mt-1 text-xs ${isDarkMode ? 'text-gray-400' : 'text-gray-500'}`}>
-                                    24-hour format - Example: 10:00
+                                    24-hour format
                                 </p>
                             </div>
                             <div>
@@ -399,7 +390,7 @@ const EmployeePanel: React.FC<EmployeePanelProps> = ({
                                     </select>
                                 </div>
                                 <p className={`mt-1 text-xs ${isDarkMode ? 'text-gray-400' : 'text-gray-500'}`}>
-                                    24-hour format - Example: 18:00
+                                    24-hour format
                                 </p>
                             </div>
                         </div>
