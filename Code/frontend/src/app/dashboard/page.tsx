@@ -37,10 +37,12 @@ type EmployeeRoute = {
     estimatedTime: number;
 };
 
+// Update MapPoint to include a 'type' property to identify pickup, dropoff or waypoint
 type MapPoint = {
     lat: number;
     lon: number;
     display_name: string;
+    type?: 'pickup' | 'dropoff' | 'waypoint';  // Add this property
 };
 
 type RouteGeometry = {
@@ -88,6 +90,9 @@ export default function Dashboard() {
     const [dropoffPoint, setDropoffPoint] = useState<MapPoint | null>(null);
     const [routeGeometry, setRouteGeometry] = useState<RouteGeometry | null>(null);
     const routeColor = '#10B981'; // Green color for route
+
+    // Add a state for all route points to render on the map
+    const [allRoutePoints, setAllRoutePoints] = useState<MapPoint[]>([]);
 
     // API base URL from environment variable
     const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
@@ -325,27 +330,165 @@ export default function Dashboard() {
         }
     };
 
-    const geocodeAddress = async (address: string) => {
-        const encodedAddress = encodeURIComponent(address);
-        const url = `https://nominatim.openstreetmap.org/search?format=json&q=${encodedAddress}&limit=1`;
+    const geocodeAddress = async (address: string, pointType: 'pickup' | 'dropoff' | 'waypoint' = 'waypoint') => {
+        try {
+            // Handle potential multiple addresses
+            if (address.includes(';')) {
+                console.log(`Multiple ${pointType} addresses detected in:`, address);
+                // Split the addresses but keep them all
+                const addresses = address.split(';').map(addr => addr.trim()).filter(addr => addr);
 
-        const response = await fetch(url, {
-            headers: {
-                'User-Agent': 'RoutingDemo/1.0',
-                'Accept-Language': 'en',
-            },
-        });
+                // Geocode each address
+                const results: MapPoint[] = [];
 
-        const data = await response.json();
-        if (!data || data.length === 0) {
-            throw new Error(`Could not geocode address: ${address}`);
+                // Process addresses sequentially to avoid rate limiting
+                for (let index = 0; index < addresses.length; index++) {
+                    const singleAddress = addresses[index];
+                    try {
+                        // Determine point type for this address
+                        let thisPointType = pointType;
+                        if (pointType === 'pickup' && index === 0) {
+                            thisPointType = 'pickup';
+                        } else if (pointType === 'dropoff' && index === addresses.length - 1) {
+                            thisPointType = 'dropoff';
+                        } else {
+                            thisPointType = 'waypoint';
+                        }
+
+                        // Try to geocode with exponential backoff
+                        let attempts = 0;
+                        const maxAttempts = 3;
+                        let success = false;
+                        let point: MapPoint | null = null;
+
+                        while (!success && attempts < maxAttempts) {
+                            try {
+                                attempts++;
+                                // Add delay between attempts, increasing with each retry
+                                if (attempts > 1) {
+                                    await new Promise(resolve => setTimeout(resolve, attempts * 500));
+                                }
+
+                                const encodedAddress = encodeURIComponent(singleAddress);
+                                const url = `https://nominatim.openstreetmap.org/search?format=json&q=${encodedAddress}&limit=1`;
+
+                                console.log(`Geocoding address (attempt ${attempts}): ${singleAddress}`);
+
+                                const response = await fetch(url, {
+                                    headers: {
+                                        'User-Agent': 'TransportEmpAttendanceSystem/1.0',
+                                        'Accept-Language': 'en',
+                                    },
+                                });
+
+                                if (!response.ok) {
+                                    throw new Error(`HTTP error ${response.status}`);
+                                }
+
+                                const data = await response.json();
+                                if (!data || data.length === 0) {
+                                    throw new Error(`No results found for: ${singleAddress}`);
+                                }
+
+                                point = {
+                                    lat: parseFloat(data[0].lat),
+                                    lon: parseFloat(data[0].lon),
+                                    display_name: data[0].display_name,
+                                    type: thisPointType
+                                };
+
+                                success = true;
+                            } catch (error) {
+                                console.error(`Geocoding attempt ${attempts} failed:`, error);
+                                // Last attempt failed, will throw error after loop
+                                if (attempts >= maxAttempts) {
+                                    throw error;
+                                }
+                            }
+                        }
+
+                        if (point) {
+                            results.push(point);
+                        }
+
+                        // Add delay between addresses to avoid rate limiting
+                        await new Promise(resolve => setTimeout(resolve, 1000));
+
+                    } catch (addressError) {
+                        console.error(`Error geocoding address "${singleAddress}":`, addressError);
+                        // If we can't geocode an address, use a fallback approach:
+                        // For Hyderabad area, use approximate coordinates with the original address as name
+                        console.log(`Using fallback coordinates for: ${singleAddress}`);
+
+                        // Random offset to separate points (within Hyderabad area)
+                        const randomLat = 17.385 + (Math.random() * 0.05);
+                        const randomLon = 78.486 + (Math.random() * 0.05);
+
+                        results.push({
+                            lat: randomLat,
+                            lon: randomLon,
+                            display_name: singleAddress, // Use original address as display name
+                            type: pointType === 'pickup' && index === 0 ? 'pickup' :
+                                pointType === 'dropoff' && index === addresses.length - 1 ? 'dropoff' : 'waypoint'
+                        });
+                    }
+                }
+
+                return results;
+            }
+            else {
+                // Single address case
+                try {
+                    const encodedAddress = encodeURIComponent(address);
+                    const url = `https://nominatim.openstreetmap.org/search?format=json&q=${encodedAddress}&limit=1`;
+
+                    console.log(`Geocoding single address: ${address}`);
+
+                    const response = await fetch(url, {
+                        headers: {
+                            'User-Agent': 'TransportEmpAttendanceSystem/1.0',
+                            'Accept-Language': 'en',
+                        },
+                    });
+
+                    if (!response.ok) {
+                        throw new Error(`HTTP error ${response.status}`);
+                    }
+
+                    const data = await response.json();
+                    if (!data || data.length === 0) {
+                        throw new Error(`No results found for: ${address}`);
+                    }
+
+                    const result = {
+                        lat: parseFloat(data[0].lat),
+                        lon: parseFloat(data[0].lon),
+                        display_name: data[0].display_name,
+                        type: pointType
+                    };
+
+                    // Return as array for consistent handling
+                    return [result];
+                } catch (singleAddressError) {
+                    console.error(`Error geocoding single address "${address}":`, singleAddressError);
+
+                    // Use fallback for Hyderabad area
+                    console.log(`Using fallback coordinates for single address: ${address}`);
+
+                    const result = {
+                        lat: 17.385 + (Math.random() * 0.05),
+                        lon: 78.486 + (Math.random() * 0.05),
+                        display_name: address,
+                        type: pointType
+                    };
+
+                    return [result];
+                }
+            }
+        } catch (error) {
+            console.error(`Unexpected error in geocodeAddress:`, error);
+            throw new Error(`Failed to process addresses`);
         }
-
-        return {
-            lat: parseFloat(data[0].lat),
-            lon: parseFloat(data[0].lon),
-            display_name: data[0].display_name,
-        };
     };
 
     const calculateRoute = async () => {
@@ -362,6 +505,7 @@ export default function Dashboard() {
             setPickupPoint(null);
             setDropoffPoint(null);
             setRouteGeometry(null);
+            setAllRoutePoints([]);
 
             // Find the selected route in the appropriate array based on user type
             const routes = userData.userType === 'employee' ? employeeRoutes : driverRoutes;
@@ -371,29 +515,40 @@ export default function Dashboard() {
                 throw new Error('Selected route not found');
             }
 
-            // Geocode pickup and dropoff locations
-            const pickupGeocode = await geocodeAddress(route.source);
-            const dropoffGeocode = await geocodeAddress(route.destination);
+            console.log("Source address:", route.source);
+            console.log("Destination address:", route.destination);
 
-            // Get route from OSRM
-            const profile = 'driving';
-            const coordinates = `${pickupGeocode.lon},${pickupGeocode.lat};${dropoffGeocode.lon},${dropoffGeocode.lat}`;
-            const osrmRouteUrl = `https://router.project-osrm.org/route/v1/${profile}/${coordinates}?overview=full&geometries=geojson`;
+            // Geocode pickup and dropoff locations with proper types
+            const sourcePoints = await geocodeAddress(route.source, 'pickup');
+            const destinationPoints = await geocodeAddress(route.destination, 'dropoff');
 
-            const routeResponse = await fetch(osrmRouteUrl);
-            const routeData = await routeResponse.json();
+            console.log("Source points geocoded:", sourcePoints);
+            console.log("Destination points geocoded:", destinationPoints);
 
-            if (routeData.code !== 'Ok' || !routeData.routes || routeData.routes.length === 0) {
-                throw new Error('Could not calculate route');
+            // For map display references, use first source and last destination
+            if (sourcePoints.length > 0) {
+                setPickupPoint(sourcePoints[0]);
             }
 
-            // Set map data
-            setPickupPoint(pickupGeocode);
-            setDropoffPoint(dropoffGeocode);
-            setRouteGeometry(routeData.routes[0].geometry);
+            if (destinationPoints.length > 0) {
+                setDropoffPoint(destinationPoints[destinationPoints.length - 1]);
+            }
+
+            // Combine all waypoints in order (sources first, then destinations)
+            const allWaypoints = [...sourcePoints, ...destinationPoints];
+
+            // Set all waypoints for the map
+            setAllRoutePoints(allWaypoints);
+
+            // Need at least 2 points for a route
+            if (allWaypoints.length < 2) {
+                throw new Error('At least two valid points are needed to calculate a route');
+            }
+
+            // No need to call OSRM API for detailed routing - our LeafletMap will draw direct lines
 
         } catch (error: any) {
-            console.error('Error calculating route:', error);
+            console.error('Error processing route:', error);
             setRouteError(error.message || 'Error calculating route');
         } finally {
             setRouteLoading(false);
@@ -485,28 +640,30 @@ export default function Dashboard() {
                                 dropoff={dropoffPoint}
                                 routeGeometry={routeGeometry}
                                 routeColor={routeColor}
+                                allPoints={allRoutePoints} // Pass all waypoints to the map
                             />
                         </div>
 
                         {/* Route details */}
-                        {pickupPoint && dropoffPoint && (
+                        {allRoutePoints.length > 0 && (
                             <div className={`mt-4 p-4 rounded-lg ${isDarkMode ? 'bg-gray-700' : 'bg-gray-50'}`}>
                                 <h4 className={`font-semibold mb-3 ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>
                                     Route Details
                                 </h4>
                                 <div className="space-y-2">
-                                    <div className="flex items-center gap-2">
-                                        <div className="bg-blue-500 text-white w-5 h-5 flex items-center justify-center rounded-full text-xs">P</div>
-                                        <span className={`text-sm ${isDarkMode ? 'text-gray-300' : 'text-gray-600'}`}>
-                                            {pickupPoint.display_name}
-                                        </span>
-                                    </div>
-                                    <div className="flex items-center gap-2">
-                                        <div className="bg-green-500 text-white w-5 h-5 flex items-center justify-center rounded-full text-xs">D</div>
-                                        <span className={`text-sm ${isDarkMode ? 'text-gray-300' : 'text-gray-600'}`}>
-                                            {dropoffPoint.display_name}
-                                        </span>
-                                    </div>
+                                    {allRoutePoints.map((point, index) => (
+                                        <div key={index} className="flex items-center gap-2">
+                                            <div className={`text-white w-5 h-5 flex items-center justify-center rounded-full text-xs
+                                                ${point.type === 'pickup' ? 'bg-blue-500' :
+                                                    point.type === 'dropoff' ? 'bg-green-500' : 'bg-amber-500'}`}>
+                                                {point.type === 'pickup' ? 'P' :
+                                                    point.type === 'dropoff' ? 'D' : (index + 1)}
+                                            </div>
+                                            <span className={`text-sm ${isDarkMode ? 'text-gray-300' : 'text-gray-600'}`}>
+                                                {point.display_name}
+                                            </span>
+                                        </div>
+                                    ))}
                                 </div>
                             </div>
                         )}
