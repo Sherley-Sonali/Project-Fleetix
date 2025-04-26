@@ -20,40 +20,36 @@ This comprehensive solution optimizes employee transportation management with fe
 - **Mapping**: OpenStreetMap (OSM)
 - **Route Optimization**: Open Source Routing Machine (OSRM)
 
-# How to Run
+## Live Demo
+The final product is hosted and can be accessed at: [fleetix-team28.vercel.app](https://fleetix-team28.vercel.app)
 
-Follow these steps to set up and run the project:
+# Repository Structure
 
-```bash
-# Clone the repository
-git clone https://github.com/DASS-Spring-2025/dass-spring-2025-project-team-28.git
-
-# Navigate to the project directory
-cd dass-spring-2025-project-team-28
-
-# Navigate to the frontend code directory
-cd Code/frontend
-
-# Install dependencies
-npm i
-
-# Start the development server (should start on http://localhost:3000)
-npm run dev
-
-# Open the website in your browser
-# The application will be available at http://localhost:3000
-
-# Navigate to the backend code directory (in a new terminal, preferrably)
-cd Code/backend
-
-# Install dependencies
-npm i
-
-# Start the development server (should start on http://localhost:3001)
-npm run dev
-
-# Note that PostgreSQL server don't seem to work on IIIT college network
-# So, ensure you are connected to a different network
+```
+.
+├── README.md
+├── Archive/                  # Previous versions of documentation
+├── Code/                     # Source code for the project
+│   ├── backend/              # Backend services and APIs
+│   │   ├── db/               # Database connection and utilities
+│   │   ├── entities/         # Database entity definitions
+│   │   ├── routes/           # API endpoint definitions
+│   │   ├── services/         # Business logic implementations
+│   │   └── src/              # Other source files
+│   ├── frontend/             # Next.js frontend application
+│   │   ├── public/           # Static assets
+│   │   └── src/              # Frontend source code
+│   │       ├── app/          # Next.js app directory
+│   │       ├── components/   # Reusable UI components
+│   │       ├── pages/        # Page components
+│   │       └── utils/        # Utility functions
+│   └── google_maps/          # Template code for Google APIs
+├── Docs/                     # Project documentation
+│   └── Status_trackers/      # Weekly status tracking documents
+├── Market Research/          # Research on tools and technologies
+└── MoM/                      # Minutes of meetings
+    ├── Client/               # Client meeting notes
+    └── Team/                 # Team meeting notes
 ```
 
 # Documentation and Resources
@@ -64,7 +60,10 @@ All necessary documentation and resources for the project can be found in the fo
   - [SRS Document](./Docs/SRS_Document.pdf): System Requirements Specification.
   - [Project Plan](./Docs/Project_Plan.pdf): Project planning and timeline.
   - [Design Document](./Docs/Design_Document.pdf): Detailed design specifications.
+  - [Status Trackers](./Docs/Status_trackers/): Weekly status tracking documents. Access the final status tracker [here](./Docs/Status_Tracker.pdf).
+  - [Test Tracker](./Docs/Test_Tracker.pdf): Document for tracking test cases and results.
   - [R1 Presentation](./Docs/R1_Presentation.pdf): Presentation for the first release.
+  - [Final Presentation](./Docs/Final_Presentation.pdf): Final presentation of the project.
 
 - **[`Market Research`](./Market%20Research/)**: Includes research on tools and technologies used in the project.
   - [Cost Analysis](./Market%20Research/CostAnalysis.md): Detailed pricing overview of Google Maps Platform services.
@@ -82,7 +81,6 @@ All necessary documentation and resources for the project can be found in the fo
 - **[`Code`](./Code/)**: Source code for the project.
   - [frontend/](./Code/frontend/): Frontend application built with Next.js.
   - [backend/](./Code/backend/): Backend services and APIs.
-  - [google_maps/](./Code/google_maps/): Template code for testing Google APIs once we receive access.
 
 - **[`Archive`](./Archive/)**: Contains all previous versions of live documents present in the `Docs/` directory.
 
