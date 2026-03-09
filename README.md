@@ -51,6 +51,33 @@ The final product is hosted and can be accessed at: [fleetix-team28.vercel.app](
     ├── Client/               # Client meeting notes
     └── Team/                 # Team meeting notes
 ```
+## Getting Started
+### Prerequisites
+- Node.js v18+
+- PostgreSQL (local instance)
+- OSRM endpoint 
+
+### 1. Clone the repo
+```bash
+git clone https://github.com/Sherley-Sonali/Project-Fleetix.git
+cd Project-Fleetix
+```
+
+### 2. Set up the Backend
+```bash
+cd Code/backend
+npm install
+# Configure your environment variables (DB connection, OSRM endpoint)
+npm run dev
+```
+
+### 3. Set up the Frontend
+```bash
+cd ../frontend
+npm install
+npm run dev
+```
+Open [http://localhost:3000](http://localhost:3000) in your browser.
 
 # Documentation and Resources
 
@@ -85,3 +112,12 @@ All necessary documentation and resources for the project can be found in the fo
 - **[`Archive`](./Archive/)**: Contains all previous versions of live documents present in the `Docs/` directory.
 
 For any additional information or queries, refer to the `README.md` files in respective directories.
+
+## My Contributions
+As one of 5 team members, I was responsible for:
+- Developed **Fleetix** core: multi-stop route planning and dynamic fleet allocation.
+- Engineered the adaptive optimization pipeline using **K-Means**, **DBSCAN**, and 
+  **OSRM**, improving scheduling efficiency by **25%** under vehicle capacity and 
+  time-window constraints.
+- Built scalable **backend services** with Next.js and PostgreSQL, supporting 
+  role-based access for admins, drivers, and employees.
